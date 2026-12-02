@@ -1,5 +1,31 @@
 # Voice Agent Platform
 
-A TypeScript platform for experimenting with SIP-connected AI telephone agents.
+A minimal TypeScript service that accepts OpenAI Realtime SIP calls, injects a business profile and greets callers in Spanish. Prototype only; not deployed or live-call verified.
 
-The first milestone is a working Spanish-language phone conversation. No production service is deployed.
+## Run locally
+
+Node.js 22+ and npm are required.
+
+```sh
+npm install
+cp .env.example .env
+npm run check
+npm test
+npm run dev
+```
+
+Set OPENAI_API_KEY and OPENAI_WEBHOOK_SECRET locally. Never commit credentials. The default model is gpt-realtime-2.1-mini; confirm model access in your API project.
+
+1. Expose port 3000 through an HTTPS development tunnel.
+2. In the OpenAI project, create a webhook for realtime.call.incoming at https://YOUR-HOST/webhooks/openai.
+3. Configure a Twilio Elastic SIP trunk with origination URI sip:YOUR_OPENAI_PROJECT_ID@sip.api.openai.com;transport=tls and attach a test number. Enable secure trunking where required.
+4. Call the test number; ask in Spanish about services and an unknown price.
+5. Check GET /health and the server's event-status logs. Do not forward real customer calls yet.
+
+See [OpenAI SIP guide](https://developers.openai.com/api/docs/guides/voice-sip?api=realtime), [Twilio SIP docs](https://www.twilio.com/docs/sip-trunking) and [server controls](https://developers.openai.com/api/docs/guides/voice-server-controls?api=realtime).
+
+## Scope
+
+Audio flows directly between the SIP carrier and OpenAI. The HTTP webhook verifies signatures and accepts calls; the sideband WebSocket issues the initial greeting. No lead collection, booking, pricing tools, recording, billing, or multi-tenant routing is implemented. The example profile contains only public business information, pending owner confirmation. Set a different profile in code for other sandbox tests. Run npm run build and npm start for a long-lived host.
+
+Pilot deduplication is in-memory and bounded; persist call IDs before multiple workers or production traffic. Do not expose real customer information in logs. The business plan and operational documentation are maintained separately.
