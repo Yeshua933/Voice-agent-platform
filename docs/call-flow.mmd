@@ -1,0 +1,15 @@
+sequenceDiagram
+    autonumber
+    participant Caller as Caller's phone
+    participant Twilio as Twilio number
+    participant OpenAI as OpenAI Realtime (SIP)
+    participant Funnel as Tailscale Funnel
+    participant App as Voice agent (port 3100)
+    Caller->>Twilio: Calls +1 689 588 1826
+    Twilio->>OpenAI: TwiML Bin dials sip:proj_…@sip.api.openai.com
+    OpenAI->>Funnel: POST /webhooks/openai (signed, realtime.call.incoming)
+    Funnel->>App: Forwards to 127.0.0.1:3100
+    App->>App: Verify signature with OPENAI_WEBHOOK_SECRET
+    App->>OpenAI: Accept call with Spanish instructions
+    App->>OpenAI: Sideband WebSocket: send greeting
+    OpenAI-->>Caller: Agent speaks Spanish (audio flows Twilio ⇄ OpenAI)

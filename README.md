@@ -2,6 +2,8 @@
 
 A minimal TypeScript service that accepts OpenAI Realtime SIP calls, injects a business profile and greets callers in Spanish. Prototype only; not deployed or live-call verified.
 
+For the current local test setup (LastPass secrets, Tailscale Funnel, Twilio number via a TwiML Bin, port 3100) see [docs/local-test-setup.md](docs/local-test-setup.md). Running costs are tracked in [docs/costs.md](docs/costs.md).
+
 ## Run locally
 
 Node.js 22+ and npm are required.
@@ -16,9 +18,9 @@ npm run dev
 
 Set OPENAI_API_KEY and OPENAI_WEBHOOK_SECRET locally. Never commit credentials. The default model is gpt-realtime-2.1-mini; confirm model access in your API project.
 
-1. Expose port 3000 through an HTTPS development tunnel.
+1. Expose the app's port (default 3000) through an HTTPS development tunnel. This computer uses port 3100 and Tailscale Funnel.
 2. In the OpenAI project, create a webhook for realtime.call.incoming at https://YOUR-HOST/webhooks/openai.
-3. Configure a Twilio Elastic SIP trunk with origination URI sip:YOUR_OPENAI_PROJECT_ID@sip.api.openai.com;transport=tls and attach a test number. Enable secure trunking where required.
+3. Configure a Twilio Elastic SIP trunk with origination URI sip:YOUR_OPENAI_PROJECT_ID@sip.api.openai.com;transport=tls and attach a test number. Enable secure trunking where required. Alternative used for the current test: a TwiML Bin that dials that SIP address, set as the number's "A call comes in" handler.
 4. Call the test number; ask in Spanish about services and an unknown price.
 5. Check GET /health and the server's event-status logs. Do not forward real customer calls yet.
 
