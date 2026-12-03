@@ -20,10 +20,24 @@ The repository is an npm workspace (since iteration I0 of the call portal build)
 | Folder | What it holds |
 |---|---|
 | `apps/agent/` | The voice agent service (this README's subject) |
-| `packages/db/` | Postgres schema for the call portal; empty until iteration I1 |
+| `packages/db/` | Postgres schema, migrations, seed and row-level security for the call portal |
 | `docs/portal/PROGRESS.md` | Status of each call portal iteration |
 
-`.env` stays at the repository root; the agent reads it from there. `npm run verify` typechecks and tests every workspace.
+`.env` stays at the repository root; the agent reads it from there. `npm run verify` starts the local database, then typechecks and tests every workspace.
+
+### Local database
+
+Podman is required. The database runs in a `postgres:17` container bound to `127.0.0.1:5433`; settings are the `POSTGRES_*` lines in `.env.example` (local-only defaults apply when they are missing).
+
+| Command | What it does |
+|---|---|
+| `npm run db:up` | Creates or starts the `vap-postgres` container and waits until it is ready |
+| `npm run db:migrate` | Creates the `vap` database if needed and applies migrations in `packages/db/drizzle/` |
+| `npm run db:seed` | Adds the Fumifaster and Demo businesses, their context v1 and price rates |
+| `npm run db:reset` | Drops `vap`, then migrates and seeds it |
+| `npm run db:generate` | Writes a new migration after a change to `packages/db/src/schema.ts` |
+
+Every query runs through `withTenant()` (row-level security limits it to one business) or `withAdmin()` (platform admin only) from `@vap/db`. The tests use a separate `vap_test` database.
 
 Set OPENAI_API_KEY and OPENAI_WEBHOOK_SECRET locally. Never commit credentials. The default model is gpt-realtime-2.1-mini; confirm model access in your API project.
 
