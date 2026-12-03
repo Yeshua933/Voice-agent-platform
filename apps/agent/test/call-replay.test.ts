@@ -7,9 +7,10 @@ import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { connectionString, loadConfig } from "@vap/db";
+import { connectionString, createPool, loadConfig, type CallNotification } from "@vap/db";
 import { resetDatabase } from "@vap/db/setup";
 import { loadFixture, scaleFixture, sendIncomingCall, startFakeRealtime, type FakeRealtime } from "@vap/fake-realtime";
+import { sweepAbandonedCalls } from "../src/transcript.js";
 
 const config = loadConfig();
 const database = config.testDatabase;
@@ -19,7 +20,16 @@ const DEMO = "+15555550100";
 const agentDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const port = 3400 + Math.floor(Math.random() * 400);
 
-const fixtures: Record<string, string> = { rtc_replay_qa: "qa", rtc_replay_tool: "tool-call", rtc_replay_hangup: "hangup-mid-answer" };
+const fixtures: Record<string, string> = {
+  rtc_replay_qa: "qa",
+  rtc_replay_tool: "tool-call",
+  rtc_replay_hangup: "hangup-mid-answer",
+  rtc_replay_retry: "qa",
+};
+/** Calls whose accept the fake OpenAI answers with HTTP 500. */
+const failAccept = new Set<string>();
+/** Every call notification (LISTEN call_events) during the tests. */
+const notifications: CallNotification[] = [];
 
 let fake: FakeRealtime;
 let agent: ChildProcess;
@@ -55,12 +65,15 @@ before(async () => {
   await resetDatabase(config, database);
   db = new pg.Client({ connectionString: connectionString(config, "owner", database) });
   await db.connect();
+  db.on("notification", (msg) => notifications.push(JSON.parse(msg.payload ?? "{}") as CallNotification));
+  await db.query("LISTEN call_events");
   // The Demo business gets the test tool, so the tool-call fixture can run against it.
   await db.query(`UPDATE context_versions SET enabled_tools = '["test_lookup"]' WHERE tenant_id = 'demo' AND status = 'published'`);
 
   fake = await startFakeRealtime({
     fixture: loadFixture("qa"),
     fixtureFor: (callId) => (fixtures[callId] ? scaleFixture(loadFixture(fixtures[callId]!), 0.05) : undefined),
+    acceptStatus: (callId) => (failAccept.has(callId) ? 500 : 200),
   });
   agent = spawn(process.execPath, ["--import", "tsx", "src/server.ts"], {
     cwd: agentDir,
@@ -114,6 +127,13 @@ describe("whole calls through the agent (fake OpenAI)", () => {
     const jobs = await q<{ status: string }>(`SELECT status FROM score_jobs WHERE call_id = $1`, [row.id]);
     assert.deepEqual(jobs.map((j) => j.status), ["queued"]);
 
+    // One NOTIFY per saved line, in seq order (I4), plus status changes (ringing, live, ended).
+    const forCall = notifications.filter((n) => n.call_id === row.id);
+    assert.deepEqual(forCall.filter((n) => n.kind === "line").map((n) => n.seq), [1, 2, 3, 4, 5]);
+    assert.ok(forCall.filter((n) => n.kind === "status").length >= 3);
+    assert.ok(forCall.every((n) => n.tenant_id === "fumifaster"), "notifications carry the tenant");
+    assert.ok(forCall.some((n) => n.kind === "cost"), "cost changes are notified too");
+
     const accept = fake.requests.find((r) => r.url.endsWith("/rtc_replay_qa/accept"));
     assert.ok(String(accept?.body?.instructions).includes("Fumifaster"), "accepted with the business's instructions");
   });
@@ -124,6 +144,45 @@ describe("whole calls through the agent (fake OpenAI)", () => {
     const rows = await q(`SELECT 1 FROM calls WHERE openai_call_id = 'rtc_replay_qa'`);
     assert.equal(rows.length, 1);
     assert.equal(fake.requests.filter((r) => r.url.endsWith("/rtc_replay_qa/accept")).length, 1);
+  });
+
+  test("a failed accept marks the call failed, and the next delivery retries it (same row)", async () => {
+    failAccept.add("rtc_replay_retry");
+    const first = await call("rtc_replay_retry", FUMIFASTER);
+    assert.equal(first.status, 502);
+    const failed = (await callRow("rtc_replay_retry"))!;
+    assert.equal(failed.status, "failed");
+
+    failAccept.delete("rtc_replay_retry");
+    const second = await call("rtc_replay_retry", FUMIFASTER);
+    assert.equal(second.status, 200);
+    await fake.finished("rtc_replay_retry");
+    await ended("rtc_replay_retry");
+    const rows = await q<{ id: string }>(`SELECT id FROM calls WHERE openai_call_id = 'rtc_replay_retry'`);
+    assert.deepEqual(rows.map((r) => r.id), [failed.id], "the same call row was retried");
+    assert.equal(fake.requests.filter((r) => r.url.endsWith("/rtc_replay_retry/accept")).length, 2);
+    assert.equal((await q(`SELECT 1 FROM transcript_lines WHERE call_id = $1`, [failed.id])).length, 5);
+  });
+
+  test("the sweeper marks only calls stuck as live too long as abandoned", async () => {
+    await db.query(`
+      INSERT INTO calls (tenant_id, openai_call_id, status, called_number, started_at)
+      VALUES ('demo', 'rtc_stuck_old', 'live', '+15555550100', now() - interval '3 hours'),
+             ('demo', 'rtc_stuck_recent', 'live', '+15555550100', now())`);
+    const pool = createPool(connectionString(config, "runtime", database));
+    try {
+      assert.equal(await sweepAbandonedCalls(pool, 120), 1);
+    } finally {
+      await pool.end();
+    }
+    const rows = await q<{ openai_call_id: string; status: string }>(
+      `SELECT openai_call_id, status FROM calls WHERE openai_call_id LIKE 'rtc_stuck_%' ORDER BY openai_call_id`,
+    );
+    assert.deepEqual(rows.map((r) => [r.openai_call_id, r.status]), [
+      ["rtc_stuck_old", "abandoned"],
+      ["rtc_stuck_recent", "live"],
+    ]);
+    await db.query(`DELETE FROM calls WHERE openai_call_id LIKE 'rtc_stuck_%'`);
   });
 
   test("an unknown number is rejected and recorded nowhere", async () => {
