@@ -21,7 +21,7 @@ Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterat
 |---|---|---|---|---|---|
 | I0 | Workspace, verify command, tracker | done | [PR 3](https://github.com/Yeshua933/Voice-agent-platform/pull/3) | 2026-12-02 | Agent in `apps/agent`, `packages/db` placeholder, `npm run verify`; `.env` stays at repo root |
 | I1 | Postgres, schema, RLS | done | [PR 4](https://github.com/Yeshua933/Voice-agent-platform/pull/4) | 2026-12-02 | 12 tables, RLS on 11 tenant tables, vap_app/vap_admin/vap_runtime roles; users and memberships wait for Better Auth (I6) |
-| I3 | Tenant, context, call record | in_review | PR_LINK | 2026-12-02 | Smoke check passed with a local stand-in for OpenAI; needs `?X-Called-Number={{To}}` in the TwiML Bin, confirmed at H1 |
+| I3 | Tenant, context, call record | in_review | [PR 5](https://github.com/Yeshua933/Voice-agent-platform/pull/5) | 2026-12-02 | Smoke check passed with a local stand-in for OpenAI; needs `?X-Called-Number={{To}}` in the TwiML Bin, confirmed at H1 |
 | I4 | Live transcript and call end | todo | | | |
 | I5 | Cost capture | todo | | | |
 | I6 | TanStack Start spike | todo | | | |
