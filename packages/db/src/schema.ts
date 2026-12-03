@@ -98,6 +98,10 @@ export const calls = pgTable(
     summary: text("summary"),
     followUp: followUpStatus("follow_up").notNull().default("none"),
     followUpNote: text("follow_up_note"),
+    /** Why the call needs a person, e.g. "Unanswered question" or "Sent from the inbox by …". */
+    followUpReason: text("follow_up_reason"),
+    /** When the follow-up status last changed (drives "Done this week"). */
+    followUpUpdatedAt: timestamp("follow_up_updated_at", { withTimezone: true }),
     assignedTo: text("assigned_to"),
     costTotalUsd: money("cost_total_usd").notNull().default("0"),
     costBasis: costBasis("cost_basis"),

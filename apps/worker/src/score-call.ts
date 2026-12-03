@@ -80,6 +80,21 @@ export async function scoreCall(pool: pg.Pool, reviewer: Reviewer, tenantId: str
       .values(values)
       .onConflictDoUpdate({ target: [callScores.callId, callScores.rubricVersion], set: { ...values, at: sql`now()` } });
     await db.update(calls).set({ topic: result.topic, summary: result.summary }).where(eq(calls.id, callId));
+    // Flag the call for a callback when the caller may still need a person. Only calls that are
+    // not on the board yet: the owner's own choices are never overridden.
+    const hardFail = result.flags.find((f) => f.hardFail);
+    const reason = hardFail
+      ? `Score flag: ${hardFail.message}`
+      : result.unanswered.length
+        ? // No transcript words here: the board never shows what was said (it links to the inbox).
+          `The agent could not answer ${result.unanswered.length === 1 ? "a question" : `${result.unanswered.length} questions`}`
+        : null;
+    if (reason) {
+      await db
+        .update(calls)
+        .set({ followUp: "to_call_back", followUpReason: reason, followUpUpdatedAt: sql`now()` })
+        .where(and(eq(calls.id, callId), eq(calls.followUp, "none")));
+    }
     await db.delete(unansweredQuestions).where(and(eq(unansweredQuestions.callId, callId), eq(unansweredQuestions.status, "open")));
     if (result.unanswered.length) {
       await db.insert(unansweredQuestions).values(result.unanswered.map((u) => ({ tenantId, callId, transcriptSeq: u.line, question: u.question })));

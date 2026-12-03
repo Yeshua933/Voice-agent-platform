@@ -5,6 +5,7 @@ import { z } from "zod";
 import { auth } from "./auth";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { discardDraft, listVersions, publishDraft, restoreAsDraft, saveDraft } from "./context";
+import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
 import { currentUser } from "./session";
 
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
@@ -162,5 +163,54 @@ export const rateCall = createServerFn({ method: "POST" })
     const tenantId = await findCallTenant(data.callId, me.memberships.filter((b) => b.role === "owner").map((b) => b.tenantId));
     if (!tenantId) throw new Error("Only owners can rate calls");
     await saveRating(tenantId, data.callId, me.userId, data.thumbsUp, data.note || null);
+    return { ok: true };
+  });
+
+// ---- Follow-up board (I13). Owners move and edit; viewers read. No transcript text.
+
+export const getFollowUps = createServerFn({ method: "GET" }).handler(async () => {
+  const { me, tenantId } = await requireActive();
+  const [cards, people] = await Promise.all([listFollowUps(tenantId), assignees(tenantId)]);
+  return {
+    canEdit: me.active!.role === "owner",
+    assignees: people,
+    cards: cards.map((c) => ({
+      ...c,
+      status: c.status as "to_call_back" | "in_progress" | "done",
+      startedAt: c.startedAt.toISOString(),
+      updatedAt: c.updatedAt ? c.updatedAt.toISOString() : null,
+    })),
+  };
+});
+
+export const getEarlierCalls = createServerFn({ method: "GET" })
+  .validator(z.object({ callId: z.string().uuid() }))
+  .handler(async ({ data }) => {
+    const { tenantId } = await requireActive();
+    const rows = await earlierCalls(tenantId, data.callId);
+    return rows.map((r) => ({ ...r, startedAt: r.startedAt.toISOString() }));
+  });
+
+export const setFollowUp = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      callId: z.string().uuid(),
+      status: z.enum(["none", "to_call_back", "in_progress", "done"]).optional(),
+      note: z.string().trim().max(1000).nullable().optional(),
+      assignedTo: z.string().trim().max(200).nullable().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { me } = await requireActive();
+    // The call may belong to any business the user owns (e.g. opened from a link).
+    const owned = me.memberships.filter((b) => b.role === "owner").map((b) => b.tenantId);
+    const tenantId = await findCallTenant(data.callId, owned);
+    if (!tenantId) throw new Error("Only owners can change follow-ups");
+    if (data.assignedTo) {
+      const people = await assignees(tenantId);
+      if (!people.some((p) => p.email === data.assignedTo)) throw new Error("Not a member of this business");
+    }
+    const sending = data.status === "to_call_back" ? { reason: `Sent from the inbox by ${me.email}` } : {};
+    await updateFollowUp(tenantId, data.callId, { status: data.status, note: data.note, assignedTo: data.assignedTo, ...(data.status === "to_call_back" && data.note === undefined ? sending : {}) });
     return { ok: true };
   });

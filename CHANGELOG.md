@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I13)
+
+- Follow-up board (Option B) at `/follow-ups`: To call back, In progress, Done this week (oldest first); cards with masked caller, score, topic, age and assignee; drag and drop plus Start / Done / Back buttons; a drawer with the reason, summary, weakest criterion, assignee, callback note, earlier calls from the same last 4 digits and "Open call →". Stacks into one list on a phone. Owners edit; viewers read.
+- The inbox's only follow-up action is "Send to follow-ups"; once on the board, the inbox shows the status and "Open in follow-ups →". The board never shows transcript text.
+- The scoring worker puts a call on the board when it finds a hard-fail flag or a question the agent could not answer (only if the call is not on the board yet).
+- Fix: score badges on inbox list cards (I12) never showed: the score subquery compared the wrong table's ID. Same fix for the board.
+
 ## Unreleased — 2026-12-03 (portal I12)
 
 - Score in the inbox: overall score (badge in the call header and on list cards), hard-fail flags, and each criterion with its 1–5 rating, reason and evidence links that scroll to and highlight the transcript line.

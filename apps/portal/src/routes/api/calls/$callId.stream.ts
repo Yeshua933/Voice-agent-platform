@@ -59,6 +59,7 @@ export const Route = createFileRoute("/api/calls/$callId/stream")({
               // Cost changed: the page re-fetches the call (cost is only returned to platform admins).
               if (n.kind === "cost") send(`event: cost\ndata: {}\n\n`);
               if (n.kind === "score") send(`event: score\ndata: {}\n\n`);
+              if (n.kind === "follow_up") send(`event: follow_up\ndata: {}\n\n`);
             };
             const onReconnect = () => queue(sendNewLines);
             const heartbeat = setInterval(() => send(": keep-alive\n\n"), 15_000);

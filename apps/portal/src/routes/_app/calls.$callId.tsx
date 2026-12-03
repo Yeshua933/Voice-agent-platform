@@ -9,7 +9,8 @@ import { formatDuration, useElapsed } from "../../lib/time";
 import { cn } from "../../lib/utils";
 import { inboxMessages as m } from "../../messages/inbox";
 import { RUBRIC_V1 } from "@vap/scoring";
-import { getCallDetails, rateCall } from "../../server/fns";
+import { getCallDetails, rateCall, setFollowUp } from "../../server/fns";
+import { followUpMessages as fm } from "../../messages/follow-ups";
 
 interface Line {
   seq: number;
@@ -43,6 +44,7 @@ function useTranscript(callId: string, onStatus: () => void) {
     source.addEventListener("status", onStatus);
     source.addEventListener("cost", onStatus);
     source.addEventListener("score", onStatus);
+    source.addEventListener("follow_up", onStatus);
     return () => source.close();
   }, [callId, onStatus]);
   return { lines, connection };
@@ -232,7 +234,7 @@ function Details({ call, onShowLine, agentSeqs }: { call: CallData; onShowLine: 
     [d.topic, call.topic ?? d.none],
     [d.summary, call.summary ?? d.none],
     [d.outcome, call.outcome ?? d.none],
-    [d.followUp, m.followUp[call.followUp] ?? call.followUp],
+    [d.followUp, <FollowUpControl key="f" call={call} />],
   ];
   return (
     <div className="space-y-4 text-sm" data-testid="details">
@@ -403,5 +405,42 @@ function RatingForm({ call }: { call: CallData }) {
         {status === "error" && <span className="text-xs text-live">!</span>}
       </div>
     </div>
+  );
+}
+
+/**
+ * The inbox's only follow-up action: send the call to the board. Once it is there, the board
+ * owns it (assignee, note, moves); the inbox only shows the status and links across.
+ */
+function FollowUpControl({ call }: { call: CallData }) {
+  const [busy, setBusy] = useState(false);
+  if (call.followUp !== "none") {
+    return (
+      <span className="flex flex-wrap items-center gap-2" data-testid="follow-up-status">
+        <span>{m.followUp[call.followUp] ?? call.followUp}</span>
+        <Link to="/follow-ups" search={{ open: call.id }} className="text-primary hover:underline">
+          {fm.inbox.open}
+        </Link>
+      </span>
+    );
+  }
+  if (!call.canRate) return <span>{m.followUp.none}</span>;
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={busy}
+      data-testid="send-to-follow-ups"
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await setFollowUp({ data: { callId: call.id, status: "to_call_back" } });
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {fm.inbox.send}
+    </Button>
   );
 }
