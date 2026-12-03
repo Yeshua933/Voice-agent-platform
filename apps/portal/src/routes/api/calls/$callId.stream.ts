@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { CallNotification } from "@vap/db";
-import { callStatus, findCallTenant, linesAfter } from "../../../server/calls";
+import { callStatus, findCallTenant, linesAfter, toolsFor } from "../../../server/calls";
 import { listener } from "../../../server/listener";
 import { currentUser } from "../../../server/session";
 
@@ -52,6 +52,9 @@ export const Route = createFileRoute("/api/calls/$callId/stream")({
               const status = await callStatus(tenantId, params.callId);
               if (status) send(`event: status\ndata: ${JSON.stringify(status)}\n\n`);
             };
+            const sendTools = async () => {
+              send(`event: tools\ndata: ${JSON.stringify(await toolsFor(tenantId, params.callId))}\n\n`);
+            };
             const onNotification = (n: CallNotification) => {
               if (n.call_id !== params.callId) return;
               if (n.kind === "line") queue(sendNewLines);
@@ -60,6 +63,7 @@ export const Route = createFileRoute("/api/calls/$callId/stream")({
               if (n.kind === "cost") send(`event: cost\ndata: {}\n\n`);
               if (n.kind === "score") send(`event: score\ndata: {}\n\n`);
               if (n.kind === "follow_up") send(`event: follow_up\ndata: {}\n\n`);
+              if (n.kind === "tool") queue(sendTools);
             };
             const onReconnect = () => queue(sendNewLines);
             const heartbeat = setInterval(() => send(": keep-alive\n\n"), 15_000);
@@ -83,6 +87,7 @@ export const Route = createFileRoute("/api/calls/$callId/stream")({
             send("retry: 2000\n\n");
             queue(sendStatus);
             queue(sendNewLines);
+            queue(sendTools);
             listener.on("notification", onNotification);
             listener.on("reconnect", onReconnect);
           },

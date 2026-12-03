@@ -12,6 +12,7 @@ import {
   type TranscriptionUsage,
   type TurnUsage,
 } from "./costs.js";
+import { handleToolCall } from "./tools.js";
 import { addCallEvent, addTranscriptLine, queueScoring, setCallStatus } from "./transcript.js";
 
 /** The fields this session reads from Realtime server events (checked against openai SDK v6 types, 2026-12-02). */
@@ -21,6 +22,9 @@ interface ServerEvent {
   item_id?: string;
   response?: { status?: string; usage?: TurnUsage };
   usage?: TranscriptionUsage;
+  name?: string;
+  call_id?: string;
+  arguments?: string;
   error?: { type?: string; code?: string };
 }
 
@@ -45,6 +49,9 @@ export class CallSession {
       console.error(`Call ${this.openaiCallId}: could not save ${label}: ${error.message}`);
     });
   }
+
+  /** Sends events to OpenAI on the sideband socket; set once the socket is open. */
+  sendToOpenAI: (event: Record<string, unknown>) => void = () => undefined;
 
   greetingSent(): void {
     this.enqueue("greeting event", () => addCallEvent(this.pool, this.call, "greeting_sent"));
@@ -94,6 +101,18 @@ export class CallSession {
             }),
           );
         }
+        break;
+      }
+      case "response.function_call_arguments.done": {
+        const { name, call_id: toolCallId } = event;
+        if (!name || !toolCallId) break;
+        const raw = event.arguments ?? "{}";
+        this.enqueue("tool call", async () => {
+          const output = await handleToolCall(this.pool, this.call, name, raw);
+          // Give the model the result, then let it continue the conversation.
+          this.sendToOpenAI({ type: "conversation.item.create", item: { type: "function_call_output", call_id: toolCallId, output: JSON.stringify(output) } });
+          this.sendToOpenAI({ type: "response.create" });
+        });
         break;
       }
       case "error":

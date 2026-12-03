@@ -2,3 +2,4 @@
 export type { BusinessProfile } from "./profile.js";
 export { buildInstructions, greeting } from "./prompt.js";
 export { fumifaster } from "./fumifaster.js";
+export { TOOL_CATALOG, enabledToolDefinitions, type ToolDefinition } from "./tools.js";

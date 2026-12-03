@@ -1,6 +1,6 @@
 import WebSocket from "ws";
 import type { CallAcceptParams } from "openai/resources/realtime/calls";
-import { greeting, type BusinessProfile } from "@vap/context";
+import { enabledToolDefinitions, greeting, type BusinessProfile } from "@vap/context";
 
 export interface RealtimeUrls {
   /** REST base, default https://api.openai.com/v1. Override only for local fakes. */
@@ -39,12 +39,14 @@ export class RealtimeService {
   }
 
   /** Accept with the business's instructions and caller transcription turned on (text only; no audio is stored). */
-  async accept(callId: string, instructions: string): Promise<void> {
+  async accept(callId: string, instructions: string, enabledTools: readonly string[] = []): Promise<void> {
+    const tools = enabledToolDefinitions(enabledTools).map((t) => ({ type: "function" as const, name: t.name, description: t.description, parameters: t.parameters }));
     const body: CallAcceptParams = {
       type: "realtime",
       model: this.model,
       instructions,
       audio: { input: { transcription: { model: this.transcriptionModel, language: "es" } } },
+      ...(tools.length ? { tools } : {}),
     };
     await this.post(this.callUrl(callId, "accept"), body, "Accept");
   }
@@ -58,7 +60,7 @@ export class RealtimeService {
    * Open the sideband socket for the whole call: send the greeting when it opens, pass every
    * server event on, and report the close (which is how the agent learns the call ended).
    */
-  openSideband(callId: string, profile: BusinessProfile, handlers: SidebandHandlers): void {
+  openSideband(callId: string, profile: BusinessProfile, handlers: SidebandHandlers): { send(event: Record<string, unknown>): void } {
     const url = new URL(this.urls.realtimeUrl);
     url.searchParams.set("call_id", callId);
     const ws = new WebSocket(url, {
@@ -79,5 +81,10 @@ export class RealtimeService {
     });
     ws.on("error", () => handlers.onError());
     ws.once("close", (code) => handlers.onClose(code));
+    return {
+      send: (event) => {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(event));
+      },
+    };
   }
 }

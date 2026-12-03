@@ -94,7 +94,7 @@ const server = createServer(async (req, res) => {
 
   const call = claim.call;
   try {
-    await realtime.accept(openaiCallId, call.instructions);
+    await realtime.accept(openaiCallId, call.instructions, call.enabledTools);
   } catch {
     console.error(`Call acceptance failed for ${openaiCallId}`);
     await setCallStatus(pool, call, "failed").catch(() => console.error(`Could not mark call ${openaiCallId} failed`));
@@ -105,7 +105,7 @@ const server = createServer(async (req, res) => {
   await addCallEvent(pool, call, "accepted").catch(() => console.error(`Could not log accept for ${openaiCallId}`));
   const session = new CallSession(pool, call, openaiCallId, models, costSettings);
   try {
-    realtime.openSideband(openaiCallId, call.profile, {
+    const sideband = realtime.openSideband(openaiCallId, call.profile, {
       onOpen: () => session.greetingSent(),
       onEvent: (e) => session.handle(e),
       onError: () => {
@@ -116,6 +116,7 @@ const server = createServer(async (req, res) => {
         void session.closed(code).then(() => console.info(`Call ${openaiCallId} ended`));
       },
     });
+    session.sendToOpenAI = sideband.send;
   } catch {
     console.error(`Call ${openaiCallId}: could not open sideband socket`);
   }

@@ -1,6 +1,7 @@
 // Server functions used by the pages. Each one re-checks the session and membership.
 import { createServerFn } from "@tanstack/react-start";
 import { deleteCookie, getRequest, setCookie } from "@tanstack/react-start/server";
+import { TOOL_CATALOG } from "@vap/context";
 import { z } from "zod";
 import { addRate, allTenants, audit, createBusiness, health, listRates, overview } from "./admin";
 import { auth } from "./auth";
@@ -136,6 +137,7 @@ export const getContext = createServerFn({ method: "GET" }).handler(async () => 
       ...v,
       profile: v.profile as z.infer<typeof profileSchema>,
       resolvesGaps: v.resolvesGaps as string[],
+      enabledTools: v.enabledTools as string[],
       createdAt: v.createdAt.toISOString(),
       publishedAt: v.publishedAt ? v.publishedAt.toISOString() : null,
     })),
@@ -148,11 +150,12 @@ export const saveContextDraft = createServerFn({ method: "POST" })
       profile: profileSchema,
       note: z.string().trim().max(200).optional(),
       resolvesGaps: z.array(z.string().uuid()).max(200).optional(),
+      enabledTools: z.array(z.enum(TOOL_CATALOG.map((t) => t.name) as [string, ...string[]])).max(20).optional(),
     }),
   )
   .handler(async ({ data }) => {
     const { me, tenantId } = await requireActive("owner");
-    await saveDraft(tenantId, { ...data.profile, businessId: tenantId }, me.email, data.note || null, data.resolvesGaps ?? []);
+    await saveDraft(tenantId, { ...data.profile, businessId: tenantId }, me.email, data.note || null, data.resolvesGaps ?? [], data.enabledTools);
     return { ok: true };
   });
 

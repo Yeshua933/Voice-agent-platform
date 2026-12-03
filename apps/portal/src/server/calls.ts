@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gt, ilike, or, sql } from "drizzle-orm";
 import { schema, withTenant } from "@vap/db";
 import { pool } from "./db";
 
-const { calls, callEvents, callRatings, callScores, contextVersions, costLines, transcriptLines } = schema;
+const { calls, callEvents, callRatings, callScores, contextVersions, costLines, toolCalls, transcriptLines } = schema;
 
 /**
  * The outer query's call ID, written with its table name. Inside a subquery, drizzle renders
@@ -172,5 +172,25 @@ export async function saveRating(tenantId: string, callId: string, userId: strin
       .insert(callRatings)
       .values({ callId, tenantId, userId, thumbsUp, note })
       .onConflictDoUpdate({ target: [callRatings.callId, callRatings.userId], set: { thumbsUp, note, at: sql`now()` } }),
+  );
+}
+
+/** Tool calls of a call, for the transcript: masked arguments only. */
+export async function toolsFor(tenantId: string, callId: string) {
+  return withTenant(pool, tenantId, (db) =>
+    db
+      .select({
+        id: toolCalls.id,
+        seq: toolCalls.seq,
+        name: toolCalls.name,
+        arguments: toolCalls.argumentsMasked,
+        status: toolCalls.status,
+        durationMs: toolCalls.durationMs,
+        resultSummary: toolCalls.resultSummary,
+        startedAt: toolCalls.startedAt,
+      })
+      .from(toolCalls)
+      .where(eq(toolCalls.callId, callId))
+      .orderBy(asc(toolCalls.startedAt)),
   );
 }
