@@ -1,6 +1,6 @@
 import { useForm } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { buildInstructions, type BusinessProfile } from "@vap/context";
 import { useMemo, useState } from "react";
 import { Badge } from "../../components/ui/badge";
@@ -25,6 +25,7 @@ interface FormValues {
   publishedHours: string;
   services: string;
   sectors: string;
+  faqs: Array<{ question: string; answer: string; gapIds?: string[] }>;
   note: string;
 }
 
@@ -37,6 +38,7 @@ const toForm = (p: BusinessProfile, note: string | null): FormValues => ({
   publishedHours: p.publishedHours,
   services: p.services.join("\n"),
   sectors: p.sectors.join("\n"),
+  faqs: (p.faqs ?? []).map((f) => ({ question: f.question, answer: f.answer })),
   note: note ?? "",
 });
 const toProfile = (v: FormValues, businessId: string): BusinessProfile => ({
@@ -48,6 +50,10 @@ const toProfile = (v: FormValues, businessId: string): BusinessProfile => ({
   publishedHours: v.publishedHours.trim(),
   services: lines(v.services),
   sectors: lines(v.sectors),
+  // Only answered questions reach the agent; none at all keeps the instructions as before.
+  ...(v.faqs.some((f) => f.question.trim() && f.answer.trim())
+    ? { faqs: v.faqs.filter((f) => f.question.trim() && f.answer.trim()).map((f) => ({ question: f.question.trim(), answer: f.answer.trim() })) }
+    : {}),
 });
 
 function ContextPage() {
@@ -59,10 +65,36 @@ function ContextPage() {
   const start = draft ?? live;
   if (!start) return <p>No context yet.</p>;
   // Re-mount the editor when the version it starts from changes (save, publish, restore).
-  return <Editor key={`${start.id}:${start.createdAt}`} start={start} draft={draft} live={live} versions={query.data.versions} canEdit={query.data.canEdit} />;
+  return (
+    <Editor
+      key={`${start.id}:${start.createdAt}`}
+      start={start}
+      draft={draft}
+      live={live}
+      versions={query.data.versions}
+      canEdit={query.data.canEdit}
+      gaps={query.data.gaps}
+    />
+  );
 }
 
-function Editor({ start, draft, live, versions, canEdit }: { start: Version; draft?: Version; live?: Version; versions: Version[]; canEdit: boolean }) {
+type Gap = Awaited<ReturnType<typeof getContext>>["gaps"][number];
+
+function Editor({
+  start,
+  draft,
+  live,
+  versions,
+  canEdit,
+  gaps,
+}: {
+  start: Version;
+  draft?: Version;
+  live?: Version;
+  versions: Version[];
+  canEdit: boolean;
+  gaps: Gap[];
+}) {
   const queryClient = useQueryClient();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState<"" | "save" | "publish">("");
@@ -75,7 +107,20 @@ function Editor({ start, draft, live, versions, canEdit }: { start: Version; dra
       setMessage("");
       try {
         const profile = toProfile(value, start.profile.businessId);
-        await saveContextDraft({ data: { profile: { ...profile, services: [...profile.services], sectors: [...profile.sectors] }, note: value.note || undefined } });
+        // Gaps answered by this draft: those whose FAQ row came from the gaps list and has an answer.
+        const resolvesGaps = [
+          ...new Set([
+            ...(draft?.resolvesGaps ?? []),
+            ...value.faqs.filter((f) => f.answer.trim()).flatMap((f) => f.gapIds ?? []),
+          ]),
+        ];
+        await saveContextDraft({
+          data: {
+            profile: { ...profile, services: [...profile.services], sectors: [...profile.sectors], faqs: profile.faqs?.map((f) => ({ ...f })) },
+            note: value.note || undefined,
+            resolvesGaps,
+          },
+        });
         await refresh();
       } catch (e) {
         setMessage((e as Error).message);
@@ -99,7 +144,7 @@ function Editor({ start, draft, live, versions, canEdit }: { start: Version; dra
     }
   };
 
-  const field = (name: keyof FormValues, label: string, opts: { multiline?: boolean; rows?: number } = {}) => (
+  const field = (name: Exclude<keyof FormValues, "faqs">, label: string, opts: { multiline?: boolean; rows?: number } = {}) => (
     <form.Field
       name={name}
       validators={{
@@ -145,6 +190,16 @@ function Editor({ start, draft, live, versions, canEdit }: { start: Version; dra
           {message}
         </p>
       )}
+      <form.Subscribe selector={(st) => st.values.faqs}>
+        {(faqs) => (
+          <GapsPanel
+            gaps={gaps}
+            canEdit={canEdit}
+            addedIds={new Set(faqs.flatMap((f) => f.gapIds ?? []))}
+            onAnswer={(gap) => form.setFieldValue("faqs", [...form.getFieldValue("faqs"), { question: gap.question, answer: "", gapIds: gap.ids }])}
+          />
+        )}
+      </form.Subscribe>
       <div className="grid gap-6 lg:grid-cols-[220px_1fr_1fr]">
         <Versions versions={versions} canEdit={canEdit} onRestored={refresh} />
 
@@ -172,6 +227,47 @@ function Editor({ start, draft, live, versions, canEdit }: { start: Version; dra
             {field("services", m.fields.services, { multiline: true, rows: 4 })}
             {field("sectors", m.fields.sectors, { multiline: true, rows: 4 })}
           </fieldset>
+          <form.Field name="faqs">
+            {(f) => (
+              <fieldset className="space-y-3" data-testid="faqs">
+                <legend className="mb-1 font-medium">{m.sections.faqs}</legend>
+                <p className="text-xs text-muted-foreground">{m.faqs.intro}</p>
+                {f.state.value.map((faq, i) => (
+                  <div key={i} className="space-y-1 rounded-md border border-border p-2" data-testid="faq-row">
+                    {faq.gapIds && <span className="text-xs text-primary">{m.faqs.fromGap}</span>}
+                    <Input
+                      aria-label={m.faqs.question}
+                      placeholder={m.faqs.question}
+                      className="w-full"
+                      disabled={!canEdit}
+                      value={faq.question}
+                      onChange={(e) => f.handleChange(f.state.value.map((x, j) => (j === i ? { ...x, question: e.target.value } : x)))}
+                    />
+                    <textarea
+                      aria-label={m.faqs.answer}
+                      placeholder={m.faqs.answer}
+                      className="w-full rounded-md border border-border bg-background p-2 text-sm"
+                      rows={2}
+                      disabled={!canEdit}
+                      value={faq.answer}
+                      onChange={(e) => f.handleChange(f.state.value.map((x, j) => (j === i ? { ...x, answer: e.target.value } : x)))}
+                      data-testid="faq-answer"
+                    />
+                    {canEdit && (
+                      <Button type="button" size="sm" variant="ghost" onClick={() => f.handleChange(f.state.value.filter((_, j) => j !== i))}>
+                        {m.faqs.remove}
+                      </Button>
+                    )}
+                  </div>
+                ))}
+                {canEdit && (
+                  <Button type="button" size="sm" variant="outline" onClick={() => f.handleChange([...f.state.value, { question: "", answer: "" }])}>
+                    {m.faqs.add}
+                  </Button>
+                )}
+              </fieldset>
+            )}
+          </form.Field>
           {canEdit && (
             <>
               {field("note", m.fields.note)}
@@ -285,6 +381,41 @@ function Versions({ versions, canEdit, onRestored }: { versions: Version[]; canE
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+/** Questions the agent could not answer, grouped and counted; "Answer it" adds one to the FAQs. */
+function GapsPanel({ gaps, canEdit, addedIds, onAnswer }: { gaps: Gap[]; canEdit: boolean; addedIds: Set<string>; onAnswer: (gap: Gap) => void }) {
+  const g = m.gaps;
+  return (
+    <section className="rounded-lg border border-border p-3" aria-label={g.title} data-testid="gaps-panel">
+      <h2 className="font-medium">{g.title}</h2>
+      <p className="mb-2 text-xs text-muted-foreground">{gaps.length ? g.intro : g.none}</p>
+      <ul className="space-y-2">
+        {gaps.map((gap) => {
+          const added = gap.ids.every((id) => addedIds.has(id));
+          return (
+            <li key={gap.ids[0]} className="flex flex-wrap items-center gap-2 text-sm" data-testid="gap">
+              <span className="font-medium">“{gap.question}”</span>
+              <Badge>{g.times(gap.ids.length)}</Badge>
+              {gap.calls.slice(0, 3).map((c) => (
+                <Link key={c.id} to="/calls/$callId" params={{ callId: c.id }} className="text-xs text-primary hover:underline">
+                  {g.openCall(new Date(c.startedAt).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }))}
+                </Link>
+              ))}
+              {canEdit &&
+                (added ? (
+                  <span className="text-xs text-ok">{g.added}</span>
+                ) : (
+                  <Button type="button" size="sm" variant="outline" onClick={() => onAnswer(gap)} data-testid="gap-answer">
+                    {g.add}
+                  </Button>
+                ))}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

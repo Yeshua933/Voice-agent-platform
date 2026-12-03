@@ -68,6 +68,8 @@ export const contextVersions = pgTable(
     profile: jsonb("profile").notNull(),
     instructions: text("instructions").notNull(),
     enabledTools: jsonb("enabled_tools").notNull().default(sql`'[]'::jsonb`),
+    /** IDs of unanswered_questions this version answers; marked resolved when it is published. */
+    resolvesGaps: jsonb("resolves_gaps").notNull().default(sql`'[]'::jsonb`),
     note: text("note"),
     createdBy: text("created_by"),
     createdAt: createdAt(),

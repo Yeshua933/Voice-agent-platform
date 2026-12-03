@@ -5,7 +5,7 @@ import { z } from "zod";
 import { addRate, allTenants, audit, createBusiness, health, listRates, overview } from "./admin";
 import { auth } from "./auth";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
-import { discardDraft, listVersions, publishDraft, restoreAsDraft, saveDraft } from "./context";
+import { discardDraft, listGaps, listVersions, publishDraft, restoreAsDraft, saveDraft } from "./context";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
 import { VIEW_AS_COOKIE, currentUser } from "./session";
 
@@ -113,6 +113,10 @@ export const profileSchema = z.object({
   publishedHours: z.string().trim().min(1, "Required").max(300),
   services: z.array(z.string().trim().min(1).max(120)).min(1, "Add at least one service").max(30),
   sectors: z.array(z.string().trim().min(1).max(80)).max(30),
+  faqs: z
+    .array(z.object({ question: z.string().trim().min(1, "Write the question").max(300), answer: z.string().trim().min(1, "Write the answer").max(600) }))
+    .max(50)
+    .optional(),
 });
 
 async function requireActive(role?: "owner") {
@@ -124,12 +128,14 @@ async function requireActive(role?: "owner") {
 
 export const getContext = createServerFn({ method: "GET" }).handler(async () => {
   const { me, tenantId } = await requireActive();
-  const versions = await listVersions(tenantId);
+  const [versions, gaps] = await Promise.all([listVersions(tenantId), listGaps(tenantId)]);
   return {
     canEdit: me.active!.role === "owner",
+    gaps,
     versions: versions.map((v) => ({
       ...v,
       profile: v.profile as z.infer<typeof profileSchema>,
+      resolvesGaps: v.resolvesGaps as string[],
       createdAt: v.createdAt.toISOString(),
       publishedAt: v.publishedAt ? v.publishedAt.toISOString() : null,
     })),
@@ -137,10 +143,16 @@ export const getContext = createServerFn({ method: "GET" }).handler(async () => 
 });
 
 export const saveContextDraft = createServerFn({ method: "POST" })
-  .validator(z.object({ profile: profileSchema, note: z.string().trim().max(200).optional() }))
+  .validator(
+    z.object({
+      profile: profileSchema,
+      note: z.string().trim().max(200).optional(),
+      resolvesGaps: z.array(z.string().uuid()).max(200).optional(),
+    }),
+  )
   .handler(async ({ data }) => {
     const { me, tenantId } = await requireActive("owner");
-    await saveDraft(tenantId, { ...data.profile, businessId: tenantId }, me.email, data.note || null);
+    await saveDraft(tenantId, { ...data.profile, businessId: tenantId }, me.email, data.note || null, data.resolvesGaps ?? []);
     return { ok: true };
   });
 

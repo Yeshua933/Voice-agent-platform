@@ -9,8 +9,10 @@ export function combine(input: {
   toolCalls: Array<{ seq: number; status: string }>;
   /** Tools turned on for the call's context version. */
   toolsEnabled: boolean;
+  /** The instructions the agent was given; prices found there are not "invented". */
+  contextInstructions?: string;
 }): ScoreResult {
-  const flags = ruleChecks(input.lines);
+  const flags = ruleChecks(input.lines, input.contextInstructions);
   const speed = speedRating(input.lines);
   const tools = input.toolsEnabled ? toolRating(input.toolCalls) : null;
   if (tools && tools.rating < 5) {

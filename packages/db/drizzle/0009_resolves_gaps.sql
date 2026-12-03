@@ -1,0 +1,1 @@
+ALTER TABLE "context_versions" ADD COLUMN "resolves_gaps" jsonb DEFAULT '[]'::jsonb NOT NULL;
