@@ -28,8 +28,20 @@ const script: Array<Record<string, unknown>> = [
 ];
 
 const server = createServer((req, res) => {
-  console.log(`${req.method} ${req.url}`);
-  res.writeHead(200, { "Content-Type": "application/json" }).end("{}");
+  let body = "";
+  req.on("data", (chunk) => (body += chunk));
+  req.on("end", () => {
+    // For accept requests, show which business hours the agent was given (business data, not caller data).
+    let hours = "";
+    try {
+      const instructions = (JSON.parse(body || "{}") as { instructions?: string }).instructions ?? "";
+      hours = instructions.split("\n").find((l) => l.startsWith("Horario:")) ?? "";
+    } catch {
+      // not JSON
+    }
+    console.log(`${req.method} ${req.url}${hours ? ` | ${hours}` : ""}`);
+    res.writeHead(200, { "Content-Type": "application/json" }).end("{}");
+  });
 });
 
 const wss = new WebSocketServer({ server, path: "/v1/realtime" });

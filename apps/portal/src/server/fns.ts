@@ -4,6 +4,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { auth } from "./auth";
 import { callDetails, findCallTenant, listCalls } from "./calls";
+import { discardDraft, listVersions, publishDraft, restoreAsDraft, saveDraft } from "./context";
 import { currentUser } from "./session";
 
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
@@ -68,3 +69,65 @@ export const getCallDetails = createServerFn({ method: "GET" })
       events: call.events.map((e) => ({ type: e.type, at: e.at.toISOString() })),
     };
   });
+
+// ---- Business context editor (I9). Owners edit and publish; viewers read.
+
+export const profileSchema = z.object({
+  businessId: z.string().min(1),
+  name: z.string().trim().min(1, "Required").max(120),
+  location: z.string().trim().min(1, "Required").max(300),
+  website: z.string().trim().url("Enter a full web address, e.g. https://example.com/").max(300),
+  publicPhone: z.string().trim().min(5, "Required").max(40),
+  publishedHours: z.string().trim().min(1, "Required").max(300),
+  services: z.array(z.string().trim().min(1).max(120)).min(1, "Add at least one service").max(30),
+  sectors: z.array(z.string().trim().min(1).max(80)).max(30),
+});
+
+async function requireActive(role?: "owner") {
+  const me = await currentUser(getRequest());
+  if (!me?.active) throw new Error("Sign in first");
+  if (role === "owner" && me.active.role !== "owner") throw new Error("Only owners can change the business context");
+  return { me, tenantId: me.active.tenantId };
+}
+
+export const getContext = createServerFn({ method: "GET" }).handler(async () => {
+  const { me, tenantId } = await requireActive();
+  const versions = await listVersions(tenantId);
+  return {
+    canEdit: me.active!.role === "owner",
+    versions: versions.map((v) => ({
+      ...v,
+      profile: v.profile as z.infer<typeof profileSchema>,
+      createdAt: v.createdAt.toISOString(),
+      publishedAt: v.publishedAt ? v.publishedAt.toISOString() : null,
+    })),
+  };
+});
+
+export const saveContextDraft = createServerFn({ method: "POST" })
+  .validator(z.object({ profile: profileSchema, note: z.string().trim().max(200).optional() }))
+  .handler(async ({ data }) => {
+    const { me, tenantId } = await requireActive("owner");
+    await saveDraft(tenantId, { ...data.profile, businessId: tenantId }, me.email, data.note || null);
+    return { ok: true };
+  });
+
+export const publishContext = createServerFn({ method: "POST" }).handler(async () => {
+  const { me, tenantId } = await requireActive("owner");
+  const version = await publishDraft(tenantId, me.email);
+  return { version };
+});
+
+export const restoreContextVersion = createServerFn({ method: "POST" })
+  .validator(z.object({ versionId: z.string().uuid() }))
+  .handler(async ({ data }) => {
+    const { me, tenantId } = await requireActive("owner");
+    await restoreAsDraft(tenantId, data.versionId, me.email);
+    return { ok: true };
+  });
+
+export const discardContextDraft = createServerFn({ method: "POST" }).handler(async () => {
+  const { tenantId } = await requireActive("owner");
+  await discardDraft(tenantId);
+  return { ok: true };
+});
