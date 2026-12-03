@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I19, test batch)
+
+- Portal browser tests with Playwright 1.65.1 on the installed Google Chrome (no browser download): sign-in redirect, business isolation, filters in the URL, refused cross-business stream, live lines in two browsers within 2 s, reload mid-call without gaps, phone layout, admin-only live cost, score without reload with evidence and rating, follow-up board across two browsers without transcript text, publishing new hours, the gaps loop, the admin overview with its audit log, and 404 on every admin page for owners.
+- A second portal dev server (port 3310) runs the tests against the test database; `npm run verify` now runs 62 tests.
+
 ## Unreleased — 2026-12-03 (portal I18, test batch)
 
 - Agent and job tests: scoring rules (price formats, FAQ prices, phone/hours numbers, appointments, speed, weights, cap, tool errors, fake reviewer), prompt and greeting invariants, argument masking, one NOTIFY per line, failed-accept retry on the same call row, the abandoned-call sweeper, the scoring worker on a test database (score, topic, summary, gaps, follow-up flag, owner choices kept, re-runs, skips, single-claimer queue) and retention (expired-only purge, kept costs and scores, per-business period, idempotent).
