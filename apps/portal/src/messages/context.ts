@@ -3,7 +3,8 @@ export const contextMessages = {
   title: "Business context",
   intro: "What the agent knows about this business. Save a draft, check the preview, then publish: the agent uses the new version from its next call. Calls already in progress keep the version they started with.",
   readOnly: "You can read the context. Only owners can change it.",
-  sections: { profile: "Profile", hours: "Hours", services: "Services and sectors", faqs: "Answers to common questions" },
+  sections: { profile: "Profile", hours: "Hours", services: "Services and sectors", faqs: "Answers to common questions", tools: "Tools the agent may use" },
+  tools: { intro: "Turned on for this version only. Calls keep the tools of the version they started with." },
   faqs: {
     intro: "The agent uses these answers word for word. Write only what you want callers to hear.",
     question: "Question",

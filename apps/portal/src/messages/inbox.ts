@@ -73,6 +73,7 @@ export const inboxMessages = {
     },
   },
   sparkline: "Cost per agent turn",
+  tool: { running: "running…", ok: "ok", error: "error" },
   followUp: { none: "None", to_call_back: "To call back", in_progress: "In progress", done: "Done" } as Record<string, string>,
   events: {
     accepted: "Call accepted",

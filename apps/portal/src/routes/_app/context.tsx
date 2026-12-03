@@ -1,7 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { buildInstructions, type BusinessProfile } from "@vap/context";
+import { TOOL_CATALOG, buildInstructions, type BusinessProfile } from "@vap/context";
 import { useMemo, useState } from "react";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
@@ -26,11 +26,13 @@ interface FormValues {
   services: string;
   sectors: string;
   faqs: Array<{ question: string; answer: string; gapIds?: string[] }>;
+  enabledTools: string[];
   note: string;
 }
 
 const lines = (text: string) => text.split("\n").map((s) => s.trim()).filter(Boolean);
-const toForm = (p: BusinessProfile, note: string | null): FormValues => ({
+const toForm = (p: BusinessProfile, note: string | null, enabledTools: string[] = []): FormValues => ({
+  enabledTools,
   name: p.name,
   location: p.location,
   website: p.website,
@@ -101,7 +103,7 @@ function Editor({
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["context"] });
 
   const form = useForm({
-    defaultValues: toForm(start.profile, draft?.note ?? null),
+    defaultValues: toForm(start.profile, draft?.note ?? null, start.enabledTools),
     onSubmit: async ({ value }) => {
       setBusy("save");
       setMessage("");
@@ -119,6 +121,7 @@ function Editor({
             profile: { ...profile, services: [...profile.services], sectors: [...profile.sectors], faqs: profile.faqs?.map((f) => ({ ...f })) },
             note: value.note || undefined,
             resolvesGaps,
+            enabledTools: value.enabledTools,
           },
         });
         await refresh();
@@ -144,7 +147,7 @@ function Editor({
     }
   };
 
-  const field = (name: Exclude<keyof FormValues, "faqs">, label: string, opts: { multiline?: boolean; rows?: number } = {}) => (
+  const field = (name: Exclude<keyof FormValues, "faqs" | "enabledTools">, label: string, opts: { multiline?: boolean; rows?: number } = {}) => (
     <form.Field
       name={name}
       validators={{
@@ -265,6 +268,29 @@ function Editor({
                     {m.faqs.add}
                   </Button>
                 )}
+              </fieldset>
+            )}
+          </form.Field>
+          <form.Field name="enabledTools">
+            {(f) => (
+              <fieldset className="space-y-2" data-testid="tools">
+                <legend className="mb-1 font-medium">{m.sections.tools}</legend>
+                <p className="text-xs text-muted-foreground">{m.tools.intro}</p>
+                {TOOL_CATALOG.map((t) => (
+                  <label key={t.name} className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      disabled={!canEdit}
+                      checked={f.state.value.includes(t.name)}
+                      onChange={(e) => f.handleChange(e.target.checked ? [...f.state.value, t.name] : f.state.value.filter((n) => n !== t.name))}
+                      name={`tool-${t.name}`}
+                    />
+                    <span>
+                      <span className="font-mono text-xs">{t.name}</span> — {t.label}
+                    </span>
+                  </label>
+                ))}
               </fieldset>
             )}
           </form.Field>

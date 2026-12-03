@@ -12,6 +12,16 @@ import { RUBRIC_V1 } from "@vap/scoring";
 import { getCallDetails, rateCall, setFollowUp } from "../../server/fns";
 import { followUpMessages as fm } from "../../messages/follow-ups";
 
+interface ToolLine {
+  id: string;
+  seq: number;
+  name: string;
+  arguments: Record<string, unknown>;
+  status: "running" | "ok" | "error";
+  durationMs: number | null;
+  resultSummary: string | null;
+}
+
 interface Line {
   seq: number;
   speaker: "caller" | "agent";
@@ -27,10 +37,12 @@ export const Route = createFileRoute("/_app/calls/$callId")({
 /** Live transcript over Server-Sent Events; resumes after the last line it has (Last-Event-ID). */
 function useTranscript(callId: string, onStatus: () => void) {
   const [lines, setLines] = useState<Line[]>([]);
+  const [tools, setTools] = useState<ToolLine[]>([]);
   const [connection, setConnection] = useState("connecting");
   const seen = useRef(new Set<number>());
   useEffect(() => {
     setLines([]);
+    setTools([]);
     seen.current = new Set();
     const source = new EventSource(`/api/calls/${callId}/stream`);
     source.onopen = () => setConnection("live");
@@ -43,11 +55,12 @@ function useTranscript(callId: string, onStatus: () => void) {
     });
     source.addEventListener("status", onStatus);
     source.addEventListener("cost", onStatus);
+    source.addEventListener("tools", (e) => setTools(JSON.parse((e as MessageEvent).data) as ToolLine[]));
     source.addEventListener("score", onStatus);
     source.addEventListener("follow_up", onStatus);
     return () => source.close();
   }, [callId, onStatus]);
-  return { lines, connection };
+  return { lines, tools, connection };
 }
 
 function CallView() {
@@ -56,7 +69,7 @@ function CallView() {
   const details = useQuery({ queryKey: ["call", callId], queryFn: () => getCallDetails({ data: { callId } }) });
   const refetch = details.refetch;
   const onStatus = useCallback(() => void refetch(), [refetch]);
-  const { lines, connection } = useTranscript(callId, onStatus);
+  const { lines, tools, connection } = useTranscript(callId, onStatus);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [highlight, setHighlight] = useState<{ seq: number; at: number } | null>(null);
   const call = details.data;
@@ -97,7 +110,7 @@ function CallView() {
             {m.details.open}
           </Button>
         </header>
-        <Transcript lines={lines} costBySeq={call?.cost?.bySeq} highlight={highlight} />
+        <Transcript lines={lines} tools={tools} costBySeq={call?.cost?.bySeq} highlight={highlight} />
       </section>
 
       <aside className="hidden min-h-0 overflow-y-auto border-l border-border pl-4 lg:block" aria-label={m.details.title}>
@@ -133,10 +146,12 @@ function LiveDuration({ call }: { call: CallData }) {
 /** Stays pinned to the newest line while you are at the bottom; otherwise offers "Jump to latest". */
 function Transcript({
   lines,
+  tools,
   costBySeq,
   highlight,
 }: {
   lines: Line[];
+  tools: ToolLine[];
   costBySeq?: Record<number, string>;
   highlight: { seq: number; at: number } | null;
 }) {
@@ -208,6 +223,9 @@ function Transcript({
               </div>
               {l.text}
             </li>
+          )).flatMap((li, i) => [li, ...tools.filter((t) => t.seq === lines[i]!.seq).map((t) => <ToolItem key={t.id} tool={t} />)])}
+          {tools.filter((t) => !lines.some((l) => l.seq === t.seq)).map((t) => (
+            <ToolItem key={t.id} tool={t} />
           ))}
         </ol>
       </div>
@@ -442,5 +460,25 @@ function FollowUpControl({ call }: { call: CallData }) {
     >
       {fm.inbox.send}
     </Button>
+  );
+}
+
+/** A tool call between the bubbles: name, masked arguments, result, status and time. */
+function ToolItem({ tool }: { tool: ToolLine }) {
+  const args = Object.entries(tool.arguments ?? {})
+    .map(([k, val]) => `${k}: ${JSON.stringify(val)}`)
+    .join(", ");
+  return (
+    <li
+      className={cn(
+        "mx-auto max-w-[90%] rounded-md border border-dashed px-2 py-1 text-center text-xs",
+        tool.status === "error" ? "border-live text-live" : tool.status === "running" ? "border-warn text-warn" : "border-border text-muted-foreground",
+      )}
+      data-testid="tool-line"
+      data-status={tool.status}
+    >
+      ⚙ {tool.name}({args}){tool.resultSummary ? ` → ${tool.resultSummary}` : ""} · {tool.status === "running" ? m.tool.running : tool.status === "ok" ? m.tool.ok : m.tool.error}
+      {tool.durationMs !== null && ` · ${tool.durationMs} ms`}
+    </li>
   );
 }

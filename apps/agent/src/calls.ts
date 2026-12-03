@@ -10,6 +10,8 @@ const { calls, contextVersions } = schema;
 
 export interface ClaimedCall {
   callId: string;
+  /** Tools turned on in the call's context version (names from TOOL_CATALOG). */
+  enabledTools: string[];
   tenantId: string;
   contextVersionId: string;
   instructions: string;
@@ -81,6 +83,7 @@ export async function claimCall(
         callId: row.id,
         tenantId,
         contextVersionId: version.id,
+        enabledTools: Array.isArray(version.enabledTools) ? (version.enabledTools as string[]) : [],
         instructions: version.instructions,
         profile: version.profile as BusinessProfile,
       },

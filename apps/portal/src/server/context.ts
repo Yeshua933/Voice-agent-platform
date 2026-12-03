@@ -20,6 +20,7 @@ export async function listVersions(tenantId: string) {
         instructions: contextVersions.instructions,
         note: contextVersions.note,
         resolvesGaps: contextVersions.resolvesGaps,
+        enabledTools: contextVersions.enabledTools,
         createdBy: contextVersions.createdBy,
         createdAt: contextVersions.createdAt,
         publishedBy: contextVersions.publishedBy,
@@ -31,21 +32,31 @@ export async function listVersions(tenantId: string) {
 }
 
 /** Save the form as the business's draft: updates the open draft, or starts a new version. */
-export async function saveDraft(tenantId: string, profile: BusinessProfile, by: string, note: string | null, resolvesGaps: string[] = []) {
+export async function saveDraft(
+  tenantId: string,
+  profile: BusinessProfile,
+  by: string,
+  note: string | null,
+  resolvesGaps: string[] = [],
+  enabledTools?: string[],
+) {
   const instructions = buildInstructions(profile);
   return withTenant(pool, tenantId, async (db) => {
     const [draft] = await db.select({ id: contextVersions.id }).from(contextVersions).where(eq(contextVersions.status, "draft")).limit(1);
     if (draft) {
       await db
         .update(contextVersions)
-        .set({ profile, instructions, note, resolvesGaps, createdBy: by, createdAt: sql`now()` })
+        .set({ profile, instructions, note, resolvesGaps, ...(enabledTools ? { enabledTools } : {}), createdBy: by, createdAt: sql`now()` })
         .where(eq(contextVersions.id, draft.id));
       return draft.id;
     }
+    // A new version starts with the tools of the live one unless the editor says otherwise.
+    const [live] = await db.select({ enabledTools: contextVersions.enabledTools }).from(contextVersions).where(eq(contextVersions.status, "published")).limit(1);
+    const tools = enabledTools ?? ((live?.enabledTools as string[] | undefined) ?? []);
     const [{ next }] = await db.select({ next: sql<number>`coalesce(${max(contextVersions.version)}, 0) + 1` }).from(contextVersions);
     const [row] = await db
       .insert(contextVersions)
-      .values({ tenantId, version: next!, status: "draft", profile, instructions, note, resolvesGaps, createdBy: by })
+      .values({ tenantId, version: next!, status: "draft", profile, instructions, note, resolvesGaps, enabledTools: tools, createdBy: by })
       .returning({ id: contextVersions.id });
     return row!.id;
   });
