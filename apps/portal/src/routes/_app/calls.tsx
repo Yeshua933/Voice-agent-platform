@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { ScoreBadge } from "../../components/score";
 import { StatusBadge } from "../../components/status-badge";
 import { Input, Select } from "../../components/ui/input";
 import { formatUsd } from "../../lib/money";
@@ -158,7 +159,10 @@ function CallCard({ call, active }: { call: CallRow; active: boolean }) {
       >
         <div className="flex items-center justify-between gap-2 text-sm">
           <span className="font-medium">{call.callerMasked ?? cm.unknownCaller}</span>
-          <StatusBadge status={call.status} />
+          <span className="flex items-center gap-1">
+            {call.score !== null && <ScoreBadge score={call.score} />}
+            <StatusBadge status={call.status} />
+          </span>
         </div>
         <div className="mt-0.5 flex justify-between gap-2 text-xs text-muted-foreground">
           <span className="truncate">{call.topic ?? new Date(call.startedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>

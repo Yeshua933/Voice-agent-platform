@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I12)
+
+- Score in the inbox: overall score (badge in the call header and on list cards), hard-fail flags, and each criterion with its 1–5 rating, reason and evidence links that scroll to and highlight the transcript line.
+- Owners rate a call Agree / Disagree with a note (saved per user and call) to check the AI score.
+- Platform admins see a small bar chart of the cost of each agent turn.
+- Scores appear without a reload: the per-call stream now signals new scores.
+
 ## Unreleased — 2026-12-03 (portal I11)
 
 - After-call scoring: `packages/scoring` (rubric v1 with weights, code checks, fake and OpenAI reviewers behind one interface, Zod-checked review output) and `apps/worker` (queue claimed with `FOR UPDATE SKIP LOCKED`, LISTEN wake-up, retries).
