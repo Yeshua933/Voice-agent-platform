@@ -18,6 +18,7 @@
     "reset": "node --env-file-if-exists=../../.env --import tsx scripts/cli.ts reset"
   },
   "dependencies": {
+    "@vap/context": "*",
     "drizzle-orm": "0.45.4",
     "pg": "8.23.1"
   },

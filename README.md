@@ -20,6 +20,7 @@ The repository is an npm workspace (since iteration I0 of the call portal build)
 | Folder | What it holds |
 |---|---|
 | `apps/agent/` | The voice agent service (this README's subject) |
+| `packages/context/` | Business profile type and the prompt builder, shared by the agent and the portal |
 | `packages/db/` | Postgres schema, migrations, seed and row-level security for the call portal |
 | `docs/portal/PROGRESS.md` | Status of each call portal iteration |
 
@@ -51,6 +52,6 @@ See [OpenAI SIP guide](https://developers.openai.com/api/docs/guides/voice-sip?a
 
 ## Scope
 
-Audio flows directly between the SIP carrier and OpenAI. The HTTP webhook verifies signatures and accepts calls; the sideband WebSocket issues the initial greeting. No lead collection, booking, pricing tools, recording, billing, or multi-tenant routing is implemented. The example profile contains only public business information, pending owner confirmation. Set a different profile in code for other sandbox tests. Run npm run build and npm start for a long-lived host.
+Audio flows directly between the SIP carrier and OpenAI. The HTTP webhook verifies signatures, finds the business by the called number (`X-Called-Number` SIP header, then `To`), records the call in Postgres with the business's published context version, and accepts it with that version's instructions; unknown numbers are rejected. The sideband WebSocket issues the initial greeting. No lead collection, booking, pricing tools, audio recording or billing is implemented. The example profile contains only public business information, pending owner confirmation. Set a different profile in code for other sandbox tests. Run npm run build and npm start for a long-lived host.
 
-Pilot deduplication is in-memory and bounded; persist call IDs before multiple workers or production traffic. Do not expose real customer information in logs. The business plan and operational documentation are maintained separately.
+Duplicate webhook deliveries are ignored using the unique `calls.openai_call_id`; a delivery after a failed accept retries it. To try the webhook locally without a phone, run `npm run webhook:test -w apps/agent -- --to +16895881826`. Do not expose real customer information in logs. The business plan and operational documentation are maintained separately.

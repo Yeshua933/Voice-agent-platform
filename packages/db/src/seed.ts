@@ -2,9 +2,7 @@
 // and price rates from docs/costs.md (list prices checked 2026-12-02).
 // All data is public business information or made up. No caller data.
 
-import { buildInstructions } from "../../../apps/agent/src/agent.js";
-import { fumifaster } from "../../../apps/agent/src/businesses/fumifaster.js";
-import type { BusinessProfile } from "../../../apps/agent/src/businesses/fumifaster.js";
+import { buildInstructions, fumifaster, type BusinessProfile } from "@vap/context";
 import type { Db } from "./client.js";
 import { contextVersions, phoneNumbers, priceRates, tenants } from "./schema.js";
 

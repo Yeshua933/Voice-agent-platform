@@ -120,9 +120,17 @@ This table lists the non-secret identifiers used in the setup. Secrets are only 
      <Response><Dial><Sip>sip:proj_enxLaTYwHycKivYo8RXQWZNd@sip.api.openai.com;transport=tls</Sip></Dial></Response>
      ```
 
+     **Change needed for the call portal (since iteration I3, not yet applied):** the agent now picks the business by the number that was called. With a TwiML Bin, the SIP `To` header names OpenAI's address, not the Twilio number, so add the called number as a custom header. `{{To}}` is filled in by Twilio:
+
+     ```xml
+     <Response><Dial><Sip>sip:proj_enxLaTYwHycKivYo8RXQWZNd@sip.api.openai.com;transport=tls?X-Called-Number={{To}}</Sip></Dial></Response>
+     ```
+
+     Expected on the first call: the agent log shows `Accepted call rtc_… for tenant fumifaster`. If it shows `Rejecting call rtc_…: unknown called number`, the header did not arrive; this is checked at gate H1.
+
    - **Elastic SIP Trunk (planned, still valid).** The README's trunk setup: a trunk with that SIP address as the origination URI, with the number attached. Use it later if the TwiML Bin route is limiting.
 
-8. **Make the test call** (pending). Make sure steps 4 and 5 are up, call +1 689 588 1826 and ask in Spanish about services, hours and a price. Expected: a Spanish greeting from "el asistente virtual de Fumifaster"; it declines to invent prices and points to the published phone number. The app log shows `Accepted pilot call` and `Greeting status: completed`.
+8. **Make the test call** (pending). Make sure steps 4 and 5 are up, call +1 689 588 1826 and ask in Spanish about services, hours and a price. Expected: a Spanish greeting from "el asistente virtual de Fumifaster"; it declines to invent prices and points to the published phone number. Since iteration I3 the agent also needs the local database (`npm run db:up` and, the first time, `npm run db:reset`). The app log shows `Accepted call rtc_… for tenant fumifaster` and `Greeting status: completed`, and `calls` has one row for the call.
 
 ## Troubleshooting
 

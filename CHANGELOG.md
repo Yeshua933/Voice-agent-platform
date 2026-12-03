@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — 2026-12-02 (portal I3)
+
+- Move the business profile type, Fumifaster profile and prompt builder to `packages/context` (shared with the portal).
+- The webhook finds the business by the called number (`X-Called-Number`, then `To`), records the call with its published context version, and accepts with that version's instructions; unknown numbers are rejected and logged by call ID only.
+- Replace the in-memory `CallRegistry` with the unique `calls.openai_call_id`; a repeat delivery after a failed accept retries it.
+- Add the `tenant_for_number()` database function, optional `OPENAI_API_BASE` / `OPENAI_REALTIME_URL` settings, and `npm run webhook:test -w apps/agent`.
+- Fix: a dropped idle Postgres connection no longer crashes the agent.
+- The TwiML Bin needs `?X-Called-Number={{To}}` (see docs/local-test-setup.md); not yet applied or verified on a real call.
+
 ## Unreleased — 2026-12-02 (portal I1)
 
 - Add local Postgres 17 in Podman (`npm run db:up`, `db:migrate`, `db:seed`, `db:reset`, `db:generate`) on 127.0.0.1:5433.

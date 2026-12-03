@@ -1,14 +1,6 @@
-export interface BusinessProfile {
-  businessId: string;
-  name: string;
-  location: string;
-  website: string;
-  publicPhone: string;
-  publishedHours: string;
-  services: readonly string[];
-  sectors: readonly string[];
-}
+import type { BusinessProfile } from "./profile.js";
 
+// Public business information only, pending owner confirmation. Used by the seed as context v1.
 export const fumifaster: BusinessProfile = {
   businessId: "fumifaster",
   name: "Fumifaster",
