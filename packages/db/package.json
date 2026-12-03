@@ -6,7 +6,8 @@
   "description": "Postgres schema, migrations, seed and row-level security for the call portal.",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema.ts"
+    "./schema": "./src/schema.ts",
+    "./setup": "./src/setup.ts"
   },
   "scripts": {
     "check": "tsc --noEmit",

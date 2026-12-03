@@ -1,0 +1,12 @@
+{
+  "name": "hangup-mid-answer",
+  "description": "The caller hangs up while the agent is still answering: the agent's second answer only streams deltas and never completes, and the response is cancelled. Only completed lines may be saved; the call must still end cleanly.",
+  "steps": [
+    { "after_ms": 500, "event": { "type": "response.output_audio_transcript.done", "item_id": "item_a1", "transcript": "Hola, gracias por llamar. ¿En qué le puedo ayudar?" } },
+    { "after_ms": 300, "event": { "type": "response.done", "response": { "status": "completed", "usage": { "input_token_details": { "text_tokens": 600 }, "output_token_details": { "audio_tokens": 120, "text_tokens": 30 } } } } },
+    { "after_ms": 500, "event": { "type": "conversation.item.input_audio_transcription.completed", "item_id": "item_c1", "transcript": "¿Tienen servicio en Tulum?", "usage": { "type": "duration", "seconds": 1.5 } } },
+    { "after_ms": 300, "event": { "type": "response.output_audio_transcript.delta", "item_id": "item_a2", "delta": "Por ahora no tengo confirmada la cobertura" } },
+    { "after_ms": 100, "event": { "type": "response.done", "response": { "status": "cancelled", "usage": { "input_token_details": { "text_tokens": 650, "audio_tokens": 90 }, "output_token_details": { "audio_tokens": 40, "text_tokens": 10 } } } } },
+    { "after_ms": 50, "close": 1000 }
+  ]
+}

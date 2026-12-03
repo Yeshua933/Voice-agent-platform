@@ -1,0 +1,18 @@
+{
+  "name": "tool-call",
+  "description": "The model calls the test tool with a phone number in its arguments, waits for the agent's function_call_output, then calls a tool the business has not turned on (the agent must refuse it).",
+  "steps": [
+    { "after_ms": 500, "event": { "type": "response.output_audio_transcript.done", "item_id": "item_a1", "transcript": "Hola, gracias por llamar. ¿En qué le puedo ayudar?" } },
+    { "after_ms": 300, "event": { "type": "response.done", "response": { "status": "completed", "usage": { "input_token_details": { "text_tokens": 600 }, "output_token_details": { "audio_tokens": 120, "text_tokens": 30 } } } } },
+    { "after_ms": 500, "event": { "type": "conversation.item.input_audio_transcription.completed", "item_id": "item_c1", "transcript": "Prueba de herramienta. Mi número es 998 123 4567.", "usage": { "type": "duration", "seconds": 2 } } },
+    { "after_ms": 500, "event": { "type": "response.function_call_arguments.done", "item_id": "item_f1", "call_id": "call_fake_1", "name": "test_lookup", "arguments": "{\"topic\":\"zona\",\"phone\":\"998 123 4567\"}", "response_id": "resp_1", "output_index": 0 } },
+    { "wait": "function_call_output", "timeout_ms": 5000 },
+    { "after_ms": 300, "event": { "type": "response.output_audio_transcript.done", "item_id": "item_a2", "transcript": "Listo, la prueba funcionó." } },
+    { "after_ms": 300, "event": { "type": "response.done", "response": { "status": "completed", "usage": { "input_token_details": { "text_tokens": 700 }, "output_token_details": { "audio_tokens": 80, "text_tokens": 20 } } } } },
+    { "after_ms": 300, "event": { "type": "response.function_call_arguments.done", "item_id": "item_f2", "call_id": "call_fake_2", "name": "save_service_request", "arguments": "{\"name\":\"Ana\",\"email\":\"ana@example.test\"}", "response_id": "resp_2", "output_index": 0 } },
+    { "wait": "function_call_output", "timeout_ms": 5000 },
+    { "after_ms": 300, "event": { "type": "response.output_audio_transcript.done", "item_id": "item_a3", "transcript": "Gracias por su llamada." } },
+    { "after_ms": 300, "event": { "type": "response.done", "response": { "status": "completed", "usage": { "input_token_details": { "text_tokens": 720 }, "output_token_details": { "audio_tokens": 60, "text_tokens": 15 } } } } },
+    { "after_ms": 300, "close": 1000 }
+  ]
+}

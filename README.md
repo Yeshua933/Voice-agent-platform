@@ -23,6 +23,7 @@ The repository is an npm workspace (since iteration I0 of the call portal build)
 | `apps/portal/` | The call portal (TanStack Start): sign-in, business switcher, and the live calls inbox |
 | `apps/worker/` | Background jobs: scores each call after it ends (`npm run worker`) |
 | `packages/scoring/` | Scoring rubric (versioned), code checks, AI reviewer (fake or OpenAI) |
+| `packages/fake-realtime/` | Fake OpenAI Realtime replaying call fixtures, for tests and local runs |
 | `packages/context/` | Business profile type and the prompt builder, shared by the agent and the portal |
 | `packages/db/` | Postgres schema, migrations, seed and row-level security for the call portal |
 | `docs/portal/PROGRESS.md` | Status of each call portal iteration |
