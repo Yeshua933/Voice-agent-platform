@@ -114,6 +114,7 @@ export const profileSchema = z.object({
   publishedHours: z.string().trim().min(1, "Required").max(300),
   services: z.array(z.string().trim().min(1).max(120)).min(1, "Add at least one service").max(30),
   sectors: z.array(z.string().trim().min(1).max(80)).max(30),
+  greetingDisclosure: z.string().trim().max(300).optional(),
   faqs: z
     .array(z.object({ question: z.string().trim().min(1, "Write the question").max(300), answer: z.string().trim().min(1, "Write the answer").max(600) }))
     .max(50)

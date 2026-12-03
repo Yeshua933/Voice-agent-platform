@@ -82,3 +82,10 @@ When a call ends, the agent queues it in `score_jobs`; the worker (`npm run work
 - In the inbox, a scored call shows its score, flags and each criterion with links to the transcript lines it is based on; owners can mark Agree or Disagree with a note.
 - Re-score a call: `npm run score -w apps/worker -- <callId>` (queue) or add `--now`.
 - Use a real model: set `SCORING_REVIEWER=openai` and `SCORING_MODEL` in `.env` (not tried yet; the owner chooses the model).
+
+## Privacy (early)
+
+- Only text is stored, never audio. The caller's number is stored as its last 4 digits; tool inputs are stored masked.
+- **Retention:** call content (transcripts, tool inputs, summaries) is deleted after each business's retention period, 90 days by default (`tenants.retention_days`); costs and score numbers are kept. The worker runs it every 6 hours; `npm run retention -w apps/worker` runs it now.
+- **Greeting disclosure:** set "Privacy notice in the greeting" in the context editor once the privacy notice (aviso de privacidad) is published. No real customer calls before that sign-off (gate H2).
+- Platform admin views of a business and its calls are written to `admin_audit`.

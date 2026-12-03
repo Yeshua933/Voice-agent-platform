@@ -45,6 +45,8 @@ export const tenants = pgTable("tenants", {
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
   timezone: text("timezone").notNull().default("America/Cancun"),
+  /** Days to keep call content (transcripts, tool inputs, summaries). Costs and scores are kept. */
+  retentionDays: integer("retention_days").notNull().default(90),
   createdAt: createdAt(),
 });
 
@@ -107,6 +109,8 @@ export const calls = pgTable(
     assignedTo: text("assigned_to"),
     costTotalUsd: money("cost_total_usd").notNull().default("0"),
     costBasis: costBasis("cost_basis"),
+    /** When the retention job deleted this call's content (transcript, tool inputs, summary). */
+    contentPurgedAt: timestamp("content_purged_at", { withTimezone: true }),
   },
   (t) => [
     index("calls_tenant_started_idx").on(t.tenantId, t.startedAt),

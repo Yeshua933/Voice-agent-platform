@@ -8,7 +8,8 @@
     "dev": "node --env-file-if-exists=../../.env --import tsx src/worker.ts",
     "start": "node --env-file-if-exists=../../.env --import tsx src/worker.ts",
     "score": "node --env-file-if-exists=../../.env --import tsx scripts/score.ts",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "retention": "node --env-file-if-exists=../../.env --import tsx scripts/retention.ts"
   },
   "dependencies": {
     "@vap/db": "*",

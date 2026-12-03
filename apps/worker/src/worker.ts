@@ -5,6 +5,7 @@ import pg from "pg";
 import { SCORE_JOBS_CHANNEL, connectionString, createPool, loadConfig } from "@vap/db";
 import { reviewerFromEnv } from "@vap/scoring";
 import { claim, fail, finish } from "./queue.js";
+import { runRetention } from "./retention.js";
 import { scoreCall } from "./score-call.js";
 
 const pool = createPool(connectionString(loadConfig(), "runtime"));
@@ -59,6 +60,14 @@ async function listen(): Promise<void> {
     setTimeout(() => void listen(), 2000);
   }
 }
+
+// Retention: at start-up and every 6 hours (idempotent; each call is purged once).
+const retention = () =>
+  runRetention(pool)
+    .then((r) => r.calls > 0 && console.info(`Retention: purged the content of ${r.calls} call(s)`))
+    .catch((error: Error) => console.error(`Retention failed: ${error.message}`));
+setInterval(() => void retention(), 6 * 60 * 60 * 1000);
+void retention();
 
 console.info(`Scoring worker started (reviewer: ${reviewer.model})`);
 await listen();
