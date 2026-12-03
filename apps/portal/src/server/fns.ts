@@ -1,17 +1,18 @@
 // Server functions used by the pages. Each one re-checks the session and membership.
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { deleteCookie, getRequest, setCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { addRate, allTenants, audit, createBusiness, health, listRates, overview } from "./admin";
 import { auth } from "./auth";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { discardDraft, listVersions, publishDraft, restoreAsDraft, saveDraft } from "./context";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
-import { currentUser } from "./session";
+import { VIEW_AS_COOKIE, currentUser } from "./session";
 
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
   const me = await currentUser(getRequest());
   if (!me) return null;
-  return { email: me.email, isPlatformAdmin: me.isPlatformAdmin, memberships: me.memberships, active: me.active };
+  return { email: me.email, isPlatformAdmin: me.isPlatformAdmin, viewingAsAdmin: me.viewingAsAdmin, memberships: me.memberships, active: me.active };
 });
 
 export const setActiveBusiness = createServerFn({ method: "POST" })
@@ -20,6 +21,12 @@ export const setActiveBusiness = createServerFn({ method: "POST" })
     const request = getRequest();
     const me = await currentUser(request);
     if (!me?.memberships.some((m) => m.tenantId === data.tenantId)) throw new Error("Not a member of that business");
+    if (me.isPlatformAdmin) {
+      // View as admin: remembered in a cookie (not a membership) and written to the audit log.
+      setCookie(VIEW_AS_COOKIE, data.tenantId, { httpOnly: true, sameSite: "lax", path: "/", secure: !import.meta.env.DEV, maxAge: 60 * 60 * 8 });
+      await audit(me.email, "view_as", data.tenantId);
+      return { ok: true };
+    }
     await auth.api.setActiveOrganization({ headers: request.headers, body: { organizationId: data.tenantId } });
     return { ok: true };
   });
@@ -77,6 +84,8 @@ export const getCallDetails = createServerFn({ method: "GET" })
     if (!tenantId) return null;
     const call = await callDetails(tenantId, data.callId);
     if (!call) return null;
+    // Reading a customer's call as platform admin is always logged.
+    if (me.isPlatformAdmin && me.viewingAsAdmin) await audit(me.email, "view_call", tenantId, data.callId);
     return {
       ...call,
       // Gate D3: cost only for platform admins.
@@ -212,5 +221,71 @@ export const setFollowUp = createServerFn({ method: "POST" })
     }
     const sending = data.status === "to_call_back" ? { reason: `Sent from the inbox by ${me.email}` } : {};
     await updateFollowUp(tenantId, data.callId, { status: data.status, note: data.note, assignedTo: data.assignedTo, ...(data.status === "to_call_back" && data.note === undefined ? sending : {}) });
+    return { ok: true };
+  });
+
+// ---- Platform admin (I14). Every function answers "Not found" to anyone who is not an admin.
+
+async function requireAdmin() {
+  const me = await currentUser(getRequest());
+  if (!me?.isPlatformAdmin) throw new Error("Not found");
+  return me;
+}
+
+export const stopViewingAs = createServerFn({ method: "POST" }).handler(async () => {
+  await requireAdmin();
+  deleteCookie(VIEW_AS_COOKIE, { path: "/" });
+  return { ok: true };
+});
+
+export const getAdminOverview = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin();
+  return overview();
+});
+
+export const getAdminRates = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin();
+  const rows = await listRates();
+  return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
+});
+
+export const createAdminRate = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      provider: z.string().trim().min(1).max(40),
+      sku: z.string().trim().min(1).max(120),
+      unit: z.enum(["1M tokens", "minute", "month"]),
+      usdPerUnit: z.string().trim().regex(/^\d{1,6}(\.\d{1,6})?$/, "A price like 0.0034"),
+      effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      sourceUrl: z.string().trim().url().max(300).nullable(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const me = await requireAdmin();
+    await addRate(data);
+    await audit(me.email, "add_rate", null);
+    return { ok: true };
+  });
+
+export const getAdminHealth = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin();
+  return health();
+});
+
+export const createAdminBusiness = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      id: z.string().trim().regex(/^[a-z0-9][a-z0-9-]{1,39}$/, "Lowercase letters, numbers and dashes"),
+      name: z.string().trim().min(2).max(120),
+      timezone: z.string().trim().min(3).max(60),
+      phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/, "E.164, e.g. +5299840008805"),
+      ownerEmail: z.string().trim().email(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const me = await requireAdmin();
+    if ((await allTenants()).some((t) => t.id === data.id)) throw new Error("A business with that ID already exists");
+    await createBusiness(data, me.email);
+    await audit(me.email, "create_business", data.id);
     return { ok: true };
   });

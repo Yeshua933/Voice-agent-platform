@@ -12,10 +12,16 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppCallsRouteImport } from './routes/_app/calls'
 import { Route as AppContextRouteImport } from './routes/_app/context'
 import { Route as AppFollowUpsRouteImport } from './routes/_app/follow-ups'
 import { Route as ApiLiveRouteImport } from './routes/api/live'
+import { Route as AppAdminIndexRouteImport } from './routes/_app/admin.index'
+import { Route as AppAdminHealthRouteImport } from './routes/_app/admin.health'
+import { Route as AppAdminNewRouteImport } from './routes/_app/admin.new'
+import { Route as AppAdminRatesRouteImport } from './routes/_app/admin.rates'
+import { Route as AppAdminTenantsRouteImport } from './routes/_app/admin.tenants'
 import { Route as AppCallsIndexRouteImport } from './routes/_app/calls.index'
 import { Route as AppCallsCallIdRouteImport } from './routes/_app/calls.$callId'
 import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings.team'
@@ -36,6 +42,11 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAdminRoute = AppAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppCallsRoute = AppCallsRouteImport.update({
   id: '/calls',
   path: '/calls',
@@ -55,6 +66,31 @@ const ApiLiveRoute = ApiLiveRouteImport.update({
   id: '/api/live',
   path: '/api/live',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminHealthRoute = AppAdminHealthRouteImport.update({
+  id: '/health',
+  path: '/health',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminNewRoute = AppAdminNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminRatesRoute = AppAdminRatesRouteImport.update({
+  id: '/rates',
+  path: '/rates',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminTenantsRoute = AppAdminTenantsRouteImport.update({
+  id: '/tenants',
+  path: '/tenants',
+  getParentRoute: () => AppAdminRoute,
 } as any)
 const AppCallsIndexRoute = AppCallsIndexRouteImport.update({
   id: '/',
@@ -85,13 +121,19 @@ const ApiCallsCallIdStreamRoute = ApiCallsCallIdStreamRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
+  '/admin': typeof AppAdminRouteWithChildren
   '/calls': typeof AppCallsRouteWithChildren
   '/context': typeof AppContextRoute
   '/follow-ups': typeof AppFollowUpsRoute
   '/api/live': typeof ApiLiveRoute
+  '/admin/health': typeof AppAdminHealthRoute
+  '/admin/new': typeof AppAdminNewRoute
+  '/admin/rates': typeof AppAdminRatesRoute
+  '/admin/tenants': typeof AppAdminTenantsRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/admin/': typeof AppAdminIndexRoute
   '/calls/': typeof AppCallsIndexRoute
   '/api/calls/$callId/stream': typeof ApiCallsCallIdStreamRoute
 }
@@ -101,9 +143,14 @@ export interface FileRoutesByTo {
   '/context': typeof AppContextRoute
   '/follow-ups': typeof AppFollowUpsRoute
   '/api/live': typeof ApiLiveRoute
+  '/admin/health': typeof AppAdminHealthRoute
+  '/admin/new': typeof AppAdminNewRoute
+  '/admin/rates': typeof AppAdminRatesRoute
+  '/admin/tenants': typeof AppAdminTenantsRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/admin': typeof AppAdminIndexRoute
   '/calls': typeof AppCallsIndexRoute
   '/api/calls/$callId/stream': typeof ApiCallsCallIdStreamRoute
 }
@@ -112,13 +159,19 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/sign-in': typeof SignInRoute
+  '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/calls': typeof AppCallsRouteWithChildren
   '/_app/context': typeof AppContextRoute
   '/_app/follow-ups': typeof AppFollowUpsRoute
   '/api/live': typeof ApiLiveRoute
+  '/_app/admin/health': typeof AppAdminHealthRoute
+  '/_app/admin/new': typeof AppAdminNewRoute
+  '/_app/admin/rates': typeof AppAdminRatesRoute
+  '/_app/admin/tenants': typeof AppAdminTenantsRoute
   '/_app/calls/$callId': typeof AppCallsCallIdRoute
   '/_app/settings/team': typeof AppSettingsTeamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/calls/': typeof AppCallsIndexRoute
   '/api/calls/$callId/stream': typeof ApiCallsCallIdStreamRoute
 }
@@ -127,13 +180,19 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/sign-in'
+    | '/admin'
     | '/calls'
     | '/context'
     | '/follow-ups'
     | '/api/live'
+    | '/admin/health'
+    | '/admin/new'
+    | '/admin/rates'
+    | '/admin/tenants'
     | '/calls/$callId'
     | '/settings/team'
     | '/api/auth/$'
+    | '/admin/'
     | '/calls/'
     | '/api/calls/$callId/stream'
   fileRoutesByTo: FileRoutesByTo
@@ -143,9 +202,14 @@ export interface FileRouteTypes {
     | '/context'
     | '/follow-ups'
     | '/api/live'
+    | '/admin/health'
+    | '/admin/new'
+    | '/admin/rates'
+    | '/admin/tenants'
     | '/calls/$callId'
     | '/settings/team'
     | '/api/auth/$'
+    | '/admin'
     | '/calls'
     | '/api/calls/$callId/stream'
   id:
@@ -153,13 +217,19 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/sign-in'
+    | '/_app/admin'
     | '/_app/calls'
     | '/_app/context'
     | '/_app/follow-ups'
     | '/api/live'
+    | '/_app/admin/health'
+    | '/_app/admin/new'
+    | '/_app/admin/rates'
+    | '/_app/admin/tenants'
     | '/_app/calls/$callId'
     | '/_app/settings/team'
     | '/api/auth/$'
+    | '/_app/admin/'
     | '/_app/calls/'
     | '/api/calls/$callId/stream'
   fileRoutesById: FileRoutesById
@@ -196,6 +266,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/admin': {
+      id: '/_app/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AppAdminRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/calls': {
       id: '/_app/calls'
       path: '/calls'
@@ -223,6 +300,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/live'
       preLoaderRoute: typeof ApiLiveRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/admin/': {
+      id: '/_app/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AppAdminIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/health': {
+      id: '/_app/admin/health'
+      path: '/health'
+      fullPath: '/admin/health'
+      preLoaderRoute: typeof AppAdminHealthRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/new': {
+      id: '/_app/admin/new'
+      path: '/new'
+      fullPath: '/admin/new'
+      preLoaderRoute: typeof AppAdminNewRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/rates': {
+      id: '/_app/admin/rates'
+      path: '/rates'
+      fullPath: '/admin/rates'
+      preLoaderRoute: typeof AppAdminRatesRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/tenants': {
+      id: '/_app/admin/tenants'
+      path: '/tenants'
+      fullPath: '/admin/tenants'
+      preLoaderRoute: typeof AppAdminTenantsRouteImport
+      parentRoute: typeof AppAdminRoute
     }
     '/_app/calls/': {
       id: '/_app/calls/'
@@ -262,6 +374,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppAdminRouteChildren {
+  AppAdminHealthRoute: typeof AppAdminHealthRoute
+  AppAdminNewRoute: typeof AppAdminNewRoute
+  AppAdminRatesRoute: typeof AppAdminRatesRoute
+  AppAdminTenantsRoute: typeof AppAdminTenantsRoute
+  AppAdminIndexRoute: typeof AppAdminIndexRoute
+}
+
+const AppAdminRouteChildren: AppAdminRouteChildren = {
+  AppAdminHealthRoute: AppAdminHealthRoute,
+  AppAdminNewRoute: AppAdminNewRoute,
+  AppAdminRatesRoute: AppAdminRatesRoute,
+  AppAdminTenantsRoute: AppAdminTenantsRoute,
+  AppAdminIndexRoute: AppAdminIndexRoute,
+}
+
+const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
+  AppAdminRouteChildren,
+)
+
 interface AppCallsRouteChildren {
   AppCallsCallIdRoute: typeof AppCallsCallIdRoute
   AppCallsIndexRoute: typeof AppCallsIndexRoute
@@ -277,6 +409,7 @@ const AppCallsRouteWithChildren = AppCallsRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppAdminRoute: typeof AppAdminRouteWithChildren
   AppCallsRoute: typeof AppCallsRouteWithChildren
   AppContextRoute: typeof AppContextRoute
   AppFollowUpsRoute: typeof AppFollowUpsRoute
@@ -284,6 +417,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAdminRoute: AppAdminRouteWithChildren,
   AppCallsRoute: AppCallsRouteWithChildren,
   AppContextRoute: AppContextRoute,
   AppFollowUpsRoute: AppFollowUpsRoute,
