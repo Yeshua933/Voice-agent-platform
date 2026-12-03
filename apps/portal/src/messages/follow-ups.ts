@@ -1,0 +1,30 @@
+// Visible text for the follow-up board (gate D2).
+export const followUpMessages = {
+  title: "Follow-ups",
+  intro: "Calls that need a person. Oldest first, so nothing waits too long.",
+  columns: { to_call_back: "To call back", in_progress: "In progress", done: "Done this week" } as Record<string, string>,
+  empty: "Nothing here.",
+  unassigned: "Unassigned",
+  readOnly: "You can see follow-ups. Only owners can change them.",
+  actions: { start: "Start", done: "Done", reopen: "Back to call back", remove: "Remove from board", open: "Open call →" },
+  drawer: {
+    title: "Follow-up",
+    reason: "Why it's here",
+    noReason: "Added to the board.",
+    summary: "Summary",
+    weakest: "Weakest part of the call",
+    assignee: "Who calls back",
+    note: "Note for the callback",
+    saveNote: "Save note",
+    saved: "Saved.",
+    earlier: "Earlier calls (same last 4 digits)",
+    noEarlier: "No earlier calls.",
+    close: "Close",
+  },
+  inbox: {
+    send: "Send to follow-ups",
+    onBoard: (status: string) => `Follow-up: ${status}`,
+    open: "Open in follow-ups →",
+  },
+  dragHint: "Drag a card to another column, or use its buttons.",
+};

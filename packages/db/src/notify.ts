@@ -7,8 +7,8 @@ export const NOTIFY_CHANNEL = "call_events";
 export interface CallNotification {
   tenant_id: string;
   call_id: string;
-  /** "line": a transcript line was added (seq set). "status": the call's status changed. "cost": its cost total changed. "score": it was scored. */
-  kind: "line" | "status" | "cost" | "score";
+  /** "line": a transcript line was added (seq set). "status": the call's status changed. "cost": its cost total changed. "score": it was scored. "follow_up": its follow-up status, note or assignee changed. */
+  kind: "line" | "status" | "cost" | "score" | "follow_up";
   seq: number | null;
 }
 

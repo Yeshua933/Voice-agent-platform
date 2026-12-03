@@ -4,6 +4,12 @@ import { pool } from "./db";
 
 const { calls, callEvents, callRatings, callScores, contextVersions, costLines, transcriptLines } = schema;
 
+/**
+ * The outer query's call ID, written with its table name. Inside a subquery, drizzle renders
+ * ${calls.id} as a bare "id", which Postgres resolves to the subquery's own table.
+ */
+const OUTER_CALL_ID = sql.raw(`"calls"."id"`);
+
 /** Which of these tenants owns the call? Checked inside each tenant's row-level security. */
 export async function findCallTenant(callId: string, tenantIds: string[]): Promise<string | null> {
   if (!/^[0-9a-f-]{36}$/i.test(callId)) return null;
@@ -69,7 +75,7 @@ export async function listCalls(tenantId: string, filters: CallFilters) {
         topic: calls.topic,
         followUp: calls.followUp,
         costTotalUsd: calls.costTotalUsd,
-        score: sql<number | null>`(SELECT overall FROM call_scores WHERE call_id = ${calls.id} ORDER BY at DESC LIMIT 1)`,
+        score: sql<number | null>`(SELECT cs.overall FROM call_scores cs WHERE cs.call_id = ${OUTER_CALL_ID} ORDER BY cs.at DESC LIMIT 1)`,
         costBasis: calls.costBasis,
       })
       .from(calls)

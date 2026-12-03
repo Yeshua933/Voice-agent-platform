@@ -1,9 +1,10 @@
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, Outlet, createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ScoreBadge } from "../../components/score";
 import { StatusBadge } from "../../components/status-badge";
 import { Input, Select } from "../../components/ui/input";
+import { useLiveInvalidation } from "../../lib/live";
 import { formatUsd } from "../../lib/money";
 import { formatDuration, useElapsed } from "../../lib/time";
 import { cn } from "../../lib/utils";
@@ -21,30 +22,6 @@ export const Route = createFileRoute("/_app/calls")({
 });
 
 type CallRow = Awaited<ReturnType<typeof getCalls>>[number];
-
-/** Keeps every call list and open call fresh: one business-wide event stream per tab. */
-function useLiveInvalidation() {
-  const queryClient = useQueryClient();
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const refreshLists = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => void queryClient.invalidateQueries({ queryKey: ["calls"] }), 250);
-    };
-    const source = new EventSource("/api/live");
-    source.addEventListener("call", (e) => {
-      const { callId, kind } = JSON.parse((e as MessageEvent).data) as { callId: string; kind: string };
-      if (kind !== "line") refreshLists();
-      void queryClient.invalidateQueries({ queryKey: ["call", callId] });
-    });
-    source.addEventListener("resync", () => void queryClient.invalidateQueries());
-    source.onopen = refreshLists; // catch up after a reconnect
-    return () => {
-      clearTimeout(timer);
-      source.close();
-    };
-  }, [queryClient]);
-}
 
 function InboxLayout() {
   useLiveInvalidation();
