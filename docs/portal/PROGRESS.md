@@ -1,0 +1,39 @@
+# Call portal progress
+
+Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterations.md
+
+## Gates
+
+| ID | Status | Decision |
+|---|---|---|
+| D1 | use default | 2026-12-02: email magic link; dev prints the link to the server console |
+| D2 | use default | 2026-12-02: English; all visible strings in one messages file per screen |
+| D3 | use default | 2026-12-02: cost visible to platform admin only; businesses see minutes |
+| D4 | use default | 2026-12-02: fake reviewer in tests, model set by config; owner picks the real model after 10–20 test calls |
+| H1 | open | |
+| H2 | open | |
+
+## Iterations
+
+| ID | Iteration | Status | PR | Updated | Notes |
+|---|---|---|---|---|---|
+| I0 | Workspace, verify command, tracker | in_review | PR_LINK | 2026-12-02 | Agent in `apps/agent`, `packages/db` placeholder, `npm run verify`; `.env` stays at repo root |
+| I1 | Postgres, schema, RLS | todo | | | |
+| I2 | Fake OpenAI Realtime server | todo | | | |
+| I3 | Tenant, context, call record | todo | | | |
+| I4 | Live transcript and call end | todo | | | |
+| I5 | Cost capture | todo | | | |
+| I6 | TanStack Start spike | todo | | | |
+| I7 | Portal shell and call history | todo | | | |
+| I8 | Live calls inbox (A) | todo | | | |
+| I9 | Business context editor | todo | | | |
+| I10 | Live cost in the inbox | todo | | | |
+| I11 | Scoring job | todo | | | |
+| I12 | Score in the inbox | todo | | | |
+| I13 | Follow-up board (B) | todo | | | |
+| I14 | Platform admin overview | todo | | | |
+| I15 | Gaps panel | todo | | | |
+| I16 | Tool call framework and log | todo | | | |
+| I17 | Privacy and retention | todo | | | |
+
+Statuses: `todo`, `in_progress`, `in_review`, `blocked`, `done`. A gate is cleared when its Status is `cleared` or `use default`.
