@@ -22,6 +22,7 @@
     "db:seed": "npm run seed -w @vap/db",
     "db:reset": "npm run reset -w @vap/db",
     "db:generate": "npm run generate -w @vap/db",
-    "db:set-password": "npm run set-password -w @vap/db --"
+    "db:set-password": "npm run set-password -w @vap/db --",
+    "worker": "npm run dev -w @vap/worker"
   }
 }

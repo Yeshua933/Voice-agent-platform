@@ -37,6 +37,7 @@ export const costPart = pgEnum("cost_part", ["turn", "caller_transcription", "to
 export const costBasis = pgEnum("cost_basis", ["measured", "estimated", "actual"]);
 export const toolStatus = pgEnum("tool_status", ["running", "ok", "error"]);
 export const gapStatus = pgEnum("gap_status", ["open", "resolved", "dismissed"]);
+export const jobStatus = pgEnum("job_status", ["queued", "running", "done", "failed"]);
 
 /** One business. `id` will be the Better Auth organization ID from I6 on. */
 export const tenants = pgTable("tenants", {
@@ -207,7 +208,11 @@ export const callScores = pgTable(
     reviewCostUsd: money("review_cost_usd").notNull().default("0"),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("call_scores_call_idx").on(t.callId)],
+  (t) => [
+    index("call_scores_call_idx").on(t.callId),
+    // One score per call and rubric version: re-running a job replaces it instead of adding one.
+    uniqueIndex("call_scores_call_rubric_uq").on(t.callId, t.rubricVersion),
+  ],
 );
 
 export const callRatings = pgTable(
@@ -237,4 +242,28 @@ export const unansweredQuestions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("unanswered_questions_tenant_status_idx").on(t.tenantId, t.status)],
+);
+
+/**
+ * After-call scoring queue. The agent queues a job when a call ends; the worker claims jobs
+ * with FOR UPDATE SKIP LOCKED, so several workers never take the same one.
+ */
+export const scoreJobs = pgTable(
+  "score_jobs",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    callId: uuid("call_id").notNull().references(() => calls.id, { onDelete: "cascade" }),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
+    status: jobStatus("status").notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    runAfter: timestamp("run_after", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [
+    // At most one waiting or running job per call.
+    uniqueIndex("score_jobs_open_call_uq").on(t.callId).where(sql`${t.status} IN ('queued', 'running')`),
+    index("score_jobs_ready_idx").on(t.status, t.runAfter),
+  ],
 );

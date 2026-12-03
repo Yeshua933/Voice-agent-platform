@@ -12,7 +12,7 @@ import {
   type TranscriptionUsage,
   type TurnUsage,
 } from "./costs.js";
-import { addCallEvent, addTranscriptLine, setCallStatus } from "./transcript.js";
+import { addCallEvent, addTranscriptLine, queueScoring, setCallStatus } from "./transcript.js";
 
 /** The fields this session reads from Realtime server events (checked against openai SDK v6 types, 2026-12-02). */
 interface ServerEvent {
@@ -117,6 +117,7 @@ export class CallSession {
       await addCallEvent(this.pool, this.call, "hang_up", { close_code: code });
       await setCallStatus(this.pool, this.call, "ended");
       await finishCallCost(this.pool, this.call, this.costSettings);
+      await queueScoring(this.pool, this.call);
     });
     return this.queue;
   }

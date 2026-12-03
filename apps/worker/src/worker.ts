@@ -1,0 +1,66 @@
+// Scoring worker: a long-running process that scores calls after they end.
+// Wakes on NOTIFY score_jobs (the agent sends it when it queues a job) and polls every
+// 30 s as a backstop. It never runs during a call, so it cannot slow the agent down.
+import pg from "pg";
+import { SCORE_JOBS_CHANNEL, connectionString, createPool, loadConfig } from "@vap/db";
+import { reviewerFromEnv } from "@vap/scoring";
+import { claim, fail, finish } from "./queue.js";
+import { scoreCall } from "./score-call.js";
+
+const pool = createPool(connectionString(loadConfig(), "runtime"));
+const reviewer = reviewerFromEnv();
+let running = false;
+let again = false;
+
+async function drain(): Promise<void> {
+  if (running) {
+    again = true;
+    return;
+  }
+  running = true;
+  try {
+    do {
+      again = false;
+      for (let job = await claim(pool); job; job = await claim(pool)) {
+        try {
+          const outcome = await scoreCall(pool, reviewer, job.tenant_id, job.call_id);
+          await finish(pool, job);
+          console.info(
+            outcome.kind === "scored"
+              ? `Scored call ${job.call_id}: ${outcome.overall}${outcome.flags.length ? ` (flags: ${outcome.flags.join(", ")})` : ""}`
+              : `Skipped call ${job.call_id}: ${outcome.reason}`,
+          );
+        } catch (error) {
+          console.error(`Scoring call ${job.call_id} failed (attempt ${job.attempts}): ${(error as Error).message}`);
+          await fail(pool, job, error as Error);
+        }
+      }
+    } while (again);
+  } catch (error) {
+    console.error(`Worker loop error: ${(error as Error).message}`);
+  } finally {
+    running = false;
+  }
+}
+
+async function listen(): Promise<void> {
+  const client = new pg.Client({ connectionString: connectionString(loadConfig(), "runtime") });
+  client.on("notification", () => void drain());
+  client.on("error", (error) => {
+    console.error(`Listener lost (${error.message}); reconnecting in 2 s`);
+    client.end().catch(() => undefined);
+    setTimeout(() => void listen(), 2000);
+  });
+  try {
+    await client.connect();
+    await client.query(`LISTEN ${SCORE_JOBS_CHANNEL}`);
+  } catch (error) {
+    console.error(`Could not listen (${(error as Error).message}); retrying in 2 s`);
+    setTimeout(() => void listen(), 2000);
+  }
+}
+
+console.info(`Scoring worker started (reviewer: ${reviewer.model})`);
+await listen();
+setInterval(() => void drain(), 30_000);
+await drain();

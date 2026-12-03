@@ -3,7 +3,7 @@
 
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import type pg from "pg";
-import { NOTIFY_CHANNEL, schema, withAdmin, withTenant, type CallNotification, type Db } from "@vap/db";
+import { NOTIFY_CHANNEL, SCORE_JOBS_CHANNEL, schema, withAdmin, withTenant, type CallNotification, type Db } from "@vap/db";
 import type { ClaimedCall } from "./calls.js";
 
 const { calls, callEvents, transcriptLines } = schema;
@@ -82,5 +82,13 @@ export async function sweepAbandonedCalls(pool: pg.Pool, maxAgeMinutes: number):
       await notify(db, { tenant_id: call.tenantId, call_id: call.id, kind: "status", seq: null });
     }
     return swept.length;
+  });
+}
+
+/** Queue the ended call for after-call scoring (apps/worker) and wake the worker. */
+export async function queueScoring(pool: pg.Pool, call: ClaimedCall): Promise<void> {
+  await withTenant(pool, call.tenantId, async (db) => {
+    await db.execute(sql`INSERT INTO score_jobs (call_id, tenant_id) VALUES (${call.callId}, ${call.tenantId}) ON CONFLICT DO NOTHING`);
+    await db.execute(sql`SELECT pg_notify(${SCORE_JOBS_CHANNEL}, '')`);
   });
 }

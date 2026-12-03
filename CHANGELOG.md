@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I11)
+
+- After-call scoring: `packages/scoring` (rubric v1 with weights, code checks, fake and OpenAI reviewers behind one interface, Zod-checked review output) and `apps/worker` (queue claimed with `FOR UPDATE SKIP LOCKED`, LISTEN wake-up, retries).
+- The agent queues a scoring job when a call ends. Each score is saved once per call and rubric version, with the model and review cost; the worker also writes the topic, summary and unanswered questions and notifies the portal.
+- Hard-fail cap: an invented price or a promised appointment caps the score at 40.
+
 ## Unreleased — 2026-12-03 (portal I10)
 
 - Live call cost in the inbox for platform admins only (gate D3): running total in the call header and on list cards, the cost of each transcript line, and a breakdown by part (agent turns, caller speech-to-text, phone line marked estimated) in the details.
