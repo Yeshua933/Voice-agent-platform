@@ -28,7 +28,7 @@ The repository is an npm workspace (since iteration I0 of the call portal build)
 | `packages/db/` | Postgres schema, migrations, seed and row-level security for the call portal |
 | `docs/portal/PROGRESS.md` | Status of each call portal iteration |
 
-`.env` stays at the repository root; the agent reads it from there. `npm run verify` starts the local database, then typechecks and tests every workspace.
+`.env` stays at the repository root; the agent reads it from there. `npm run verify` starts the local database, typechecks and tests every workspace, then runs the portal browser tests (Playwright on the installed Google Chrome, against the test database on port 3310).
 
 ### Local database
 

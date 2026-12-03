@@ -39,6 +39,6 @@ Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterat
 | I17 | Privacy and retention | done | [PR 20](https://github.com/Yeshua933/Voice-agent-platform/pull/20) | 2026-12-03 | Smoke: 100-day-old call purged (lines, tool args, summary, reasons), cost and score kept, recent calls untouched, re-run purges 0; logs free of transcript text. Next gate H2 after the test batch |
 | I2 | Fake OpenAI Realtime server (test batch) | done | [PR 21](https://github.com/Yeshua933/Voice-agent-platform/pull/21) | 2026-12-03 | packages/fake-realtime + 3 fixtures; replay test runs the real agent: 6 new tests pass. No real recording yet (H1) |
 | I18 | Agent and job tests | done | [PR 22](https://github.com/Yeshua933/Voice-agent-platform/pull/22) | 2026-12-03 | 49 tests in verify. First verification of the failed-accept retry (works) |
-| I19 | Portal browser tests | todo | | | |
+| I19 | Portal browser tests | done | [PR 23](https://github.com/Yeshua933/Voice-agent-platform/pull/23) | 2026-12-03 | 13 Playwright tests on installed Chrome; verify runs 62 tests. All iterations done: the loop stops at H2 |
 
 Statuses: `todo`, `in_progress`, `in_review`, `blocked`, `done`. A gate is cleared when its Status is `cleared` or `use default`.
