@@ -31,7 +31,7 @@ sequenceDiagram
     OpenAI-->>Caller: Agent speaks Spanish (audio flows Twilio ⇄ OpenAI)
 ```
 
-Editable source: [call-flow.mmd](call-flow.mmd). Steps 1–2 are Twilio configuration (configured, not yet exercised by a call); steps 3–8 are implemented in `src/server.ts`.
+Editable source: [call-flow.mmd](call-flow.mmd). Steps 1–2 are Twilio configuration (configured, not yet exercised by a call); steps 3–8 are implemented in `apps/agent/src/server.ts`.
 
 ## Accounts and identifiers
 

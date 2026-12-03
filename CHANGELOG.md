@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-02 (portal I0)
+
+- Convert to npm workspaces: agent moved to `apps/agent/`, empty `packages/db/` placeholder, shared `tsconfig.base.json`.
+- Add root `verify` (typecheck + tests in every workspace), `check` and `test` scripts; `.env` stays at the repository root.
+- Add `docs/portal/PROGRESS.md` to track the call portal iterations.
+- No behavior change.
+
 ## Unreleased — 2026-12-02 (docs)
 
 - Add docs/local-test-setup.md: LastPass secrets, .env on port 3100, Tailscale Funnel, OpenAI webhook, Twilio number via TwiML Bin, Mexico forwarding plan.

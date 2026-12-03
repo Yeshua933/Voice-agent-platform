@@ -11,10 +11,19 @@ Node.js 22+ and npm are required.
 ```sh
 npm install
 cp .env.example .env
-npm run check
-npm test
+npm run verify
 npm run dev
 ```
+
+The repository is an npm workspace (since iteration I0 of the call portal build):
+
+| Folder | What it holds |
+|---|---|
+| `apps/agent/` | The voice agent service (this README's subject) |
+| `packages/db/` | Postgres schema for the call portal; empty until iteration I1 |
+| `docs/portal/PROGRESS.md` | Status of each call portal iteration |
+
+`.env` stays at the repository root; the agent reads it from there. `npm run verify` typechecks and tests every workspace.
 
 Set OPENAI_API_KEY and OPENAI_WEBHOOK_SECRET locally. Never commit credentials. The default model is gpt-realtime-2.1-mini; confirm model access in your API project.
 
