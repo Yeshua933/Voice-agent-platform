@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I14)
+
+- Platform admin overview (`/admin/tenants`): every business with live calls, today's calls, minutes and cost (business time zone), cost per call, 30-day average score, open follow-ups, context status and numbers.
+- "View as admin": admins see every business without being a member; a banner shows while viewing, and every view and every call opened is written to the new `admin_audit` log. The interim admin memberships from I10 are removed.
+- `/admin/rates` (price table with history; adding a price ends the previous one on its date), `/admin/health` (agent up/down, stuck calls, scoring queue, recent errors), `/admin/new` (add a business: tenant, number, draft context, owner account).
+- Everyone else gets "not found" (HTTP 404) on every `/admin` page, and the admin server functions refuse them.
+
 ## Unreleased — 2026-12-03 (portal I13)
 
 - Follow-up board (Option B) at `/follow-ups`: To call back, In progress, Done this week (oldest first); cards with masked caller, score, topic, age and assignee; drag and drop plus Start / Done / Back buttons; a drawer with the reason, summary, weakest criterion, assignee, callback note, earlier calls from the same last 4 digits and "Open call →". Stacks into one list on a phone. Owners edit; viewers read.

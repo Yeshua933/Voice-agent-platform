@@ -1,0 +1,142 @@
+// Platform admin (you only). Cross-business reads use withAdmin (role vap_admin, which bypasses
+// row-level security); tenant pages never call these. Plan: transcript-portal.md
+// "Platform admin overview (you only)".
+import { randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
+import { schema, withAdmin } from "@vap/db";
+import { authPool } from "./auth";
+import { pool } from "./db";
+
+const { adminAudit, contextVersions, phoneNumbers, priceRates, tenants } = schema;
+
+export async function audit(adminEmail: string, action: string, subjectTenantId: string | null, callId: string | null = null) {
+  await withAdmin(pool, (db) => db.insert(adminAudit).values({ adminEmail, action, subjectTenantId, callId }));
+}
+
+export async function allTenants() {
+  return withAdmin(pool, (db) => db.select({ id: tenants.id, name: tenants.name }).from(tenants).orderBy(tenants.name));
+}
+
+/** One row per business: live now, today's calls/minutes/cost (business time zone), quality, work. */
+export async function overview() {
+  return withAdmin(pool, async (db) => {
+    const res = await db.execute<{
+      id: string;
+      name: string;
+      timezone: string;
+      live: number;
+      calls_today: number;
+      minutes_today: string;
+      cost_today: string;
+      avg_score_30d: string | null;
+      open_follow_ups: number;
+      published_version: number | null;
+      has_draft: boolean;
+      numbers: string | null;
+    }>(sql`
+      SELECT t.id, t.name, t.timezone,
+        (SELECT count(*)::int FROM calls c WHERE c.tenant_id = t.id AND c.status IN ('ringing', 'live')) AS live,
+        (SELECT count(*)::int FROM calls c WHERE c.tenant_id = t.id
+           AND (c.started_at AT TIME ZONE t.timezone)::date = (now() AT TIME ZONE t.timezone)::date) AS calls_today,
+        (SELECT coalesce(round(sum(extract(epoch FROM (coalesce(c.ended_at, now()) - c.started_at))) / 60, 1), 0)::text FROM calls c
+          WHERE c.tenant_id = t.id AND (c.started_at AT TIME ZONE t.timezone)::date = (now() AT TIME ZONE t.timezone)::date) AS minutes_today,
+        (SELECT coalesce(sum(c.cost_total_usd), 0)::text FROM calls c WHERE c.tenant_id = t.id
+           AND (c.started_at AT TIME ZONE t.timezone)::date = (now() AT TIME ZONE t.timezone)::date) AS cost_today,
+        (SELECT round(avg(s.overall), 0)::text FROM call_scores s JOIN calls c ON c.id = s.call_id
+          WHERE c.tenant_id = t.id AND c.started_at > now() - interval '30 days') AS avg_score_30d,
+        (SELECT count(*)::int FROM calls c WHERE c.tenant_id = t.id AND c.follow_up IN ('to_call_back', 'in_progress')) AS open_follow_ups,
+        (SELECT v.version FROM context_versions v WHERE v.tenant_id = t.id AND v.status = 'published') AS published_version,
+        EXISTS (SELECT 1 FROM context_versions v WHERE v.tenant_id = t.id AND v.status = 'draft') AS has_draft,
+        (SELECT string_agg(p.e164, ', ') FROM phone_numbers p WHERE p.tenant_id = t.id AND p.active) AS numbers
+      FROM tenants t ORDER BY t.name`);
+    return res.rows.map((r) => ({
+      ...r,
+      costPerCall: r.calls_today > 0 ? (Number(r.cost_today) / r.calls_today).toFixed(6) : null,
+    }));
+  });
+}
+
+export async function listRates() {
+  return withAdmin(pool, (db) => db.select().from(priceRates).orderBy(priceRates.provider, priceRates.sku, sql`${priceRates.effectiveFrom} DESC`));
+}
+
+/** A new price takes effect on a date; the rate it replaces ends that day. Old calls keep their rate. */
+export async function addRate(rate: { provider: string; sku: string; unit: string; usdPerUnit: string; effectiveFrom: string; sourceUrl: string | null }) {
+  await withAdmin(pool, async (db) => {
+    await db.execute(sql`UPDATE price_rates SET effective_to = ${rate.effectiveFrom}::date
+      WHERE provider = ${rate.provider} AND sku = ${rate.sku} AND effective_to IS NULL AND effective_from < ${rate.effectiveFrom}::date`);
+    await db.insert(priceRates).values(rate);
+  });
+}
+
+export async function health() {
+  const agentUrl = process.env.AGENT_URL ?? `http://127.0.0.1:${process.env.PORT ?? 3100}`;
+  let agent: "up" | "down" = "down";
+  try {
+    const res = await fetch(`${agentUrl}/health`, { signal: AbortSignal.timeout(2000) });
+    agent = res.ok ? "up" : "down";
+  } catch {
+    agent = "down";
+  }
+  const stats = await withAdmin(pool, async (db) => {
+    const res = await db.execute<{ stuck: number; queued: number; running: number; failed: number; errors_24h: number; abandoned_24h: number }>(sql`
+      SELECT
+        (SELECT count(*)::int FROM calls WHERE status IN ('ringing', 'live') AND started_at < now() - interval '2 hours') AS stuck,
+        (SELECT count(*)::int FROM score_jobs WHERE status = 'queued') AS queued,
+        (SELECT count(*)::int FROM score_jobs WHERE status = 'running') AS running,
+        (SELECT count(*)::int FROM score_jobs WHERE status = 'failed') AS failed,
+        (SELECT count(*)::int FROM call_events WHERE type IN ('realtime_error', 'socket_error', 'transcription_failed') AND at > now() - interval '24 hours') AS errors_24h,
+        (SELECT count(*)::int FROM calls WHERE status = 'abandoned' AND started_at > now() - interval '24 hours') AS abandoned_24h`);
+    return res.rows[0]!;
+  });
+  return { agentUrl, agent, ...stats };
+}
+
+/**
+ * Add a business: tenant, phone number, a first context version as a DRAFT (the agent rejects
+ * calls until the owner publishes it), the Better Auth organization, and the owner's account
+ * and membership. The owner then signs in with an email link.
+ */
+export async function createBusiness(input: { id: string; name: string; timezone: string; phone: string; ownerEmail: string }, by: string) {
+  await withAdmin(pool, async (db) => {
+    await db.insert(tenants).values({ id: input.id, name: input.name, slug: input.id, timezone: input.timezone });
+    await db.insert(phoneNumbers).values({ e164: input.phone, tenantId: input.id, label: "Added from the admin overview" });
+    const profile = {
+      businessId: input.id,
+      name: input.name,
+      location: "Pendiente",
+      website: "https://example.com/",
+      publicPhone: input.phone,
+      publishedHours: "Pendiente de confirmar",
+      services: ["Pendiente"],
+      sectors: [],
+    };
+    const { buildInstructions } = await import("@vap/context");
+    await db.insert(contextVersions).values({
+      tenantId: input.id,
+      version: 1,
+      status: "draft",
+      profile,
+      instructions: buildInstructions(profile),
+      note: "Created from the admin overview; the owner completes and publishes it",
+      createdBy: by,
+    });
+  });
+  const client = await authPool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(`INSERT INTO "organization" ("id", "name", "slug", "createdAt") VALUES ($1, $2, $1, now())`, [input.id, input.name]);
+    const existing = await client.query<{ id: string }>(`SELECT "id" FROM "user" WHERE lower("email") = lower($1)`, [input.ownerEmail]);
+    const userId = existing.rows[0]?.id ?? randomUUID();
+    if (!existing.rows[0]) {
+      await client.query(`INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES ($1, $2, $3, false)`, [userId, input.ownerEmail, input.ownerEmail]);
+    }
+    await client.query(`INSERT INTO "member" ("id", "organizationId", "userId", "role", "createdAt") VALUES ($1, $2, $3, 'owner', now())`, [randomUUID(), input.id, userId]);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}

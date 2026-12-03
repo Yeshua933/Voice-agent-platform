@@ -1,0 +1,67 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { ScoreBadge } from "../../components/score";
+import { Badge } from "../../components/ui/badge";
+import { Button } from "../../components/ui/button";
+import { TBody, THead, Table, Td, Th, Tr } from "../../components/ui/table";
+import { formatUsd } from "../../lib/money";
+import { adminMessages as m } from "../../messages/admin";
+import { getAdminOverview, setActiveBusiness } from "../../server/fns";
+
+export const Route = createFileRoute("/_app/admin/tenants")({
+  component: Tenants,
+});
+
+function Tenants() {
+  const t = m.tenants;
+  const c = t.columns;
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const rows = useQuery({ queryKey: ["admin", "overview"], queryFn: () => getAdminOverview(), refetchInterval: 15_000 });
+
+  const viewAs = async (tenantId: string) => {
+    await setActiveBusiness({ data: { tenantId } });
+    queryClient.clear();
+    await router.invalidate();
+    await router.navigate({ to: "/calls" });
+  };
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">{t.intro}</p>
+      <Table data-testid="admin-tenants">
+        <THead>
+          <Tr>
+            {[c.name, c.live, c.callsToday, c.minutesToday, c.costToday, c.costPerCall, c.avgScore, c.followUps, c.context, c.numbers, ""].map((h, i) => (
+              <Th key={i}>{h}</Th>
+            ))}
+          </Tr>
+        </THead>
+        <TBody>
+          {rows.data?.map((r) => (
+            <Tr key={r.id} data-testid="admin-tenant-row">
+              <Td className="font-medium">{r.name}</Td>
+              <Td className="tabular-nums">{r.live > 0 ? <Badge className="border-live text-live">{r.live}</Badge> : 0}</Td>
+              <Td className="tabular-nums">{r.calls_today}</Td>
+              <Td className="tabular-nums">{r.minutes_today}</Td>
+              <Td className="tabular-nums" data-testid="cost-today">{formatUsd(r.cost_today)}</Td>
+              <Td className="tabular-nums">{r.costPerCall ? formatUsd(r.costPerCall) : "—"}</Td>
+              <Td>{r.avg_score_30d ? <ScoreBadge score={Number(r.avg_score_30d)} /> : "—"}</Td>
+              <Td className="tabular-nums">{r.open_follow_ups}</Td>
+              <Td className="text-xs">
+                {r.published_version ? t.published(r.published_version) : <span className="text-warn">{t.noPublished}</span>}
+                {r.has_draft && <span className="text-muted-foreground"> · {t.draft}</span>}
+              </Td>
+              <Td className="text-xs text-muted-foreground">{r.numbers ?? "—"}</Td>
+              <Td>
+                <Button size="sm" variant="outline" onClick={() => void viewAs(r.id)} data-testid={`view-as-${r.id}`}>
+                  {t.view}
+                </Button>
+              </Td>
+            </Tr>
+          ))}
+        </TBody>
+      </Table>
+    </div>
+  );
+}

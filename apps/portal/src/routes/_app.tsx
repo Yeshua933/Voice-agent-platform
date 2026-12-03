@@ -4,13 +4,15 @@ import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Select } from "../components/ui/input";
 import { layoutMessages as m } from "../messages/layout";
-import { getShell, setActiveBusiness } from "../server/fns";
+import { getShell, setActiveBusiness, stopViewingAs } from "../server/fns";
 
 /** Signed-in layout: navigation, business switcher and sign-out around every portal page. */
 export const Route = createFileRoute("/_app")({
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     const shell = await getShell();
     if (!shell) throw redirect({ to: "/sign-in" });
+    // A platform admin who has not chosen a business to view starts at the admin overview.
+    if (shell.isPlatformAdmin && !shell.active && !location.pathname.startsWith("/admin")) throw redirect({ to: "/admin/tenants" });
     return { shell };
   },
   component: AppLayout,
@@ -31,6 +33,12 @@ function AppLayout() {
   const switchBusiness = async (tenantId: string) => {
     await setActiveBusiness({ data: { tenantId } });
     queryClient.clear();
+    await router.invalidate();
+  };
+  const stopViewing = async () => {
+    await stopViewingAs();
+    queryClient.clear();
+    await router.navigate({ to: "/admin/tenants" });
     await router.invalidate();
   };
   const signOut = async () => {
@@ -55,12 +63,22 @@ function AppLayout() {
                 {item.label}
               </Link>
             ))}
+            {shell.isPlatformAdmin && (
+              <Link to="/admin/tenants" className="whitespace-nowrap rounded-md px-2 py-1 text-sm hover:bg-muted" activeProps={{ className: "bg-muted font-medium" }}>
+                {m.nav.admin}
+              </Link>
+            )}
           </nav>
           <div className="ml-auto flex items-center gap-2">
             {shell.memberships.length > 1 ? (
               <label className="flex items-center gap-1 text-sm">
                 <span className="sr-only">{m.business}</span>
-                <Select value={shell.active?.tenantId} onChange={(e) => void switchBusiness(e.target.value)} data-testid="business-switcher">
+                <Select value={shell.active?.tenantId ?? ""} onChange={(e) => e.target.value && void switchBusiness(e.target.value)} data-testid="business-switcher">
+                  {!shell.active && (
+                    <option value="" disabled>
+                      {m.chooseBusiness}
+                    </option>
+                  )}
                   {shell.memberships.map((b) => (
                     <option key={b.tenantId} value={b.tenantId}>
                       {b.name}
@@ -85,6 +103,16 @@ function AppLayout() {
           </div>
         </div>
       </header>
+      {shell.viewingAsAdmin && shell.active && (
+        <div className="border-b border-warn bg-warn/10 px-4 py-2 text-sm" role="status" data-testid="view-as-banner">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2">
+            <span>{m.viewingAs(shell.active.name)}</span>
+            <Button size="sm" variant="outline" onClick={() => void stopViewing()}>
+              {m.stopViewing}
+            </Button>
+          </div>
+        </div>
+      )}
       <div className="mx-auto max-w-7xl px-4 py-4">
         <Outlet />
       </div>

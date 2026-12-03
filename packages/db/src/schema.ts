@@ -271,3 +271,21 @@ export const scoreJobs = pgTable(
     index("score_jobs_ready_idx").on(t.status, t.runAfter),
   ],
 );
+
+/**
+ * Platform admin audit log: every "view as admin" and every call opened by an admin, because
+ * it means reading a customer's data. Admin-only (not a tenant table): the column is named
+ * subject_tenant_id, the business that was looked at.
+ */
+export const adminAudit = pgTable(
+  "admin_audit",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    adminEmail: text("admin_email").notNull(),
+    action: text("action").notNull(),
+    subjectTenantId: text("subject_tenant_id").references(() => tenants.id),
+    callId: uuid("call_id").references(() => calls.id, { onDelete: "set null" }),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("admin_audit_at_idx").on(t.at)],
+);
