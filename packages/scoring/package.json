@@ -1,0 +1,20 @@
+{
+  "name": "@vap/scoring",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Call scoring: versioned rubric, code checks, AI reviewer interface (fake and OpenAI), and how they combine into a 0-100 score.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}

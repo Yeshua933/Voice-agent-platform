@@ -7,7 +7,10 @@ export const NOTIFY_CHANNEL = "call_events";
 export interface CallNotification {
   tenant_id: string;
   call_id: string;
-  /** "line": a transcript line was added (seq set). "status": the call's status changed. "cost": its cost total changed. */
-  kind: "line" | "status" | "cost";
+  /** "line": a transcript line was added (seq set). "status": the call's status changed. "cost": its cost total changed. "score": it was scored. */
+  kind: "line" | "status" | "cost" | "score";
   seq: number | null;
 }
+
+/** Channel the agent uses to wake the scoring worker when it queues a job. Payload: none. */
+export const SCORE_JOBS_CHANNEL = "score_jobs";

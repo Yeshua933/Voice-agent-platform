@@ -1,0 +1,25 @@
+{
+  "name": "@vap/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Background jobs: scores each call after it ends.",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --import tsx src/worker.ts",
+    "start": "node --env-file-if-exists=../../.env --import tsx src/worker.ts",
+    "score": "node --env-file-if-exists=../../.env --import tsx scripts/score.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vap/db": "*",
+    "@vap/scoring": "*",
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1",
+    "tsx": "^4.19.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "8.23.1",
+    "typescript": "^5.8.0"
+  }
+}
