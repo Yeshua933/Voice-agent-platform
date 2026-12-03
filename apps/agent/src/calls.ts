@@ -1,9 +1,9 @@
 // The durable call record. Replaces the in-memory CallRegistry: the unique
 // calls.openai_call_id decides which webhook delivery gets to accept a call.
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type pg from "pg";
-import { findTenantByNumber, schema, withTenant } from "@vap/db";
+import { NOTIFY_CHANNEL, findTenantByNumber, schema, withTenant, type CallNotification } from "@vap/db";
 import type { BusinessProfile } from "@vap/context";
 
 const { calls, contextVersions } = schema;
@@ -67,6 +67,9 @@ export async function claimCall(
       row = retried[0];
       if (!row) return { kind: "duplicate" } as const;
     }
+    // Tell listeners (the portal's call list) that a call is ringing.
+    const payload: CallNotification = { tenant_id: tenantId, call_id: row.id, kind: "status", seq: null };
+    await db.execute(sql`SELECT pg_notify(${NOTIFY_CHANNEL}, ${JSON.stringify(payload)})`);
 
     const version =
       row.contextVersionId === context.id

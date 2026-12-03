@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I8)
+
+- Calls inbox (Option A) at `/calls`: list pane (Live / Today / All, filters on All), live transcript pane with auto-scroll and "Jump to latest", and a details pane (status, caller, number called, live duration, context version, topic, summary, outcome, follow-up, events). On a phone: list → transcript → details sheet.
+- `/api/live`: business-wide event stream so lists and details refresh when any call changes.
+- The agent now notifies when a call is first recorded (ringing), not only when it goes live.
+
 ## Unreleased — 2026-12-03 (portal I7)
 
 - Portal shell: navigation (Calls, Follow-ups, Context, Team), business switcher (Better Auth active organization), Owner/Viewer role badge, sign-in page.

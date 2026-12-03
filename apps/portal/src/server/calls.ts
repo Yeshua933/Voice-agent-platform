@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gt, ilike, or, sql } from "drizzle-orm";
 import { schema, withTenant } from "@vap/db";
 import { pool } from "./db";
 
-const { calls, transcriptLines } = schema;
+const { calls, callEvents, contextVersions, transcriptLines } = schema;
 
 /** Which of these tenants owns the call? Checked inside each tenant's row-level security. */
 export async function findCallTenant(callId: string, tenantIds: string[]): Promise<string | null> {
@@ -34,6 +34,8 @@ export async function callStatus(tenantId: string, callId: string) {
 }
 
 export interface CallFilters {
+  /** live = ringing or live now; today = started today in the business's time zone; all = everything. */
+  view?: "live" | "today" | "all";
   status?: "ringing" | "live" | "ended" | "failed" | "abandoned";
   /** YYYY-MM-DD in the business's time zone. */
   from?: string;
@@ -48,6 +50,8 @@ export async function listCalls(tenantId: string, filters: CallFilters) {
     const tz = sql`(SELECT timezone FROM tenants WHERE id = ${tenantId})`;
     const day = sql`(${calls.startedAt} AT TIME ZONE ${tz})::date`;
     const conditions = [eq(calls.tenantId, tenantId)];
+    if (filters.view === "live") conditions.push(sql`${calls.status} IN ('ringing', 'live')`);
+    if (filters.view === "today") conditions.push(sql`${day} = (now() AT TIME ZONE ${tz})::date`);
     if (filters.status) conditions.push(eq(calls.status, filters.status));
     if (filters.from) conditions.push(sql`${day} >= ${filters.from}::date`);
     if (filters.to) conditions.push(sql`${day} <= ${filters.to}::date`);
@@ -69,5 +73,35 @@ export async function listCalls(tenantId: string, filters: CallFilters) {
       .where(and(...conditions))
       .orderBy(desc(calls.startedAt))
       .limit(200);
+  });
+}
+
+/** Everything the details pane shows for one call. Never includes transcript text. */
+export async function callDetails(tenantId: string, callId: string) {
+  return withTenant(pool, tenantId, async (db) => {
+    const [call] = await db
+      .select({
+        id: calls.id,
+        status: calls.status,
+        startedAt: calls.startedAt,
+        endedAt: calls.endedAt,
+        callerMasked: calls.callerMasked,
+        calledNumber: calls.calledNumber,
+        topic: calls.topic,
+        summary: calls.summary,
+        outcome: calls.outcome,
+        followUp: calls.followUp,
+        contextVersion: contextVersions.version,
+      })
+      .from(calls)
+      .leftJoin(contextVersions, eq(contextVersions.id, calls.contextVersionId))
+      .where(eq(calls.id, callId));
+    if (!call) return null;
+    const events = await db
+      .select({ type: callEvents.type, at: callEvents.at })
+      .from(callEvents)
+      .where(eq(callEvents.callId, callId))
+      .orderBy(asc(callEvents.at));
+    return { ...call, events };
   });
 }
