@@ -28,7 +28,8 @@ import {
 const money = (name: string) => numeric(name, { precision: 12, scale: 6 });
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
-export const callStatus = pgEnum("call_status", ["ringing", "live", "ended", "failed"]);
+/** abandoned = still ringing or live long after it started (agent restarted or socket lost); set by the sweeper. */
+export const callStatus = pgEnum("call_status", ["ringing", "live", "ended", "failed", "abandoned"]);
 export const followUpStatus = pgEnum("follow_up_status", ["none", "to_call_back", "in_progress", "done"]);
 export const speaker = pgEnum("speaker", ["caller", "agent"]);
 export const contextStatus = pgEnum("context_status", ["draft", "published", "archived"]);

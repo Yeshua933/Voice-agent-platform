@@ -1,7 +1,9 @@
 import { createServer, type IncomingMessage } from "node:http";
 import OpenAI from "openai";
 import { connectionString, createPool, loadConfig } from "@vap/db";
-import { claimCall, markCall } from "./calls.js";
+import { claimCall } from "./calls.js";
+import { CallSession } from "./session.js";
+import { addCallEvent, setCallStatus, sweepAbandonedCalls } from "./transcript.js";
 import { RealtimeService } from "./services/openai.js";
 import { calledNumber, maskedCaller } from "./sip.js";
 
@@ -11,10 +13,15 @@ if (!key || !secret) throw new Error("Set OPENAI_API_KEY and OPENAI_WEBHOOK_SECR
 const port = Number(process.env.PORT ?? 3000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
 const client = new OpenAI({ apiKey: key, webhookSecret: secret });
-const realtime = new RealtimeService(key, process.env.OPENAI_REALTIME_MODEL || "gpt-realtime-2.1-mini", {
+const realtime = new RealtimeService(
+  key,
+  process.env.OPENAI_REALTIME_MODEL || "gpt-realtime-2.1-mini",
+  process.env.OPENAI_TRANSCRIBE_MODEL || "gpt-4o-mini-transcribe",
+  {
   apiBase: process.env.OPENAI_API_BASE || "https://api.openai.com/v1",
-  realtimeUrl: process.env.OPENAI_REALTIME_URL || "wss://api.openai.com/v1/realtime",
-});
+    realtimeUrl: process.env.OPENAI_REALTIME_URL || "wss://api.openai.com/v1/realtime",
+  },
+);
 const pool = createPool(connectionString(loadConfig(), "runtime"));
 
 async function rawBody(req: IncomingMessage): Promise<string> {
@@ -83,18 +90,38 @@ const server = createServer(async (req, res) => {
     await realtime.accept(openaiCallId, call.instructions);
   } catch {
     console.error(`Call acceptance failed for ${openaiCallId}`);
-    await markCall(pool, call, "failed").catch(() => console.error(`Could not mark call ${openaiCallId} failed`));
+    await setCallStatus(pool, call, "failed").catch(() => console.error(`Could not mark call ${openaiCallId} failed`));
     res.writeHead(502).end("Could not accept call");
     return;
   }
-  await markCall(pool, call, "live").catch(() => console.error(`Could not mark call ${openaiCallId} live`));
+  await setCallStatus(pool, call, "live").catch(() => console.error(`Could not mark call ${openaiCallId} live`));
+  await addCallEvent(pool, call, "accepted").catch(() => console.error(`Could not log accept for ${openaiCallId}`));
+  const session = new CallSession(pool, call, openaiCallId);
   try {
-    realtime.greet(openaiCallId, call.profile);
+    realtime.openSideband(openaiCallId, call.profile, {
+      onOpen: () => session.greetingSent(),
+      onEvent: (e) => session.handle(e),
+      onError: () => {
+        console.error(`Call ${openaiCallId}: sideband socket error`);
+        session.socketError();
+      },
+      onClose: (code) => {
+        void session.closed(code).then(() => console.info(`Call ${openaiCallId} ended`));
+      },
+    });
   } catch {
-    console.error("Could not initiate greeting");
+    console.error(`Call ${openaiCallId}: could not open sideband socket`);
   }
   console.info(`Accepted call ${openaiCallId} for tenant ${call.tenantId}`);
   res.writeHead(200).end();
 });
 server.requestTimeout = 15000;
 server.listen(port, () => console.info(`Listening on port ${port}`));
+
+// Calls still ringing or live long after they started lost their socket (e.g. agent restart).
+const abandonAfterMinutes = Number(process.env.CALL_ABANDON_AFTER_MINUTES ?? 120);
+setInterval(() => {
+  sweepAbandonedCalls(pool, abandonAfterMinutes)
+    .then((n) => n > 0 && console.warn(`Marked ${n} call(s) abandoned`))
+    .catch((error: Error) => console.error(`Abandoned-call sweep failed: ${error.message}`));
+}, 60_000).unref();

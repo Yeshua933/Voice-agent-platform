@@ -15,7 +15,8 @@
     "up": "bash scripts/db-up.sh",
     "migrate": "node --env-file-if-exists=../../.env --import tsx scripts/cli.ts migrate",
     "seed": "node --env-file-if-exists=../../.env --import tsx scripts/cli.ts seed",
-    "reset": "node --env-file-if-exists=../../.env --import tsx scripts/cli.ts reset"
+    "reset": "node --env-file-if-exists=../../.env --import tsx scripts/cli.ts reset",
+    "listen": "node --env-file-if-exists=../../.env --import tsx scripts/listen.ts"
   },
   "dependencies": {
     "@vap/context": "*",
