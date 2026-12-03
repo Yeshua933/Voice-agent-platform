@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — 2026-12-02 (portal I1)
+
+- Add local Postgres 17 in Podman (`npm run db:up`, `db:migrate`, `db:seed`, `db:reset`, `db:generate`) on 127.0.0.1:5433.
+- Add the Drizzle schema for every planned portal table, including cost, tool call, score, rating, gaps and follow-up fields; money as `numeric(12,6)`.
+- Add row-level security on every tenant table and `withTenant()` / `withAdmin()` helpers; the runtime login has no table rights until it switches role.
+- Seed Fumifaster and a Demo business with context v1 and price rates from `docs/costs.md`.
+- `npm run verify` now starts the database first; a test proves no business can read or write another's rows in any table.
+
 ## Unreleased — 2026-12-02 (portal I0)
 
 - Convert to npm workspaces: agent moved to `apps/agent/`, empty `packages/db/` placeholder, shared `tsconfig.base.json`.

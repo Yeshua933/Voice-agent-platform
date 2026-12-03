@@ -1,0 +1,239 @@
+// Planned data model: vault notes transcript-portal.md#data-model-planned,
+// call-measurement.md#data-model-additions and
+// transcript-portal-ui-options.md#what-the-workflow-adds-to-the-data-model.
+//
+// Every table with business data has tenant_id and a row-level security policy
+// (see drizzle/0001_roles_and_rls.sql). price_rates is shared across tenants.
+// Users and memberships are created by Better Auth in iteration I6; until then
+// user IDs are plain text columns without a foreign key.
+
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const money = (name: string) => numeric(name, { precision: 12, scale: 6 });
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+export const callStatus = pgEnum("call_status", ["ringing", "live", "ended", "failed"]);
+export const followUpStatus = pgEnum("follow_up_status", ["none", "to_call_back", "in_progress", "done"]);
+export const speaker = pgEnum("speaker", ["caller", "agent"]);
+export const contextStatus = pgEnum("context_status", ["draft", "published", "archived"]);
+export const costPart = pgEnum("cost_part", ["turn", "caller_transcription", "tool", "phone", "summary", "scoring"]);
+export const costBasis = pgEnum("cost_basis", ["measured", "estimated", "actual"]);
+export const toolStatus = pgEnum("tool_status", ["running", "ok", "error"]);
+export const gapStatus = pgEnum("gap_status", ["open", "resolved", "dismissed"]);
+
+/** One business. `id` will be the Better Auth organization ID from I6 on. */
+export const tenants = pgTable("tenants", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  timezone: text("timezone").notNull().default("America/Cancun"),
+  createdAt: createdAt(),
+});
+
+/** Called numbers decide the tenant of an incoming call. */
+export const phoneNumbers = pgTable("phone_numbers", {
+  e164: text("e164").primaryKey(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  label: text("label"),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+});
+
+/** Append-only business context. Publishing makes a version live; edits create new versions. */
+export const contextVersions = pgTable(
+  "context_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
+    version: integer("version").notNull(),
+    status: contextStatus("status").notNull().default("draft"),
+    profile: jsonb("profile").notNull(),
+    instructions: text("instructions").notNull(),
+    enabledTools: jsonb("enabled_tools").notNull().default(sql`'[]'::jsonb`),
+    note: text("note"),
+    createdBy: text("created_by"),
+    createdAt: createdAt(),
+    publishedBy: text("published_by"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("context_versions_tenant_version_uq").on(t.tenantId, t.version),
+    uniqueIndex("context_versions_one_published_uq").on(t.tenantId).where(sql`${t.status} = 'published'`),
+  ],
+);
+
+export const calls = pgTable(
+  "calls",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
+    openaiCallId: text("openai_call_id").notNull().unique(),
+    status: callStatus("status").notNull().default("ringing"),
+    calledNumber: text("called_number").notNull(),
+    /** Last 4 digits only until the privacy notice is in place. */
+    callerMasked: text("caller_masked"),
+    contextVersionId: uuid("context_version_id").references(() => contextVersions.id),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    outcome: text("outcome"),
+    topic: text("topic"),
+    summary: text("summary"),
+    followUp: followUpStatus("follow_up").notNull().default("none"),
+    followUpNote: text("follow_up_note"),
+    assignedTo: text("assigned_to"),
+    costTotalUsd: money("cost_total_usd").notNull().default("0"),
+    costBasis: costBasis("cost_basis"),
+  },
+  (t) => [
+    index("calls_tenant_started_idx").on(t.tenantId, t.startedAt),
+    index("calls_tenant_follow_up_idx").on(t.tenantId, t.followUp),
+  ],
+);
+
+/** The only call content stored: text, no audio. */
+export const transcriptLines = pgTable(
+  "transcript_lines",
+  {
+    callId: uuid("call_id").notNull().references(() => calls.id, { onDelete: "cascade" }),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
+    seq: integer("seq").notNull(),
+    speaker: speaker("speaker").notNull(),
+    /** 'transcription' for caller lines (shown as "transcribed"), 'agent' for agent lines. */
+    source: text("source").notNull(),
+    text: text("text").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.callId, t.seq] })],
+);
+
+/** Non-text events for debugging, without raw payloads. */
+export const callEvents = pgTable(
+  "call_events",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    callId: uuid("call_id").notNull().references(() => calls.id, { onDelete: "cascade" }),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
+    type: text("type").notNull(),
+    data: jsonb("data").notNull().default(sql`'{}'::jsonb`),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("call_events_call_idx").on(t.callId)],
+);
+
+/** Shared price table, editable by the platform admin only. */
+export const priceRates = pgTable(
+  "price_rates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    provider: text("provider").notNull(),
+    sku: text("sku").notNull(),
+    /** What one price unit is, e.g. '1M tokens', 'minute', 'month'. */
+    unit: text("unit").notNull(),
+    usdPerUnit: money("usd_per_unit").notNull(),
+    effectiveFrom: date("effective_from").notNull(),
+    effectiveTo: date("effective_to"),
+    sourceUrl: text("source_url"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("price_rates_sku_from_uq").on(t.provider, t.sku, t.effectiveFrom)],
+);
+
+export const costLines = pgTable(
+  "cost_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    callId: uuid("call_id").notNull().references(() => calls.id, { onDelete: "cascade" }),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
+    /** Transcript seq this cost sits next to; null for whole-call lines such as phone. */
+    seq: integer("seq"),
+    part: costPart("part").notNull(),
+    provider: text("provider").notNull(),
+    /** Raw quantities from the usage event, e.g. {"audio_input_tokens": 812}. */
+    quantities: jsonb("quantities").notNull(),
+    rateId: uuid("rate_id").references(() => priceRates.id),
+    costUsd: money("cost_usd").notNull(),
+    basis: costBasis("basis").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("cost_lines_call_idx").on(t.callId)],
+);
+
+export const toolCalls = pgTable(
+  "tool_calls",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    callId: uuid("call_id").notNull().references(() => calls.id, { onDelete: "cascade" }),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
+    seq: integer("seq").notNull(),
+    name: text("name").notNull(),
+    argumentsMasked: jsonb("arguments_masked").notNull().default(sql`'{}'::jsonb`),
+    status: toolStatus("status").notNull().default("running"),
+    durationMs: integer("duration_ms"),
+    resultSummary: text("result_summary"),
+    costUsd: money("cost_usd").notNull().default("0"),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("tool_calls_call_idx").on(t.callId)],
+);
+
+export const callScores = pgTable(
+  "call_scores",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    callId: uuid("call_id").notNull().references(() => calls.id, { onDelete: "cascade" }),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
+    overall: integer("overall").notNull(),
+    criteria: jsonb("criteria").notNull(),
+    flags: jsonb("flags").notNull().default(sql`'[]'::jsonb`),
+    rubricVersion: text("rubric_version").notNull(),
+    model: text("model").notNull(),
+    reviewCostUsd: money("review_cost_usd").notNull().default("0"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("call_scores_call_idx").on(t.callId)],
+);
+
+export const callRatings = pgTable(
+  "call_ratings",
+  {
+    callId: uuid("call_id").notNull().references(() => calls.id, { onDelete: "cascade" }),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
+    userId: text("user_id").notNull(),
+    thumbsUp: boolean("thumbs_up").notNull(),
+    note: text("note"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.callId, t.userId] })],
+);
+
+/** Gaps list: questions the agent could not answer. */
+export const unansweredQuestions = pgTable(
+  "unanswered_questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
+    callId: uuid("call_id").references(() => calls.id, { onDelete: "set null" }),
+    transcriptSeq: integer("transcript_seq"),
+    question: text("question").notNull(),
+    status: gapStatus("status").notNull().default("open"),
+    resolvedByVersionId: uuid("resolved_by_version_id").references(() => contextVersions.id),
+    createdAt: createdAt(),
+  },
+  (t) => [index("unanswered_questions_tenant_status_idx").on(t.tenantId, t.status)],
+);

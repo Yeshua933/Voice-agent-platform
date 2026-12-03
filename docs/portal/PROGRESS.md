@@ -2,6 +2,8 @@
 
 Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterations.md
 
+**Order (decided 2026-12-02): build first, test last.** Build iterations close with `npm run verify` plus a smoke check; new automated tests, including the fake OpenAI server (I2), wait for the test batch at the end (I2, I18, I19). Rows are picked in table order.
+
 ## Gates
 
 | ID | Status | Decision |
@@ -17,9 +19,8 @@ Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterat
 
 | ID | Iteration | Status | PR | Updated | Notes |
 |---|---|---|---|---|---|
-| I0 | Workspace, verify command, tracker | in_review | [PR 3](https://github.com/Yeshua933/Voice-agent-platform/pull/3) | 2026-12-02 | Agent in `apps/agent`, `packages/db` placeholder, `npm run verify`; `.env` stays at repo root |
-| I1 | Postgres, schema, RLS | todo | | | |
-| I2 | Fake OpenAI Realtime server | todo | | | |
+| I0 | Workspace, verify command, tracker | done | [PR 3](https://github.com/Yeshua933/Voice-agent-platform/pull/3) | 2026-12-02 | Agent in `apps/agent`, `packages/db` placeholder, `npm run verify`; `.env` stays at repo root |
+| I1 | Postgres, schema, RLS | in_review | [PR 4](https://github.com/Yeshua933/Voice-agent-platform/pull/4) | 2026-12-02 | 12 tables, RLS on 11 tenant tables, vap_app/vap_admin/vap_runtime roles; users and memberships wait for Better Auth (I6) |
 | I3 | Tenant, context, call record | todo | | | |
 | I4 | Live transcript and call end | todo | | | |
 | I5 | Cost capture | todo | | | |
@@ -35,5 +36,8 @@ Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterat
 | I15 | Gaps panel | todo | | | |
 | I16 | Tool call framework and log | todo | | | |
 | I17 | Privacy and retention | todo | | | |
+| I2 | Fake OpenAI Realtime server (test batch) | todo | | | |
+| I18 | Agent and job tests | todo | | | |
+| I19 | Portal browser tests | todo | | | |
 
 Statuses: `todo`, `in_progress`, `in_review`, `blocked`, `done`. A gate is cleared when its Status is `cleared` or `use default`.

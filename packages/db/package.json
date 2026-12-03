@@ -1,18 +1,30 @@
 {
   "name": "@vap/db",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Postgres schema, migrations and seed for the call portal. Empty until iteration I1.",
+  "description": "Postgres schema, migrations, seed and row-level security for the call portal.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts"
   },
   "scripts": {
     "check": "tsc --noEmit",
-    "test": "node --import tsx --test --test-reporter=spec \"test/*.test.ts\""
+    "test": "node --env-file-if-exists=../../.env --import tsx --test --test-concurrency=1 \"test/*.test.ts\"",
+    "generate": "drizzle-kit generate",
+    "up": "bash scripts/db-up.sh",
+    "migrate": "node --env-file-if-exists=../../.env --import tsx scripts/cli.ts migrate",
+    "seed": "node --env-file-if-exists=../../.env --import tsx scripts/cli.ts seed",
+    "reset": "node --env-file-if-exists=../../.env --import tsx scripts/cli.ts reset"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11",
     "tsx": "^4.19.0",
     "typescript": "^5.8.0"
   }

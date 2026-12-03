@@ -1,2 +1,3 @@
-// Placeholder. Iteration I1 adds the Drizzle schema, migrations, seed and row-level security.
-export const dbPackageReady = false;
+export * from "./client.js";
+export * from "./config.js";
+export * as schema from "./schema.js";
