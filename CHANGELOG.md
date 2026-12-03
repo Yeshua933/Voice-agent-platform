@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I2, test batch)
+
+- `packages/fake-realtime`: a fake OpenAI Realtime (accept/reject endpoints and sideband WebSocket) that replays fixture files, records what the agent sends, and picks a fixture per call; plus a signed-webhook helper. Fixtures: `qa`, `tool-call`, `hangup-mid-answer`; event names checked against the openai SDK v6 types on 2026-12-03.
+- `apps/agent/test/call-replay.test.ts`: whole calls through the real agent (child process) into a fresh test database: lines in order, cost $0.017180, call events, scoring queued, duplicate webhook, unknown number, tool log with masked arguments and refusal, hang-up mid-answer, and no transcript text in the agent's logs.
+- The `fake-openai` and `webhook:test` scripts now use the package (`FAKE_OPENAI_FIXTURE` picks the fixture).
+
 ## Unreleased — 2026-12-03 (portal I17)
 
 - Retention: each business keeps call content for `tenants.retention_days` (default 90). The worker (at start-up and every 6 hours, or `npm run retention -w apps/worker`) deletes transcript lines, tool inputs and results, open unanswered questions, summaries, callback notes and score reasons of older calls, and marks them `content_purged_at`. Costs, score numbers, ratings, status and topic are kept.

@@ -1,0 +1,15 @@
+{
+  "name": "qa",
+  "description": "Short question-and-answer call: greeting, a price question the agent cannot answer, thanks, goodbye. Usage numbers are made up but shaped like the real events (I5 hand calculation: total $0.017180 with the seeded rates and a 1-minute phone estimate).",
+  "steps": [
+    { "after_ms": 700, "event": { "type": "response.output_audio_transcript.done", "item_id": "item_a1", "transcript": "Hola, gracias por llamar. Soy el asistente virtual. ¿En qué le puedo ayudar?" } },
+    { "after_ms": 700, "event": { "type": "response.done", "response": { "status": "completed", "usage": { "input_token_details": { "text_tokens": 600, "audio_tokens": 0 }, "output_token_details": { "audio_tokens": 150, "text_tokens": 40 } } } } },
+    { "after_ms": 700, "event": { "type": "conversation.item.input_audio_transcription.completed", "item_id": "item_c1", "transcript": "¿Cuánto cuesta fumigar una casa?", "usage": { "type": "duration", "seconds": 2.4 } } },
+    { "after_ms": 700, "event": { "type": "response.output_audio_transcript.done", "item_id": "item_a2", "transcript": "No tengo precios confirmados. Le recomiendo llamar al teléfono publicado." } },
+    { "after_ms": 700, "event": { "type": "response.done", "response": { "status": "completed", "usage": { "input_token_details": { "text_tokens": 650, "audio_tokens": 200, "cached_tokens_details": { "text_tokens": 512 } }, "output_token_details": { "audio_tokens": 180, "text_tokens": 45 } } } } },
+    { "after_ms": 700, "event": { "type": "conversation.item.input_audio_transcription.completed", "item_id": "item_c2", "transcript": "Muy bien, gracias.", "usage": { "type": "duration", "seconds": 1.2 } } },
+    { "after_ms": 700, "event": { "type": "response.output_audio_transcript.done", "item_id": "item_a3", "transcript": "Con gusto. Que tenga buen día." } },
+    { "after_ms": 700, "event": { "type": "response.done", "response": { "status": "completed", "usage": { "input_token_details": { "text_tokens": 700, "audio_tokens": 350, "cached_tokens_details": { "text_tokens": 640, "audio_tokens": 200 } }, "output_token_details": { "audio_tokens": 90, "text_tokens": 20 } } } } },
+    { "after_ms": 700, "close": 1000 }
+  ]
+}

@@ -11,7 +11,7 @@
     "check": "tsc --noEmit",
     "build": "tsc",
     "start": "node --env-file-if-exists=../../.env --import tsx src/server.ts",
-    "test": "node --import tsx --test test/*.test.ts",
+    "test": "node --env-file-if-exists=../../.env --import tsx --test --test-concurrency=1 \"test/*.test.ts\"",
     "webhook:test": "node --env-file-if-exists=../../.env --import tsx scripts/send-test-webhook.ts",
     "fake-openai": "node --env-file-if-exists=../../.env --import tsx scripts/fake-openai.ts"
   },
@@ -25,8 +25,9 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/pg": "8.23.1",
     "@types/ws": "^8.5.0",
-    "typescript": "^5.8.0",
-    "@types/pg": "8.23.1"
+    "@vap/fake-realtime": "*",
+    "typescript": "^5.8.0"
   }
 }

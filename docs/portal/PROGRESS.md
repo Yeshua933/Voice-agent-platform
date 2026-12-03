@@ -37,7 +37,7 @@ Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterat
 | I15 | Gaps panel | done | [PR 18](https://github.com/Yeshua933/Voice-agent-platform/pull/18) | 2026-12-03 | Smoke: 2 open gaps grouped; Answer it → FAQ; publish v4 resolved both by v4. Added FAQs to profile (prompt unchanged without FAQs); price check uses FAQ answers |
 | I16 | Tool call framework and log | done | [PR 19](https://github.com/Yeshua933/Voice-agent-platform/pull/19) | 2026-12-03 | Smoke: test tool ran, result sent back, phone stored ••••4567, disabled tool refused; tool lines live. Only the test tool exists |
 | I17 | Privacy and retention | done | [PR 20](https://github.com/Yeshua933/Voice-agent-platform/pull/20) | 2026-12-03 | Smoke: 100-day-old call purged (lines, tool args, summary, reasons), cost and score kept, recent calls untouched, re-run purges 0; logs free of transcript text. Next gate H2 after the test batch |
-| I2 | Fake OpenAI Realtime server (test batch) | todo | | | |
+| I2 | Fake OpenAI Realtime server (test batch) | done | PR_LINK | 2026-12-03 | packages/fake-realtime + 3 fixtures; replay test runs the real agent: 6 new tests pass. No real recording yet (H1) |
 | I18 | Agent and job tests | todo | | | |
 | I19 | Portal browser tests | todo | | | |
 
