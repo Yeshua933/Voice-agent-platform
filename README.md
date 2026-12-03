@@ -79,5 +79,6 @@ Production: `npm run build -w apps/portal`, set `BETTER_AUTH_SECRET` and `PORTAL
 
 When a call ends, the agent queues it in `score_jobs`; the worker (`npm run worker`) scores it 0–100 with rubric v1: an AI review (a **fake reviewer by default**, no AI cost) combined with code checks for invented prices, promised appointments, answer speed and tool errors. An invented price or a promised appointment caps the score at 40. The worker also saves the call's topic, a short summary and the questions the agent could not answer.
 
+- In the inbox, a scored call shows its score, flags and each criterion with links to the transcript lines it is based on; owners can mark Agree or Disagree with a note.
 - Re-score a call: `npm run score -w apps/worker -- <callId>` (queue) or add `--now`.
 - Use a real model: set `SCORING_REVIEWER=openai` and `SCORING_MODEL` in `.env` (not tried yet; the owner chooses the model).

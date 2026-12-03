@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { auth } from "./auth";
-import { callCost, callDetails, findCallTenant, listCalls } from "./calls";
+import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { discardDraft, listVersions, publishDraft, restoreAsDraft, saveDraft } from "./context";
 import { currentUser } from "./session";
 
@@ -54,6 +54,19 @@ export const getCalls = createServerFn({ method: "GET" })
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
+export interface ScoreCriterion {
+  rating: number;
+  reason: string;
+  lines: number[];
+  weight: number;
+}
+export interface ScoreFlag {
+  code: string;
+  message: string;
+  lines: number[];
+  hardFail: boolean;
+}
+
 export const getCallDetails = createServerFn({ method: "GET" })
   .validator(z.object({ callId: z.string().uuid() }))
   .handler(async ({ data }) => {
@@ -67,6 +80,11 @@ export const getCallDetails = createServerFn({ method: "GET" })
       ...call,
       // Gate D3: cost only for platform admins.
       cost: me.isPlatformAdmin ? await callCost(tenantId, data.callId) : null,
+      score: call.score
+        ? { ...call.score, criteria: call.score.criteria as Record<string, ScoreCriterion>, flags: call.score.flags as ScoreFlag[], at: call.score.at.toISOString() }
+        : null,
+      myRating: await myRating(tenantId, data.callId, me.userId).then((r) => (r ? { ...r, at: r.at.toISOString() } : null)),
+      canRate: me.memberships.find((b) => b.tenantId === tenantId)?.role === "owner",
       tenantId,
       startedAt: call.startedAt.toISOString(),
       endedAt: iso(call.endedAt),
@@ -135,3 +153,14 @@ export const discardContextDraft = createServerFn({ method: "POST" }).handler(as
   await discardDraft(tenantId);
   return { ok: true };
 });
+
+export const rateCall = createServerFn({ method: "POST" })
+  .validator(z.object({ callId: z.string().uuid(), thumbsUp: z.boolean(), note: z.string().trim().max(500).optional() }))
+  .handler(async ({ data }) => {
+    const me = await currentUser(getRequest());
+    if (!me) throw new Error("Sign in first");
+    const tenantId = await findCallTenant(data.callId, me.memberships.filter((b) => b.role === "owner").map((b) => b.tenantId));
+    if (!tenantId) throw new Error("Only owners can rate calls");
+    await saveRating(tenantId, data.callId, me.userId, data.thumbsUp, data.note || null);
+    return { ok: true };
+  });

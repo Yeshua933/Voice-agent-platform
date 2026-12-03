@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { RatingBars, ScoreBadge, Sparkline, scoreClass } from "../../components/score";
 import { StatusBadge } from "../../components/status-badge";
 import { Button } from "../../components/ui/button";
 import { formatUsd } from "../../lib/money";
 import { formatDuration, useElapsed } from "../../lib/time";
 import { cn } from "../../lib/utils";
 import { inboxMessages as m } from "../../messages/inbox";
-import { getCallDetails } from "../../server/fns";
+import { RUBRIC_V1 } from "@vap/scoring";
+import { getCallDetails, rateCall } from "../../server/fns";
 
 interface Line {
   seq: number;
@@ -40,6 +42,7 @@ function useTranscript(callId: string, onStatus: () => void) {
     });
     source.addEventListener("status", onStatus);
     source.addEventListener("cost", onStatus);
+    source.addEventListener("score", onStatus);
     return () => source.close();
   }, [callId, onStatus]);
   return { lines, connection };
@@ -53,7 +56,14 @@ function CallView() {
   const onStatus = useCallback(() => void refetch(), [refetch]);
   const { lines, connection } = useTranscript(callId, onStatus);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [highlight, setHighlight] = useState<{ seq: number; at: number } | null>(null);
   const call = details.data;
+  // Evidence link: close the phone sheet, then scroll to and highlight the line.
+  const showLine = useCallback((seq: number) => {
+    setSheetOpen(false);
+    setHighlight({ seq, at: Date.now() });
+  }, []);
+  const agentSeqs = lines.filter((l) => l.speaker === "agent").map((l) => l.seq);
 
   if (details.isSuccess && !call) return <p className="text-muted-foreground">Not found.</p>;
 
@@ -67,6 +77,7 @@ function CallView() {
           <span className="font-medium">{call?.callerMasked ?? "…"}</span>
           {call && <StatusBadge status={call.status} />}
           {call && <LiveDuration call={call} />}
+          {call?.score && <ScoreBadge score={call.score.overall} />}
           {call?.cost && (
             <span className="text-sm font-medium tabular-nums" title={m.cost.title} data-testid="cost-total">
               {formatUsd(call.cost.totalUsd, call.cost.basis === "estimated")}
@@ -84,11 +95,11 @@ function CallView() {
             {m.details.open}
           </Button>
         </header>
-        <Transcript lines={lines} costBySeq={call?.cost?.bySeq} />
+        <Transcript lines={lines} costBySeq={call?.cost?.bySeq} highlight={highlight} />
       </section>
 
       <aside className="hidden min-h-0 overflow-y-auto border-l border-border pl-4 lg:block" aria-label={m.details.title}>
-        {call && <Details call={call} />}
+        {call && <Details call={call} onShowLine={showLine} agentSeqs={agentSeqs} />}
       </aside>
 
       {sheetOpen && call && (
@@ -101,7 +112,7 @@ function CallView() {
                 {m.details.close}
               </Button>
             </div>
-            <Details call={call} />
+            <Details call={call} onShowLine={showLine} agentSeqs={agentSeqs} />
           </div>
         </div>
       )}
@@ -118,8 +129,25 @@ function LiveDuration({ call }: { call: CallData }) {
 }
 
 /** Stays pinned to the newest line while you are at the bottom; otherwise offers "Jump to latest". */
-function Transcript({ lines, costBySeq }: { lines: Line[]; costBySeq?: Record<number, string> }) {
+function Transcript({
+  lines,
+  costBySeq,
+  highlight,
+}: {
+  lines: Line[];
+  costBySeq?: Record<number, string>;
+  highlight: { seq: number; at: number } | null;
+}) {
   const box = useRef<HTMLDivElement>(null);
+  const [lit, setLit] = useState<number | null>(null);
+  useEffect(() => {
+    if (!highlight) return;
+    const el = box.current?.querySelector(`[data-seq="${highlight.seq}"]`);
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    setLit(highlight.seq);
+    const t = setTimeout(() => setLit(null), 2500);
+    return () => clearTimeout(t);
+  }, [highlight]);
   const atBottom = useRef(true);
   const [unseen, setUnseen] = useState(0);
   const lastCount = useRef(0);
@@ -153,7 +181,18 @@ function Transcript({ lines, costBySeq }: { lines: Line[]; costBySeq?: Record<nu
         {lines.length === 0 && <p className="text-sm text-muted-foreground">{m.noLines}</p>}
         <ol className="space-y-2" data-testid="transcript">
           {lines.map((l) => (
-            <li key={l.seq} value={l.seq} className={cn("max-w-[85%] rounded-lg p-2", l.speaker === "agent" ? "bg-muted" : "ml-auto border border-border")}>
+            <li
+              key={l.seq}
+              value={l.seq}
+              data-seq={l.seq}
+              data-highlighted={lit === l.seq ? "true" : undefined}
+              className={cn(
+                "max-w-[85%] rounded-lg p-2 transition-shadow",
+                l.speaker === "agent" ? "bg-muted" : "ml-auto border border-border",
+                lit === l.seq && "ring-2 ring-primary",
+              )}
+            >
+              <span className="mr-1 text-xs text-muted-foreground tabular-nums">{l.seq}.</span>
               <div className="text-xs text-muted-foreground">
                 {l.speaker === "agent" ? m.agent : m.caller}
                 {l.source === "transcription" && <span data-testid="transcribed"> · {m.transcribed}</span>}
@@ -179,7 +218,7 @@ function Transcript({ lines, costBySeq }: { lines: Line[]; costBySeq?: Record<nu
   );
 }
 
-function Details({ call }: { call: CallData }) {
+function Details({ call, onShowLine, agentSeqs }: { call: CallData; onShowLine: (seq: number) => void; agentSeqs: number[] }) {
   const d = m.details;
   const live = call.status === "live" || call.status === "ringing";
   const elapsed = useElapsed(call.startedAt, call.endedAt, live);
@@ -205,7 +244,8 @@ function Details({ call }: { call: CallData }) {
           </div>
         ))}
       </dl>
-      {call.cost && <CostBreakdown cost={call.cost} />}
+      <ScorePanel call={call} onShowLine={onShowLine} />
+      {call.cost && <CostBreakdown cost={call.cost} agentSeqs={agentSeqs} />}
       <div>
         <h3 className="mb-1 font-medium">{d.events}</h3>
         <ol className="space-y-0.5 text-xs text-muted-foreground">
@@ -222,8 +262,9 @@ function Details({ call }: { call: CallData }) {
 }
 
 /** Platform admin only (gate D3): what the call has cost, by part. Refreshes live with each new cost. */
-function CostBreakdown({ cost }: { cost: NonNullable<CallData["cost"]> }) {
+function CostBreakdown({ cost, agentSeqs }: { cost: NonNullable<CallData["cost"]>; agentSeqs: number[] }) {
   const c = m.cost;
+  const perTurn = agentSeqs.map((seq) => Number(cost.bySeq[seq] ?? 0)).filter((v) => v > 0);
   return (
     <div data-testid="cost-breakdown">
       <h3 className="mb-1 font-medium">{c.title}</h3>
@@ -241,6 +282,126 @@ function CostBreakdown({ cost }: { cost: NonNullable<CallData["cost"]> }) {
         <dd className="border-t border-border pt-1 text-right font-medium">{formatUsd(cost.totalUsd, cost.basis === "estimated")}</dd>
       </dl>
       {cost.basis === "estimated" && <p className="mt-1 text-xs text-muted-foreground">{c.estimatedNote}</p>}
+      {perTurn.length > 1 && (
+        <div className="mt-2 flex items-end gap-2 text-xs text-muted-foreground">
+          <Sparkline values={perTurn} label={m.sparkline} />
+          <span>{m.sparkline}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EvidenceLinks({ lines, onShowLine }: { lines: number[]; onShowLine: (seq: number) => void }) {
+  if (lines.length === 0) return null;
+  return (
+    <span className="ml-1 inline-flex flex-wrap gap-1">
+      {lines.map((seq) => (
+        <button
+          key={seq}
+          type="button"
+          className="rounded border border-border px-1 text-xs text-primary hover:bg-muted"
+          onClick={() => onShowLine(seq)}
+          aria-label={m.score.showLine(seq)}
+          data-testid="evidence-link"
+        >
+          {m.score.evidence} {seq}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** The call's score: overall, hard-fail flags, and each criterion with its reason and evidence. */
+function ScorePanel({ call, onShowLine }: { call: CallData; onShowLine: (seq: number) => void }) {
+  const sc = m.score;
+  const score = call.score;
+  if (!score) {
+    return call.status === "live" || call.status === "ringing" ? null : <p className="text-xs text-muted-foreground">{sc.pending}</p>;
+  }
+  const order = RUBRIC_V1.map((d) => d.key as string);
+  const criteria = Object.entries(score.criteria).sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
+  return (
+    <div className="space-y-3" data-testid="score-panel">
+      <div className="flex items-baseline gap-2">
+        <h3 className="font-medium">{sc.title}</h3>
+        <span className={cn("rounded-md border px-2 text-2xl font-semibold tabular-nums", scoreClass(score.overall))} data-testid="score-overall">
+          {score.overall}
+        </span>
+        <span className="text-xs text-muted-foreground">{sc.outOf}</span>
+      </div>
+      {score.flags.length > 0 && (
+        <ul className="space-y-1" aria-label={sc.flags}>
+          {score.flags.map((f, i) => (
+            <li key={i} className={cn("rounded-md border p-2 text-xs", f.hardFail ? "border-live text-live" : "border-warn text-warn")} data-testid="score-flag">
+              <span className="font-semibold">⚑ {sc.flagLabels[f.code] ?? f.code}</span> — {f.message}
+              <EvidenceLinks lines={f.lines} onShowLine={onShowLine} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <ul className="space-y-2" aria-label={sc.criteria}>
+        {criteria.map(([key, c]) => (
+          <li key={key} className="text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium text-foreground">{RUBRIC_V1.find((d) => d.key === key)?.label ?? key}</span>
+              <RatingBars rating={c.rating} />
+            </div>
+            <p className="text-muted-foreground">
+              {c.reason}
+              <EvidenceLinks lines={c.lines} onShowLine={onShowLine} />
+            </p>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted-foreground">{sc.rubric(score.rubricVersion, score.model)}</p>
+      <RatingForm call={call} />
+    </div>
+  );
+}
+
+/** Agree / Disagree with the AI score, with an optional note. Used to check the rubric. */
+function RatingForm({ call }: { call: CallData }) {
+  const r = m.score.rating;
+  const [choice, setChoice] = useState<boolean | null>(call.myRating?.thumbsUp ?? null);
+  const [note, setNote] = useState(call.myRating?.note ?? "");
+  const [status, setStatus] = useState<"" | "saving" | "saved" | "error">("");
+  if (!call.canRate) return <p className="text-xs text-muted-foreground">{call.myRating ? r.yours(call.myRating.thumbsUp) : r.ownersOnly}</p>;
+  const save = async () => {
+    if (choice === null) return;
+    setStatus("saving");
+    try {
+      await rateCall({ data: { callId: call.id, thumbsUp: choice, note: note || undefined } });
+      setStatus("saved");
+    } catch {
+      setStatus("error");
+    }
+  };
+  return (
+    <div className="space-y-2 rounded-md border border-border p-2" data-testid="rating-form">
+      <p className="text-xs font-medium">{r.title}</p>
+      <div className="flex gap-2">
+        {[true, false].map((v) => (
+          <Button key={String(v)} type="button" size="sm" variant={choice === v ? "default" : "outline"} aria-pressed={choice === v} onClick={() => setChoice(v)}>
+            {v ? `👍 ${r.agree}` : `👎 ${r.disagree}`}
+          </Button>
+        ))}
+      </div>
+      <textarea
+        className="w-full rounded-md border border-border bg-background p-2 text-xs"
+        rows={2}
+        placeholder={r.note}
+        aria-label={r.note}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      <div className="flex items-center gap-2">
+        <Button type="button" size="sm" disabled={choice === null || status === "saving"} onClick={() => void save()}>
+          {r.save}
+        </Button>
+        {status === "saved" && <span className="text-xs text-ok" data-testid="rating-saved">{r.saved}</span>}
+        {status === "error" && <span className="text-xs text-live">!</span>}
+      </div>
     </div>
   );
 }

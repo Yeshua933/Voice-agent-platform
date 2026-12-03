@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gt, ilike, or, sql } from "drizzle-orm";
 import { schema, withTenant } from "@vap/db";
 import { pool } from "./db";
 
-const { calls, callEvents, contextVersions, costLines, transcriptLines } = schema;
+const { calls, callEvents, callRatings, callScores, contextVersions, costLines, transcriptLines } = schema;
 
 /** Which of these tenants owns the call? Checked inside each tenant's row-level security. */
 export async function findCallTenant(callId: string, tenantIds: string[]): Promise<string | null> {
@@ -69,6 +69,7 @@ export async function listCalls(tenantId: string, filters: CallFilters) {
         topic: calls.topic,
         followUp: calls.followUp,
         costTotalUsd: calls.costTotalUsd,
+        score: sql<number | null>`(SELECT overall FROM call_scores WHERE call_id = ${calls.id} ORDER BY at DESC LIMIT 1)`,
         costBasis: calls.costBasis,
       })
       .from(calls)
@@ -104,7 +105,20 @@ export async function callDetails(tenantId: string, callId: string) {
       .from(callEvents)
       .where(eq(callEvents.callId, callId))
       .orderBy(asc(callEvents.at));
-    return { ...call, events };
+    const [score] = await db
+      .select({
+        overall: callScores.overall,
+        criteria: callScores.criteria,
+        flags: callScores.flags,
+        rubricVersion: callScores.rubricVersion,
+        model: callScores.model,
+        at: callScores.at,
+      })
+      .from(callScores)
+      .where(eq(callScores.callId, callId))
+      .orderBy(desc(callScores.at))
+      .limit(1);
+    return { ...call, events, score: score ?? null };
   });
 }
 
@@ -133,4 +147,24 @@ export async function callCost(tenantId: string, callId: string) {
       bySeq: Object.fromEntries(bySeq.map((r) => [r.seq!, r.usd])) as Record<number, string>,
     };
   });
+}
+
+export async function myRating(tenantId: string, callId: string, userId: string) {
+  const [row] = await withTenant(pool, tenantId, (db) =>
+    db
+      .select({ thumbsUp: callRatings.thumbsUp, note: callRatings.note, at: callRatings.at })
+      .from(callRatings)
+      .where(and(eq(callRatings.callId, callId), eq(callRatings.userId, userId))),
+  );
+  return row ?? null;
+}
+
+/** The owner's own rating of the call, used to check the AI score. One per user and call. */
+export async function saveRating(tenantId: string, callId: string, userId: string, thumbsUp: boolean, note: string | null) {
+  await withTenant(pool, tenantId, (db) =>
+    db
+      .insert(callRatings)
+      .values({ callId, tenantId, userId, thumbsUp, note })
+      .onConflictDoUpdate({ target: [callRatings.callId, callRatings.userId], set: { thumbsUp, note, at: sql`now()` } }),
+  );
 }
