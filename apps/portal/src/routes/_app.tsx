@@ -42,7 +42,7 @@ function AppLayout() {
   return (
     <div className="min-h-screen">
       <header className="border-b border-border">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
           <span className="font-semibold">{m.appName}</span>
           <nav className="-mx-1 flex max-w-full gap-1 overflow-x-auto" aria-label="Main">
             {navItems.map((item) => (
@@ -80,7 +80,7 @@ function AppLayout() {
           </div>
         </div>
       </header>
-      <div className="mx-auto max-w-6xl px-4 py-4">
+      <div className="mx-auto max-w-7xl px-4 py-4">
         <Outlet />
       </div>
     </div>

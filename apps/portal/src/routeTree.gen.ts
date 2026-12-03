@@ -12,8 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as AppCallsRouteImport } from './routes/_app/calls'
 import { Route as AppContextRouteImport } from './routes/_app/context'
 import { Route as AppFollowUpsRouteImport } from './routes/_app/follow-ups'
+import { Route as ApiLiveRouteImport } from './routes/api/live'
 import { Route as AppCallsIndexRouteImport } from './routes/_app/calls.index'
 import { Route as AppCallsCallIdRouteImport } from './routes/_app/calls.$callId'
 import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings.team'
@@ -34,6 +36,11 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppCallsRoute = AppCallsRouteImport.update({
+  id: '/calls',
+  path: '/calls',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppContextRoute = AppContextRouteImport.update({
   id: '/context',
   path: '/context',
@@ -44,15 +51,20 @@ const AppFollowUpsRoute = AppFollowUpsRouteImport.update({
   path: '/follow-ups',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiLiveRoute = ApiLiveRouteImport.update({
+  id: '/api/live',
+  path: '/api/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppCallsIndexRoute = AppCallsIndexRouteImport.update({
-  id: '/calls/',
-  path: '/calls/',
-  getParentRoute: () => AppRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppCallsRoute,
 } as any)
 const AppCallsCallIdRoute = AppCallsCallIdRouteImport.update({
-  id: '/calls/$callId',
-  path: '/calls/$callId',
-  getParentRoute: () => AppRoute,
+  id: '/$callId',
+  path: '/$callId',
+  getParentRoute: () => AppCallsRoute,
 } as any)
 const AppSettingsTeamRoute = AppSettingsTeamRouteImport.update({
   id: '/settings/team',
@@ -73,8 +85,10 @@ const ApiCallsCallIdStreamRoute = ApiCallsCallIdStreamRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
+  '/calls': typeof AppCallsRouteWithChildren
   '/context': typeof AppContextRoute
   '/follow-ups': typeof AppFollowUpsRoute
+  '/api/live': typeof ApiLiveRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -86,6 +100,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/context': typeof AppContextRoute
   '/follow-ups': typeof AppFollowUpsRoute
+  '/api/live': typeof ApiLiveRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -97,8 +112,10 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/sign-in': typeof SignInRoute
+  '/_app/calls': typeof AppCallsRouteWithChildren
   '/_app/context': typeof AppContextRoute
   '/_app/follow-ups': typeof AppFollowUpsRoute
+  '/api/live': typeof ApiLiveRoute
   '/_app/calls/$callId': typeof AppCallsCallIdRoute
   '/_app/settings/team': typeof AppSettingsTeamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -110,8 +127,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/sign-in'
+    | '/calls'
     | '/context'
     | '/follow-ups'
+    | '/api/live'
     | '/calls/$callId'
     | '/settings/team'
     | '/api/auth/$'
@@ -123,6 +142,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/context'
     | '/follow-ups'
+    | '/api/live'
     | '/calls/$callId'
     | '/settings/team'
     | '/api/auth/$'
@@ -133,8 +153,10 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/sign-in'
+    | '/_app/calls'
     | '/_app/context'
     | '/_app/follow-ups'
+    | '/api/live'
     | '/_app/calls/$callId'
     | '/_app/settings/team'
     | '/api/auth/$'
@@ -146,6 +168,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   SignInRoute: typeof SignInRoute
+  ApiLiveRoute: typeof ApiLiveRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCallsCallIdStreamRoute: typeof ApiCallsCallIdStreamRoute
 }
@@ -173,6 +196,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/calls': {
+      id: '/_app/calls'
+      path: '/calls'
+      fullPath: '/calls'
+      preLoaderRoute: typeof AppCallsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/context': {
       id: '/_app/context'
       path: '/context'
@@ -187,19 +217,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFollowUpsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/live': {
+      id: '/api/live'
+      path: '/api/live'
+      fullPath: '/api/live'
+      preLoaderRoute: typeof ApiLiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/calls/': {
       id: '/_app/calls/'
-      path: '/calls'
+      path: '/'
       fullPath: '/calls/'
       preLoaderRoute: typeof AppCallsIndexRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppCallsRoute
     }
     '/_app/calls/$callId': {
       id: '/_app/calls/$callId'
-      path: '/calls/$callId'
+      path: '/$callId'
       fullPath: '/calls/$callId'
       preLoaderRoute: typeof AppCallsCallIdRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppCallsRoute
     }
     '/_app/settings/team': {
       id: '/_app/settings/team'
@@ -225,20 +262,32 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AppRouteChildren {
-  AppContextRoute: typeof AppContextRoute
-  AppFollowUpsRoute: typeof AppFollowUpsRoute
+interface AppCallsRouteChildren {
   AppCallsCallIdRoute: typeof AppCallsCallIdRoute
-  AppSettingsTeamRoute: typeof AppSettingsTeamRoute
   AppCallsIndexRoute: typeof AppCallsIndexRoute
 }
 
+const AppCallsRouteChildren: AppCallsRouteChildren = {
+  AppCallsCallIdRoute: AppCallsCallIdRoute,
+  AppCallsIndexRoute: AppCallsIndexRoute,
+}
+
+const AppCallsRouteWithChildren = AppCallsRoute._addFileChildren(
+  AppCallsRouteChildren,
+)
+
+interface AppRouteChildren {
+  AppCallsRoute: typeof AppCallsRouteWithChildren
+  AppContextRoute: typeof AppContextRoute
+  AppFollowUpsRoute: typeof AppFollowUpsRoute
+  AppSettingsTeamRoute: typeof AppSettingsTeamRoute
+}
+
 const AppRouteChildren: AppRouteChildren = {
+  AppCallsRoute: AppCallsRouteWithChildren,
   AppContextRoute: AppContextRoute,
   AppFollowUpsRoute: AppFollowUpsRoute,
-  AppCallsCallIdRoute: AppCallsCallIdRoute,
   AppSettingsTeamRoute: AppSettingsTeamRoute,
-  AppCallsIndexRoute: AppCallsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -247,6 +296,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   SignInRoute: SignInRoute,
+  ApiLiveRoute: ApiLiveRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCallsCallIdStreamRoute: ApiCallsCallIdStreamRoute,
 }
