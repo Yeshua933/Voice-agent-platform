@@ -65,7 +65,7 @@ The portal lives in `apps/portal` (TanStack Start, React, Better Auth). Status 2
 
 1. Start and seed the database: `npm run db:up`, then `npm run db:reset` once.
 2. Run `npm run dev -w apps/portal` and open http://127.0.0.1:3300.
-3. Sign in with a seeded owner: `owner@fumifaster.test` or `owner@demo.test`.
+3. Sign in with a seeded owner, `owner@fumifaster.test` or `owner@demo.test`, or as the platform admin, `admin@platform.test`, who also sees what each call costs.
    - **With a password (development only):** set `SEED_OWNER_PASSWORD` in `.env` (applied by `npm run db:reset`, or right away with `npm run db:set-password -- owner@fumifaster.test`), then use the password form. Production builds have password sign-in turned off.
    - **With an email link:** no email is sent in development; the link is printed in the portal's console. Open it in the same browser.
 4. `/calls` is the inbox. New calls, status changes and transcript lines appear without reloading (Server-Sent Events fed by Postgres `LISTEN`); after a network drop or a portal restart the page reconnects and resumes after the last line it showed. Owners of several businesses switch with the menu in the header.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I10)
+
+- Live call cost in the inbox for platform admins only (gate D3): running total in the call header and on list cards, the cost of each transcript line, and a breakdown by part (agent turns, caller speech-to-text, phone line marked estimated) in the details.
+- Platform admins come from `PLATFORM_ADMIN_EMAILS`; development falls back to a seeded `admin@platform.test`. Business users never receive cost data from the server.
+- The per-call stream now also signals cost changes, so the open call's total rises after each turn whichever business is active.
+
 ## Unreleased — 2026-12-03 (portal I9)
 
 - Business context editor at `/context`: TanStack Form with Zod checks for profile, hours, services and sectors; save draft, publish, discard, restore an old version as a new draft; who published and when.

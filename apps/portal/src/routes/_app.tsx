@@ -74,6 +74,11 @@ function AppLayout() {
               </span>
             )}
             {shell.active && <Badge>{m.roles[shell.active.role] ?? shell.active.role}</Badge>}
+            {shell.isPlatformAdmin && (
+              <Badge className="border-primary text-primary" data-testid="admin-badge">
+                {m.platformAdmin}
+              </Badge>
+            )}
             <Button variant="ghost" size="sm" onClick={() => void signOut()} title={shell.email}>
               {m.signOut}
             </Button>

@@ -3,6 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { StatusBadge } from "../../components/status-badge";
 import { Button } from "../../components/ui/button";
+import { formatUsd } from "../../lib/money";
 import { formatDuration, useElapsed } from "../../lib/time";
 import { cn } from "../../lib/utils";
 import { inboxMessages as m } from "../../messages/inbox";
@@ -38,6 +39,7 @@ function useTranscript(callId: string, onStatus: () => void) {
       setLines((prev) => [...prev, line].sort((a, b) => a.seq - b.seq));
     });
     source.addEventListener("status", onStatus);
+    source.addEventListener("cost", onStatus);
     return () => source.close();
   }, [callId, onStatus]);
   return { lines, connection };
@@ -65,6 +67,11 @@ function CallView() {
           <span className="font-medium">{call?.callerMasked ?? "…"}</span>
           {call && <StatusBadge status={call.status} />}
           {call && <LiveDuration call={call} />}
+          {call?.cost && (
+            <span className="text-sm font-medium tabular-nums" title={m.cost.title} data-testid="cost-total">
+              {formatUsd(call.cost.totalUsd, call.cost.basis === "estimated")}
+            </span>
+          )}
           <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground" data-testid="connection" title={m.connection[connection]}>
             <span
               className={cn("h-2 w-2 rounded-full", connection === "live" ? "bg-ok" : "animate-pulse bg-warn")}
@@ -77,7 +84,7 @@ function CallView() {
             {m.details.open}
           </Button>
         </header>
-        <Transcript lines={lines} />
+        <Transcript lines={lines} costBySeq={call?.cost?.bySeq} />
       </section>
 
       <aside className="hidden min-h-0 overflow-y-auto border-l border-border pl-4 lg:block" aria-label={m.details.title}>
@@ -111,7 +118,7 @@ function LiveDuration({ call }: { call: CallData }) {
 }
 
 /** Stays pinned to the newest line while you are at the bottom; otherwise offers "Jump to latest". */
-function Transcript({ lines }: { lines: Line[] }) {
+function Transcript({ lines, costBySeq }: { lines: Line[]; costBySeq?: Record<number, string> }) {
   const box = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const [unseen, setUnseen] = useState(0);
@@ -152,6 +159,11 @@ function Transcript({ lines }: { lines: Line[] }) {
                 {l.source === "transcription" && <span data-testid="transcribed"> · {m.transcribed}</span>}
                 {" · "}
                 {new Date(l.at).toLocaleTimeString(undefined, { timeStyle: "medium" })}
+                {costBySeq?.[l.seq] && (
+                  <span className="float-right tabular-nums" title={m.cost.lineTitle} data-testid="line-cost">
+                    {formatUsd(costBySeq[l.seq])}
+                  </span>
+                )}
               </div>
               {l.text}
             </li>
@@ -193,6 +205,7 @@ function Details({ call }: { call: CallData }) {
           </div>
         ))}
       </dl>
+      {call.cost && <CostBreakdown cost={call.cost} />}
       <div>
         <h3 className="mb-1 font-medium">{d.events}</h3>
         <ol className="space-y-0.5 text-xs text-muted-foreground">
@@ -204,6 +217,30 @@ function Details({ call }: { call: CallData }) {
           ))}
         </ol>
       </div>
+    </div>
+  );
+}
+
+/** Platform admin only (gate D3): what the call has cost, by part. Refreshes live with each new cost. */
+function CostBreakdown({ cost }: { cost: NonNullable<CallData["cost"]> }) {
+  const c = m.cost;
+  return (
+    <div data-testid="cost-breakdown">
+      <h3 className="mb-1 font-medium">{c.title}</h3>
+      <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 tabular-nums">
+        {cost.byPart.map((p) => (
+          <div key={`${p.part}-${p.basis}`} className="contents">
+            <dt className="text-muted-foreground">
+              {c.parts[p.part] ?? p.part}
+              {p.basis === "estimated" && <span className="text-xs"> ({c.estimated})</span>}
+            </dt>
+            <dd className="text-right">{formatUsd(p.usd, p.basis === "estimated")}</dd>
+          </div>
+        ))}
+        <dt className="border-t border-border pt-1 font-medium">{c.total}</dt>
+        <dd className="border-t border-border pt-1 text-right font-medium">{formatUsd(cost.totalUsd, cost.basis === "estimated")}</dd>
+      </dl>
+      {cost.basis === "estimated" && <p className="mt-1 text-xs text-muted-foreground">{c.estimatedNote}</p>}
     </div>
   );
 }

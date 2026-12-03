@@ -29,7 +29,7 @@ Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterat
 | I7 | Portal shell and call history | done | [PR 9](https://github.com/Yeshua933/Voice-agent-platform/pull/9) | 2026-12-03 | Smoke-checked in browser incl. 375 px; React Table pinned to v8 (v9 has a new API) |
 | I8 | Live calls inbox (A) | done | [PR 10](https://github.com/Yeshua933/Voice-agent-platform/pull/10) | 2026-12-03 | Smoke: full fake call through the agent in two tabs, both <0.2 s; reload mid-call no gaps; 375 px phone flow. H1 (real call) not done yet |
 | I9 | Business context editor | done | [PR 12](https://github.com/Yeshua933/Voice-agent-platform/pull/12) | 2026-12-03 | Smoke: call started before publish kept v1, call after got v2 (checked in the accept request). Sections limited to the current profile fields |
-| I10 | Live cost in the inbox | todo | | | |
+| I10 | Live cost in the inbox | done | PR_LINK | 2026-12-03 | Admin sees total rise each turn, final $0.017180 = DB; owner receives cost: null. Interim admin = env list + seeded admin member of both businesses (I14 replaces) |
 | I11 | Scoring job | todo | | | |
 | I12 | Score in the inbox | todo | | | |
 | I13 | Follow-up board (B) | todo | | | |

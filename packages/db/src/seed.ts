@@ -77,11 +77,20 @@ export async function seed(db: Db): Promise<void> {
     await db.execute(sql`INSERT INTO "member" ("id", "organizationId", "userId", "role", "createdAt") VALUES (${`seed-member-${tenantId}`}, ${tenantId}, ${userId}, 'owner', now())`);
   }
 
-  // Optional local password for the seeded owners (development sign-in only), from .env.
+  // Platform admin for development (made admin by PLATFORM_ADMIN_EMAILS in the portal).
+  // Until the admin overview (I14) adds "view as admin", the admin is also a member of each business.
+  await db.execute(sql`INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES ('seed-platform-admin', 'Platform admin', ${SEED_ADMIN_EMAIL}, true)`);
+  for (const tenantId of [FUMIFASTER_TENANT_ID, DEMO_TENANT_ID]) {
+    await db.execute(sql`INSERT INTO "member" ("id", "organizationId", "userId", "role", "createdAt") VALUES (${`seed-admin-member-${tenantId}`}, ${tenantId}, 'seed-platform-admin', 'owner', now())`);
+  }
+
+  // Optional local password for the seeded users (development sign-in only), from .env.
   const devPassword = process.env.SEED_OWNER_PASSWORD;
   if (devPassword) {
-    for (const email of Object.values(SEED_OWNER_EMAILS)) await setDevPassword(db, email, devPassword);
+    for (const email of [...Object.values(SEED_OWNER_EMAILS), SEED_ADMIN_EMAIL]) await setDevPassword(db, email, devPassword);
   }
 }
+
+export const SEED_ADMIN_EMAIL = "admin@platform.test";
 
 export const SEED_OWNER_EMAILS = { fumifaster: "owner@fumifaster.test", demo: "owner@demo.test" } as const;
