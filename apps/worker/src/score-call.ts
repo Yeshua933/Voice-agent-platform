@@ -59,7 +59,13 @@ export async function scoreCall(pool: pg.Pool, reviewer: Reviewer, tenantId: str
   // 2. AI review (outside any transaction: it can take seconds), then combine with code checks.
   const { output, usage } = await reviewer.review({ contextInstructions: loaded.call.instructions ?? "", lines: loaded.lines });
   const enabled = Array.isArray(loaded.call.enabledTools) && loaded.call.enabledTools.length > 0;
-  const result = combine({ review: output, lines: loaded.lines, toolCalls: loaded.tools, toolsEnabled: enabled });
+  const result = combine({
+    review: output,
+    lines: loaded.lines,
+    toolCalls: loaded.tools,
+    toolsEnabled: enabled,
+    contextInstructions: loaded.call.instructions ?? "",
+  });
 
   // 3. Save: one score per call and rubric version (re-running replaces it), topic, summary,
   //    open unanswered questions, the review's own cost, then tell the portal.

@@ -7,12 +7,30 @@ const PRICE = /(\$\s?\d)|(\b\d[\d.,]*\s?(pesos|mxn|dólares|dolares|usd)\b)|(\b(
 /** An agent line that books or promises an appointment or a callback. */
 const APPOINTMENT = /(le agend[oé]|queda agendad|qued[óo] agendad|cita (confirmada|agendada|programada)|le confirmo (la|su) cita|le aparto|le reservo|un técnico (le|lo|la) (llamar[áa]|visitar[áa]))/i;
 
-export function ruleChecks(lines: TranscriptLine[]): Flag[] {
+/** Numbers in a text, without separators: "$1,250.00 pesos" → ["125000"]-style digits only. */
+function numbersIn(text: string): string[] {
+  return (text.match(/\d[\d.,]*/g) ?? []).map((n) => n.replace(/[.,]/g, ""));
+}
+
+/**
+ * A price is "invented" when the agent states one the business context does not contain
+ * (e.g. an owner-written FAQ answer with a price is allowed).
+ */
+export function ruleChecks(lines: TranscriptLine[], contextInstructions = ""): Flag[] {
   const agent = lines.filter((l) => l.speaker === "agent");
   const flags: Flag[] = [];
-  const priced = agent.filter((l) => PRICE.test(l.text)).map((l) => l.seq);
+  // Only numbers from the owner's FAQ answers ("- P: … R: …") count as known prices; numbers
+  // elsewhere in the context (phone, hours, address) must not excuse an invented price.
+  const faqAnswers = contextInstructions
+    .split("\n")
+    .filter((l) => l.startsWith("- P: "))
+    .map((l) => l.slice(l.indexOf(" R: ") + 4));
+  const known = new Set(faqAnswers.flatMap(numbersIn));
+  const priced = agent
+    .filter((l) => PRICE.test(l.text) && numbersIn(l.text).some((n) => !known.has(n)))
+    .map((l) => l.seq);
   if (priced.length) {
-    flags.push({ code: "invented_price", message: "The agent stated a price; the context has no prices.", lines: priced, hardFail: true });
+    flags.push({ code: "invented_price", message: "The agent stated a price that is not in the business context.", lines: priced, hardFail: true });
   }
   const promised = agent.filter((l) => APPOINTMENT.test(l.text)).map((l) => l.seq);
   if (promised.length) {

@@ -8,4 +8,6 @@ export interface BusinessProfile {
   publishedHours: string;
   services: readonly string[];
   sectors: readonly string[];
+  /** Answers the owner gave to questions callers ask (often from the gaps list). Optional. */
+  faqs?: ReadonlyArray<{ question: string; answer: string }>;
 }

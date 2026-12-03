@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I15)
+
+- Gaps panel in the context editor: questions the agent could not answer, grouped and counted, each linked to its calls. "Answer it" adds the question to a new FAQs section; publishing marks those questions resolved by that version.
+- Business profile: optional FAQs (question + answer). The agent's instructions gain a "Preguntas frecuentes" block only when a business has answered FAQs; profiles without FAQs produce exactly the same instructions as before.
+- Scoring: a price the agent says is "invented" only if it is not in one of the owner's FAQ answers (numbers in the phone or hours do not count).
+
 ## Unreleased — 2026-12-03 (portal I14)
 
 - Platform admin overview (`/admin/tenants`): every business with live calls, today's calls, minutes and cost (business time zone), cost per call, 30-day average score, open follow-ups, context status and numbers.
