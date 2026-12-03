@@ -3,6 +3,7 @@
 // All data is public business information or made up. No caller data.
 
 import { buildInstructions, fumifaster, type BusinessProfile } from "@vap/context";
+import { sql } from "drizzle-orm";
 import type { Db } from "./client.js";
 import { contextVersions, phoneNumbers, priceRates, tenants } from "./schema.js";
 
@@ -62,4 +63,18 @@ export async function seed(db: Db): Promise<void> {
     })),
   );
   await db.insert(priceRates).values(seedPriceRates);
+
+  // Portal sign-in (Better Auth): one organization per business (organization.id = tenant ID)
+  // and one owner each. Addresses use the reserved .test domain; magic links print to the console.
+  for (const [tenantId, name, email] of [
+    [FUMIFASTER_TENANT_ID, "Fumifaster", SEED_OWNER_EMAILS.fumifaster],
+    [DEMO_TENANT_ID, "Demo Plomería", SEED_OWNER_EMAILS.demo],
+  ] as const) {
+    const userId = `seed-owner-${tenantId}`;
+    await db.execute(sql`INSERT INTO "organization" ("id", "name", "slug", "createdAt") VALUES (${tenantId}, ${name}, ${tenantId}, now())`);
+    await db.execute(sql`INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES (${userId}, ${`${name} owner`}, ${email}, true)`);
+    await db.execute(sql`INSERT INTO "member" ("id", "organizationId", "userId", "role", "createdAt") VALUES (${`seed-member-${tenantId}`}, ${tenantId}, ${userId}, 'owner', now())`);
+  }
 }
+
+export const SEED_OWNER_EMAILS = { fumifaster: "owner@fumifaster.test", demo: "owner@demo.test" } as const;

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I6)
+
+- Add `apps/portal`: TanStack Start 1.169 (React 19, Vite 8) running as a long-lived Node server (`server.mjs` with srvx in production).
+- Sign-in with Better Auth email magic links (link printed to the console in development) and organizations; organization ID = tenant ID. Seeded owners `owner@fumifaster.test` and `owner@demo.test`.
+- Server-Sent Events route `/api/calls/$callId/stream` fed by one shared Postgres `LISTEN` connection; resumes after `Last-Event-ID`; membership checked on every connect.
+- Better Auth tables in migration 0005, used through a restricted `vap_auth` role.
+- Fix found in the smoke check: a closed browser tab no longer crashes the portal.
+
 ## Unreleased — 2026-12-03 (portal I5)
 
 - Record each call's cost: one `cost_lines` row per priced quantity of each agent turn (from `response.done` usage) and each caller transcription (from its usage), next to the matching transcript line.

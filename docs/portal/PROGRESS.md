@@ -8,6 +8,7 @@ Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterat
 
 | ID | Status | Decision |
 |---|---|---|
+| R | delegated | 2026-12-03: owner said to keep going without waiting; the agent merges each iteration's PR once its checks pass |
 | D1 | use default | 2026-12-02: email magic link; dev prints the link to the server console |
 | D2 | use default | 2026-12-02: English; all visible strings in one messages file per screen |
 | D3 | use default | 2026-12-02: cost visible to platform admin only; businesses see minutes |
@@ -23,8 +24,8 @@ Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterat
 | I1 | Postgres, schema, RLS | done | [PR 4](https://github.com/Yeshua933/Voice-agent-platform/pull/4) | 2026-12-02 | 12 tables, RLS on 11 tenant tables, vap_app/vap_admin/vap_runtime roles; users and memberships wait for Better Auth (I6) |
 | I3 | Tenant, context, call record | done | [PR 5](https://github.com/Yeshua933/Voice-agent-platform/pull/5) | 2026-12-02 | Smoke check passed with a local stand-in for OpenAI; needs `?X-Called-Number={{To}}` in the TwiML Bin, confirmed at H1 |
 | I4 | Live transcript and call end | done | [PR 6](https://github.com/Yeshua933/Voice-agent-platform/pull/6) | 2026-12-02 | Smoke check passed with the scripted fake OpenAI; event names checked against openai SDK v6 types, real events confirmed at H1 |
-| I5 | Cost capture | in_review | [PR 7](https://github.com/Yeshua933/Voice-agent-platform/pull/7) | 2026-12-03 | Fake call total $0.017180 matches a hand calculation; transcription default changed to gpt-realtime-whisper (owner to confirm) |
-| I6 | TanStack Start spike | todo | | | |
+| I5 | Cost capture | done | [PR 7](https://github.com/Yeshua933/Voice-agent-platform/pull/7) | 2026-12-03 | Fake call total $0.017180 matches a hand calculation; transcription default changed to gpt-realtime-whisper (owner to confirm) |
+| I6 | TanStack Start spike | done | PR_LINK | 2026-12-03 | Passed: TanStack Start kept (no Next.js fallback). Magic link, SSE from LISTEN under 1 s, resume after server restart, production Node build |
 | I7 | Portal shell and call history | todo | | | |
 | I8 | Live calls inbox (A) | todo | | | |
 | I9 | Business context editor | todo | | | |
