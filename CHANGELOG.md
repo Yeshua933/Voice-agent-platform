@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I9)
+
+- Business context editor at `/context`: TanStack Form with Zod checks for profile, hours, services and sectors; save draft, publish, discard, restore an old version as a new draft; who published and when.
+- Live preview of the exact instructions (built by the shared `buildInstructions`), an approximate token count, and a line diff against the live version.
+- Owners edit and publish; viewers read only. The agent uses the newly published version from its next call; calls in progress keep theirs.
+
 ## Unreleased — 2026-12-03 (portal: local password sign-in)
 
 - Development-only email + password sign-in for the seeded owners (`SEED_OWNER_PASSWORD` in `.env`, applied by `db:reset` or `npm run db:set-password -- <email>`). Off in production builds; sign-up stays disabled.
