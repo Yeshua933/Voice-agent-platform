@@ -26,6 +26,7 @@ interface FormValues {
   services: string;
   sectors: string;
   faqs: Array<{ question: string; answer: string; gapIds?: string[] }>;
+  greetingDisclosure: string;
   enabledTools: string[];
   note: string;
 }
@@ -41,6 +42,7 @@ const toForm = (p: BusinessProfile, note: string | null, enabledTools: string[] 
   services: p.services.join("\n"),
   sectors: p.sectors.join("\n"),
   faqs: (p.faqs ?? []).map((f) => ({ question: f.question, answer: f.answer })),
+  greetingDisclosure: p.greetingDisclosure ?? "",
   note: note ?? "",
 });
 const toProfile = (v: FormValues, businessId: string): BusinessProfile => ({
@@ -52,6 +54,7 @@ const toProfile = (v: FormValues, businessId: string): BusinessProfile => ({
   publishedHours: v.publishedHours.trim(),
   services: lines(v.services),
   sectors: lines(v.sectors),
+  ...(v.greetingDisclosure.trim() ? { greetingDisclosure: v.greetingDisclosure.trim() } : {}),
   // Only answered questions reach the agent; none at all keeps the instructions as before.
   ...(v.faqs.some((f) => f.question.trim() && f.answer.trim())
     ? { faqs: v.faqs.filter((f) => f.question.trim() && f.answer.trim()).map((f) => ({ question: f.question.trim(), answer: f.answer.trim() })) }
@@ -271,6 +274,11 @@ function Editor({
               </fieldset>
             )}
           </form.Field>
+          <fieldset className="space-y-2" data-testid="privacy">
+            <legend className="mb-1 font-medium">{m.sections.privacy}</legend>
+            {field("greetingDisclosure", m.fields.greetingDisclosure, { multiline: true, rows: 2 })}
+            <p className="text-xs text-muted-foreground">{m.privacy.hint}</p>
+          </fieldset>
           <form.Field name="enabledTools">
             {(f) => (
               <fieldset className="space-y-2" data-testid="tools">

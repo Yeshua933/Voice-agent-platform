@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I17)
+
+- Retention: each business keeps call content for `tenants.retention_days` (default 90). The worker (at start-up and every 6 hours, or `npm run retention -w apps/worker`) deletes transcript lines, tool inputs and results, open unanswered questions, summaries, callback notes and score reasons of older calls, and marks them `content_purged_at`. Costs, score numbers, ratings, status and topic are kept.
+- Greeting disclosure: an optional "Privacy notice in the greeting" in the context editor, said right after "Soy el asistente virtual". Empty keeps the greeting unchanged. The wording is for the owner to approve with the privacy notice (gate H2).
+- Checked: no transcript text or unmasked caller number in the agent or worker logs for a full fake call with a tool call.
+
 ## Unreleased — 2026-12-03 (portal I16)
 
 - Tool call framework: a shared tool catalog (`packages/context`, only a harmless `test_lookup` today), tools turned on per context version in the editor, declared to OpenAI on accept, run by the agent, and answered with `function_call_output` + `response.create`.

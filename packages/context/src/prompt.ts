@@ -24,7 +24,9 @@ export function greeting(profile: BusinessProfile) {
     type: "response.create",
     response: {
       output_modalities: ["audio"],
-      instructions: `Saluda: Hola, gracias por llamar a ${profile.name}. Soy el asistente virtual. ¿En qué le puedo ayudar?`,
+      instructions: profile.greetingDisclosure?.trim()
+        ? `Saluda: Hola, gracias por llamar a ${profile.name}. Soy el asistente virtual. ${profile.greetingDisclosure.trim()} ¿En qué le puedo ayudar?`
+        : `Saluda: Hola, gracias por llamar a ${profile.name}. Soy el asistente virtual. ¿En qué le puedo ayudar?`,
     },
   };
 }

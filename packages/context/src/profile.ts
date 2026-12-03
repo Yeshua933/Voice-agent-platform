@@ -10,4 +10,9 @@ export interface BusinessProfile {
   sectors: readonly string[];
   /** Answers the owner gave to questions callers ask (often from the gaps list). Optional. */
   faqs?: ReadonlyArray<{ question: string; answer: string }>;
+  /**
+   * Said in the greeting, e.g. that the call is transcribed and where the privacy notice is.
+   * The wording is the owner's to approve (gate H2). Empty: the greeting is unchanged.
+   */
+  greetingDisclosure?: string;
 }
