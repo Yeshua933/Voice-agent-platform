@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, or, sql } from "drizzle-orm";
 import { schema, withTenant } from "@vap/db";
 import { pool } from "./db";
 
@@ -33,19 +33,41 @@ export async function callStatus(tenantId: string, callId: string) {
   return row ?? null;
 }
 
-/** Recent calls across the user's businesses (spike: a plain list; I7 builds the real one). */
-export async function recentCalls(tenantIds: string[]) {
-  const all = [];
-  for (const tenantId of tenantIds) {
-    const rows = await withTenant(pool, tenantId, (db) =>
-      db
-        .select({ id: calls.id, tenantId: calls.tenantId, status: calls.status, startedAt: calls.startedAt, callerMasked: calls.callerMasked })
-        .from(calls)
-        .where(inArray(calls.tenantId, [tenantId]))
-        .orderBy(desc(calls.startedAt))
-        .limit(20),
-    );
-    all.push(...rows);
-  }
-  return all.sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime()).slice(0, 20);
+export interface CallFilters {
+  status?: "ringing" | "live" | "ended" | "failed" | "abandoned";
+  /** YYYY-MM-DD in the business's time zone. */
+  from?: string;
+  to?: string;
+  /** Matches the topic or the caller's last digits. */
+  q?: string;
+}
+
+/** The call history for one business, newest first. Runs inside that business's row-level security. */
+export async function listCalls(tenantId: string, filters: CallFilters) {
+  return withTenant(pool, tenantId, async (db) => {
+    const tz = sql`(SELECT timezone FROM tenants WHERE id = ${tenantId})`;
+    const day = sql`(${calls.startedAt} AT TIME ZONE ${tz})::date`;
+    const conditions = [eq(calls.tenantId, tenantId)];
+    if (filters.status) conditions.push(eq(calls.status, filters.status));
+    if (filters.from) conditions.push(sql`${day} >= ${filters.from}::date`);
+    if (filters.to) conditions.push(sql`${day} <= ${filters.to}::date`);
+    if (filters.q) {
+      const like = `%${filters.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+      conditions.push(or(ilike(calls.topic, like), ilike(calls.callerMasked, like))!);
+    }
+    return db
+      .select({
+        id: calls.id,
+        status: calls.status,
+        startedAt: calls.startedAt,
+        endedAt: calls.endedAt,
+        callerMasked: calls.callerMasked,
+        topic: calls.topic,
+        followUp: calls.followUp,
+      })
+      .from(calls)
+      .where(and(...conditions))
+      .orderBy(desc(calls.startedAt))
+      .limit(200);
+  });
 }

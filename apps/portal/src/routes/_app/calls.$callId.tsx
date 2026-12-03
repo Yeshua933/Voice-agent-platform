@@ -1,5 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { Badge } from "../../components/ui/badge";
+import { callsMessages as m } from "../../messages/calls";
 
 interface Line {
   seq: number;
@@ -8,11 +10,11 @@ interface Line {
   text: string;
 }
 
-export const Route = createFileRoute("/calls/$callId")({
+export const Route = createFileRoute("/_app/calls/$callId")({
   component: CallPage,
 });
 
-/** Spike page: the call's transcript, live over Server-Sent Events. The real inbox is I8. */
+/** A call's transcript, live over Server-Sent Events. The full inbox layout comes in I8. */
 function CallPage() {
   const { callId } = Route.useParams();
   const [lines, setLines] = useState<Line[]>([]);
@@ -36,22 +38,27 @@ function CallPage() {
   }, [callId]);
 
   return (
-    <main>
-      <p>
-        <Link to="/">← Calls</Link>
-      </p>
-      <h1>Call</h1>
-      <p>
-        Status: <strong data-testid="status">{status}</strong> · connection: <span data-testid="connection">{connection}</span>
-      </p>
-      <ol data-testid="transcript">
+    <section className="space-y-3">
+      <Link to="/calls" className="text-sm text-primary hover:underline">
+        ← {m.title}
+      </Link>
+      <div className="flex items-center gap-2">
+        <Badge data-testid="status">{m.status[status] ?? status}</Badge>
+        <span className="text-xs text-muted-foreground" data-testid="connection">
+          {connection}
+        </span>
+      </div>
+      <ol className="space-y-2" data-testid="transcript">
         {lines.map((l) => (
-          <li key={l.seq} value={l.seq}>
-            <strong>{l.speaker === "agent" ? "Agent" : "Caller"}</strong>
-            {l.source === "transcription" && <small> (transcribed)</small>}: {l.text}
+          <li key={l.seq} value={l.seq} className={l.speaker === "agent" ? "mr-8 rounded-lg bg-muted p-2" : "ml-8 rounded-lg border border-border p-2"}>
+            <div className="text-xs text-muted-foreground">
+              {l.speaker === "agent" ? "Agent" : "Caller"}
+              {l.source === "transcription" && " · transcribed"}
+            </div>
+            {l.text}
           </li>
         ))}
       </ol>
-    </main>
+    </section>
   );
 }

@@ -17,7 +17,7 @@ export const Route = createFileRoute("/api/calls/$callId/stream")({
       GET: async ({ request, params }) => {
         const me = await currentUser(request);
         if (!me) return new Response("Sign in first", { status: 401 });
-        const tenantId = await findCallTenant(params.callId, me.tenantIds);
+        const tenantId = await findCallTenant(params.callId, me.memberships.map((b) => b.tenantId));
         if (!tenantId) return new Response("Not found", { status: 404 });
 
         const resumeFrom = Number(request.headers.get("last-event-id") ?? new URL(request.url).searchParams.get("after") ?? 0);

@@ -20,7 +20,7 @@ The repository is an npm workspace (since iteration I0 of the call portal build)
 | Folder | What it holds |
 |---|---|
 | `apps/agent/` | The voice agent service (this README's subject) |
-| `apps/portal/` | The call portal (TanStack Start): sign-in and a live call transcript page; the full inbox comes in later iterations |
+| `apps/portal/` | The call portal (TanStack Start): sign-in, business switcher, call history with filters, and a live transcript page |
 | `packages/context/` | Business profile type and the prompt builder, shared by the agent and the portal |
 | `packages/db/` | Postgres schema, migrations, seed and row-level security for the call portal |
 | `docs/portal/PROGRESS.md` | Status of each call portal iteration |
@@ -61,11 +61,11 @@ Duplicate webhook deliveries are ignored using the unique `calls.openai_call_id`
 
 ## Call portal (early)
 
-The portal lives in `apps/portal` (TanStack Start, React, Better Auth). Status 2026-12-03: sign-in and a live transcript page per call work locally; the call list, inbox, follow-up board, context editor and admin pages are planned.
+The portal lives in `apps/portal` (TanStack Start, React, Better Auth). Status 2026-12-03: sign-in, the business switcher, the call history (`/calls`, filters by status, dates and topic or last digits, kept in the URL) and a live transcript page per call work locally; the three-pane inbox, follow-up board, context editor and admin pages are planned.
 
 1. Start and seed the database: `npm run db:up`, then `npm run db:reset` once.
 2. Run `npm run dev -w apps/portal` and open http://127.0.0.1:3300.
 3. Sign in with a seeded owner: `owner@fumifaster.test` or `owner@demo.test`. No email is sent in development: the sign-in link is printed in the portal's console. Open it in the same browser.
-4. Open a call from the list. New transcript lines appear live (Server-Sent Events fed by Postgres `LISTEN`); after a network drop or a portal restart the page reconnects and resumes after the last line it showed.
+4. `/calls` lists the active business's calls. Owners of several businesses switch with the menu in the header. Open a call from the list. New transcript lines appear live (Server-Sent Events fed by Postgres `LISTEN`); after a network drop or a portal restart the page reconnects and resumes after the last line it showed.
 
 Production: `npm run build -w apps/portal`, set `BETTER_AUTH_SECRET` and `PORTAL_URL`, then `npm start -w apps/portal`. It must run as one long-lived Node process, not serverless, because it holds the `LISTEN` connection and the open streams.
