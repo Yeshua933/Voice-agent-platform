@@ -1,4 +1,4 @@
-import type { BusinessProfile } from "./businesses/fumifaster.js";
+import type { BusinessProfile } from "./profile.js";
 
 export function buildInstructions(profile: BusinessProfile): string {
   return [

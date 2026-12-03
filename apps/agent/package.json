@@ -10,17 +10,22 @@
     "dev": "node --env-file=../../.env --import tsx src/server.ts",
     "check": "tsc --noEmit",
     "build": "tsc",
-    "start": "node --env-file-if-exists=../../.env dist/src/server.js",
-    "test": "node --import tsx --test test/*.test.ts"
+    "start": "node --env-file-if-exists=../../.env --import tsx src/server.ts",
+    "test": "node --import tsx --test test/*.test.ts",
+    "webhook:test": "node --env-file-if-exists=../../.env --import tsx scripts/send-test-webhook.ts"
   },
   "dependencies": {
+    "@vap/context": "*",
+    "@vap/db": "*",
+    "drizzle-orm": "0.45.4",
     "openai": "^6.0.0",
+    "tsx": "^4.19.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/ws": "^8.5.0",
-    "tsx": "^4.19.0",
-    "typescript": "^5.8.0"
+    "typescript": "^5.8.0",
+    "@types/pg": "8.23.1"
   }
 }
