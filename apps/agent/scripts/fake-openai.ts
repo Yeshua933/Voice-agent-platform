@@ -12,15 +12,19 @@ import { WebSocketServer } from "ws";
 const port = Number(process.env.FAKE_OPENAI_PORT ?? 3198);
 const stepMs = Number(process.env.FAKE_OPENAI_STEP_MS ?? 700);
 
+// Usage numbers are made up but shaped like the real events, so cost capture can be checked by hand.
+const done = (input: object, output: object) => ({ type: "response.done", response: { status: "completed", usage: { input_token_details: input, output_token_details: output } } });
+const said = (seconds: number) => ({ usage: { type: "duration", seconds } });
+
 const script: Array<Record<string, unknown>> = [
   { type: "response.output_audio_transcript.done", transcript: "Hola, gracias por llamar. Soy el asistente virtual. ¿En qué le puedo ayudar?" },
-  { type: "response.done", response: { status: "completed" } },
-  { type: "conversation.item.input_audio_transcription.completed", transcript: "¿Cuánto cuesta fumigar una casa?" },
+  done({ text_tokens: 600, audio_tokens: 0 }, { audio_tokens: 150, text_tokens: 40 }),
+  { type: "conversation.item.input_audio_transcription.completed", transcript: "¿Cuánto cuesta fumigar una casa?", ...said(2.4) },
   { type: "response.output_audio_transcript.done", transcript: "No tengo precios confirmados. Le recomiendo llamar al teléfono publicado." },
-  { type: "response.done", response: { status: "completed" } },
-  { type: "conversation.item.input_audio_transcription.completed", transcript: "Muy bien, gracias." },
+  done({ text_tokens: 650, audio_tokens: 200, cached_tokens_details: { text_tokens: 512 } }, { audio_tokens: 180, text_tokens: 45 }),
+  { type: "conversation.item.input_audio_transcription.completed", transcript: "Muy bien, gracias.", ...said(1.2) },
   { type: "response.output_audio_transcript.done", transcript: "Con gusto. Que tenga buen día." },
-  { type: "response.done", response: { status: "completed" } },
+  done({ text_tokens: 700, audio_tokens: 350, cached_tokens_details: { text_tokens: 640, audio_tokens: 200 } }, { audio_tokens: 90, text_tokens: 20 }),
 ];
 
 const server = createServer((req, res) => {
