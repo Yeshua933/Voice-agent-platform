@@ -1,3 +1,4 @@
 export * from "./client.js";
 export * from "./config.js";
 export * as schema from "./schema.js";
+export * from "./notify.js";

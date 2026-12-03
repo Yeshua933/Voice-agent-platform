@@ -1,7 +1,7 @@
 // The durable call record. Replaces the in-memory CallRegistry: the unique
 // calls.openai_call_id decides which webhook delivery gets to accept a call.
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type pg from "pg";
 import { findTenantByNumber, schema, withTenant } from "@vap/db";
 import type { BusinessProfile } from "@vap/context";
@@ -83,13 +83,4 @@ export async function claimCall(
       },
     } as const;
   });
-}
-
-export async function markCall(pool: pg.Pool, call: ClaimedCall, status: "live" | "failed"): Promise<void> {
-  await withTenant(pool, call.tenantId, (db) =>
-    db
-      .update(calls)
-      .set({ status, ...(status === "failed" ? { endedAt: sql`now()` } : {}) })
-      .where(eq(calls.id, call.callId)),
-  );
 }

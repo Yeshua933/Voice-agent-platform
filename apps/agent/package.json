@@ -12,7 +12,8 @@
     "build": "tsc",
     "start": "node --env-file-if-exists=../../.env --import tsx src/server.ts",
     "test": "node --import tsx --test test/*.test.ts",
-    "webhook:test": "node --env-file-if-exists=../../.env --import tsx scripts/send-test-webhook.ts"
+    "webhook:test": "node --env-file-if-exists=../../.env --import tsx scripts/send-test-webhook.ts",
+    "fake-openai": "node --env-file-if-exists=../../.env --import tsx scripts/fake-openai.ts"
   },
   "dependencies": {
     "@vap/context": "*",

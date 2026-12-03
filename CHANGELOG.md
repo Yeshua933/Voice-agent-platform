@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — 2026-12-02 (portal I4)
+
+- Keep the sideband socket open for the whole call; the greeting is sent on it.
+- Turn on caller transcription (`OPENAI_TRANSCRIBE_MODEL`, default `gpt-4o-mini-transcribe`, Spanish).
+- Save agent and caller lines to `transcript_lines` with a per-call `seq`, and `pg_notify('call_events', {tenant_id, call_id, kind, seq})` for each line and status change.
+- Mark calls ended on socket close; log accepted, greeting, errors and hang-up to `call_events` without text; sweep calls stuck live as `abandoned` (new status).
+- Add dev helpers `npm run fake-openai -w apps/agent` and `npm run listen -w @vap/db`.
+
 ## Unreleased — 2026-12-02 (portal I3)
 
 - Move the business profile type, Fumifaster profile and prompt builder to `packages/context` (shared with the portal).

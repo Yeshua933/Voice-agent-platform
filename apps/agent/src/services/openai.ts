@@ -1,4 +1,5 @@
 import WebSocket from "ws";
+import type { CallAcceptParams } from "openai/resources/realtime/calls";
 import { greeting, type BusinessProfile } from "@vap/context";
 
 export interface RealtimeUrls {
@@ -8,10 +9,18 @@ export interface RealtimeUrls {
   realtimeUrl: string;
 }
 
+export interface SidebandHandlers {
+  onOpen(): void;
+  onEvent(event: Record<string, unknown>): void;
+  onError(): void;
+  onClose(code: number): void;
+}
+
 export class RealtimeService {
   constructor(
     private readonly key: string,
     private readonly model: string,
+    private readonly transcriptionModel: string,
     private readonly urls: RealtimeUrls,
   ) {}
 
@@ -19,28 +28,37 @@ export class RealtimeService {
     return `${this.urls.apiBase}/realtime/calls/${encodeURIComponent(callId)}/${action}`;
   }
 
-  async accept(callId: string, instructions: string): Promise<void> {
-    const response = await fetch(this.callUrl(callId, "accept"), {
+  private async post(url: string, body: unknown, what: string): Promise<void> {
+    const response = await fetch(url, {
       method: "POST",
       headers: { Authorization: `Bearer ${this.key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ type: "realtime", model: this.model, instructions }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(10000),
     });
-    if (!response.ok) throw new Error(`Accept failed: HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`${what} failed: HTTP ${response.status}`);
+  }
+
+  /** Accept with the business's instructions and caller transcription turned on (text only; no audio is stored). */
+  async accept(callId: string, instructions: string): Promise<void> {
+    const body: CallAcceptParams = {
+      type: "realtime",
+      model: this.model,
+      instructions,
+      audio: { input: { transcription: { model: this.transcriptionModel, language: "es" } } },
+    };
+    await this.post(this.callUrl(callId, "accept"), body, "Accept");
   }
 
   /** Decline a call (e.g. unknown number). SIP status 603 = decline. */
   async reject(callId: string): Promise<void> {
-    const response = await fetch(this.callUrl(callId, "reject"), {
-      method: "POST",
-      headers: { Authorization: `Bearer ${this.key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ status_code: 603 }),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!response.ok) throw new Error(`Reject failed: HTTP ${response.status}`);
+    await this.post(this.callUrl(callId, "reject"), { status_code: 603 }, "Reject");
   }
 
-  greet(callId: string, profile: BusinessProfile): void {
+  /**
+   * Open the sideband socket for the whole call: send the greeting when it opens, pass every
+   * server event on, and report the close (which is how the agent learns the call ended).
+   */
+  openSideband(callId: string, profile: BusinessProfile, handlers: SidebandHandlers): void {
     const url = new URL(this.urls.realtimeUrl);
     url.searchParams.set("call_id", callId);
     const ws = new WebSocket(url, {
@@ -48,26 +66,18 @@ export class RealtimeService {
       handshakeTimeout: 10000,
       maxPayload: 2 * 1024 * 1024,
     });
-    const timeout = setTimeout(() => {
-      console.error("Greeting timed out");
-      ws.terminate();
-    }, 120000);
-    ws.once("open", () => ws.send(JSON.stringify(greeting(profile))));
+    ws.once("open", () => {
+      ws.send(JSON.stringify(greeting(profile)));
+      handlers.onOpen();
+    });
     ws.on("message", (raw) => {
       try {
-        const event = JSON.parse(raw.toString()) as { type?: string; response?: { status?: string } };
-        if (event.type === "response.done") {
-          console.info("Greeting status:", event.response?.status === "completed" ? "completed" : "not completed");
-          ws.close();
-        } else if (event.type === "error") {
-          console.error("Realtime event error");
-          ws.close();
-        }
+        handlers.onEvent(JSON.parse(raw.toString()) as Record<string, unknown>);
       } catch {
-        console.error("Invalid realtime event");
+        console.error(`Call ${callId}: invalid realtime event`);
       }
     });
-    ws.on("error", () => console.error("Sideband socket error"));
-    ws.once("close", () => clearTimeout(timeout));
+    ws.on("error", () => handlers.onError());
+    ws.once("close", (code) => handlers.onClose(code));
   }
 }
