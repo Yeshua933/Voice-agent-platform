@@ -32,6 +32,21 @@ export const inboxMessages = {
     events: "Events",
     none: "—",
   },
+  cost: {
+    title: "Cost so far",
+    total: "Total",
+    estimatedNote: "~ includes the estimated phone charge until Twilio's actual charge is known.",
+    lineTitle: "What this line cost to run",
+    parts: {
+      turn: "Agent turns",
+      caller_transcription: "Caller speech-to-text",
+      tool: "Tools",
+      phone: "Phone line",
+      summary: "Summary",
+      scoring: "Scoring",
+    } as Record<string, string>,
+    estimated: "estimated",
+  },
   followUp: { none: "None", to_call_back: "To call back", in_progress: "In progress", done: "Done" } as Record<string, string>,
   events: {
     accepted: "Call accepted",

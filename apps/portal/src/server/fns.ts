@@ -3,14 +3,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { auth } from "./auth";
-import { callDetails, findCallTenant, listCalls } from "./calls";
+import { callCost, callDetails, findCallTenant, listCalls } from "./calls";
 import { discardDraft, listVersions, publishDraft, restoreAsDraft, saveDraft } from "./context";
 import { currentUser } from "./session";
 
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
   const me = await currentUser(getRequest());
   if (!me) return null;
-  return { email: me.email, memberships: me.memberships, active: me.active };
+  return { email: me.email, isPlatformAdmin: me.isPlatformAdmin, memberships: me.memberships, active: me.active };
 });
 
 export const setActiveBusiness = createServerFn({ method: "POST" })
@@ -42,8 +42,10 @@ export const getCalls = createServerFn({ method: "GET" })
     const me = await currentUser(getRequest());
     if (!me?.active) throw new Error("Sign in first");
     const rows = await listCalls(me.active.tenantId, { ...data, q: data.q || undefined });
-    return rows.map((r) => ({
+    // Gate D3: dollar amounts leave the server only for platform admins.
+    return rows.map(({ costTotalUsd, costBasis, ...r }) => ({
       ...r,
+      cost: me.isPlatformAdmin ? { totalUsd: costTotalUsd, basis: costBasis } : null,
       startedAt: r.startedAt.toISOString(),
       durationSeconds: r.endedAt ? Math.max(0, Math.round((r.endedAt.getTime() - r.startedAt.getTime()) / 1000)) : null,
       endedAt: undefined,
@@ -63,6 +65,8 @@ export const getCallDetails = createServerFn({ method: "GET" })
     if (!call) return null;
     return {
       ...call,
+      // Gate D3: cost only for platform admins.
+      cost: me.isPlatformAdmin ? await callCost(tenantId, data.callId) : null,
       tenantId,
       startedAt: call.startedAt.toISOString(),
       endedAt: iso(call.endedAt),

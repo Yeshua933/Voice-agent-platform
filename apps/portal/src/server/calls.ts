@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gt, ilike, or, sql } from "drizzle-orm";
 import { schema, withTenant } from "@vap/db";
 import { pool } from "./db";
 
-const { calls, callEvents, contextVersions, transcriptLines } = schema;
+const { calls, callEvents, contextVersions, costLines, transcriptLines } = schema;
 
 /** Which of these tenants owns the call? Checked inside each tenant's row-level security. */
 export async function findCallTenant(callId: string, tenantIds: string[]): Promise<string | null> {
@@ -68,6 +68,8 @@ export async function listCalls(tenantId: string, filters: CallFilters) {
         callerMasked: calls.callerMasked,
         topic: calls.topic,
         followUp: calls.followUp,
+        costTotalUsd: calls.costTotalUsd,
+        costBasis: calls.costBasis,
       })
       .from(calls)
       .where(and(...conditions))
@@ -103,5 +105,32 @@ export async function callDetails(tenantId: string, callId: string) {
       .where(eq(callEvents.callId, callId))
       .orderBy(asc(callEvents.at));
     return { ...call, events };
+  });
+}
+
+/**
+ * What the call has cost so far (platform admin only, gate D3): total, by part, and by
+ * transcript line (seq) so each line can show its own cost. Money stays a decimal string.
+ */
+export async function callCost(tenantId: string, callId: string) {
+  return withTenant(pool, tenantId, async (db) => {
+    const [call] = await db.select({ total: calls.costTotalUsd, basis: calls.costBasis }).from(calls).where(eq(calls.id, callId));
+    const byPart = await db
+      .select({ part: costLines.part, basis: costLines.basis, usd: sql<string>`sum(${costLines.costUsd})::text` })
+      .from(costLines)
+      .where(eq(costLines.callId, callId))
+      .groupBy(costLines.part, costLines.basis)
+      .orderBy(costLines.part);
+    const bySeq = await db
+      .select({ seq: costLines.seq, usd: sql<string>`sum(${costLines.costUsd})::text` })
+      .from(costLines)
+      .where(and(eq(costLines.callId, callId), sql`${costLines.seq} IS NOT NULL`))
+      .groupBy(costLines.seq);
+    return {
+      totalUsd: call?.total ?? "0",
+      basis: call?.basis ?? null,
+      byPart,
+      bySeq: Object.fromEntries(bySeq.map((r) => [r.seq!, r.usd])) as Record<number, string>,
+    };
   });
 }

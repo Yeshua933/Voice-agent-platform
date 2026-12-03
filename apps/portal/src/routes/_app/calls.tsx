@@ -3,6 +3,7 @@ import { Link, Outlet, createFileRoute, useNavigate, useParams } from "@tanstack
 import { useEffect, useState } from "react";
 import { StatusBadge } from "../../components/status-badge";
 import { Input, Select } from "../../components/ui/input";
+import { formatUsd } from "../../lib/money";
 import { formatDuration, useElapsed } from "../../lib/time";
 import { cn } from "../../lib/utils";
 import { callsMessages as cm } from "../../messages/calls";
@@ -161,7 +162,14 @@ function CallCard({ call, active }: { call: CallRow; active: boolean }) {
         </div>
         <div className="mt-0.5 flex justify-between gap-2 text-xs text-muted-foreground">
           <span className="truncate">{call.topic ?? new Date(call.startedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
-          <span className="shrink-0 tabular-nums">{formatDuration(elapsed)}</span>
+          <span className="flex shrink-0 gap-2 tabular-nums">
+            {call.cost && (
+              <span data-testid="card-cost" title={m.cost.title}>
+                {formatUsd(call.cost.totalUsd, call.cost.basis === "estimated")}
+              </span>
+            )}
+            {formatDuration(elapsed)}
+          </span>
         </div>
       </Link>
     </li>
