@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I5)
+
+- Record each call's cost: one `cost_lines` row per priced quantity of each agent turn (from `response.done` usage) and each caller transcription (from its usage), next to the matching transcript line.
+- Live phone-line estimate (started minutes × `PHONE_RATE_SKU`), call running total in `calls.cost_total_usd` with `cost_basis`, and a `cost` notification on each change.
+- Add price rates for cached realtime input and for transcription models (migration 0004).
+- Default caller transcription model is now `gpt-realtime-whisper`; OpenAI marks `gpt-4o-mini-transcribe` deprecated.
+- The fake OpenAI helper now sends usage numbers.
+
 ## Unreleased — 2026-12-02 (portal I4)
 
 - Keep the sideband socket open for the whole call; the greeting is sent on it.

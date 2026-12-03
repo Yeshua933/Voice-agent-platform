@@ -3,6 +3,15 @@
 
 import type pg from "pg";
 import type { ClaimedCall } from "./calls.js";
+import {
+  finishCallCost,
+  recordCost,
+  transcriptionComponents,
+  turnComponents,
+  type CostSettings,
+  type TranscriptionUsage,
+  type TurnUsage,
+} from "./costs.js";
 import { addCallEvent, addTranscriptLine, setCallStatus } from "./transcript.js";
 
 /** The fields this session reads from Realtime server events (checked against openai SDK v6 types, 2026-12-02). */
@@ -10,7 +19,8 @@ interface ServerEvent {
   type?: string;
   transcript?: string;
   item_id?: string;
-  response?: { status?: string };
+  response?: { status?: string; usage?: TurnUsage };
+  usage?: TranscriptionUsage;
   error?: { type?: string; code?: string };
 }
 
@@ -18,11 +28,15 @@ export class CallSession {
   private queue: Promise<unknown> = Promise.resolve();
   private greeted = false;
   private ended = false;
+  /** seq of the latest agent line, so a turn's cost sits next to what the agent said. */
+  private lastAgentSeq: number | null = null;
 
   constructor(
     private readonly pool: pg.Pool,
     readonly call: ClaimedCall,
     private readonly openaiCallId: string,
+    private readonly models: { realtime: string; transcription: string },
+    private readonly costSettings: CostSettings,
   ) {}
 
   /** Run database writes for this call one at a time, in event order. A failed write is logged and skipped. */
@@ -40,25 +54,48 @@ export class CallSession {
     switch (event.type) {
       case "conversation.item.input_audio_transcription.completed": {
         const text = event.transcript?.trim();
-        if (text) this.enqueue("caller line", () => addTranscriptLine(this.pool, this.call, { speaker: "caller", text }));
+        const usage = event.usage;
+        this.enqueue("caller line", async () => {
+          const seq = text ? await addTranscriptLine(this.pool, this.call, { speaker: "caller", text }) : null;
+          if (usage) {
+            const components = transcriptionComponents(this.models.transcription, usage);
+            await recordCost(this.pool, this.call, this.costSettings, { part: "caller_transcription", seq, components });
+          }
+        });
         break;
       }
       // GA name; the beta API used response.audio_transcript.done.
       case "response.output_audio_transcript.done":
       case "response.audio_transcript.done": {
         const text = event.transcript?.trim();
-        if (text) this.enqueue("agent line", () => addTranscriptLine(this.pool, this.call, { speaker: "agent", text }));
+        if (text) {
+          this.enqueue("agent line", async () => {
+            this.lastAgentSeq = await addTranscriptLine(this.pool, this.call, { speaker: "agent", text });
+          });
+        }
         break;
       }
       case "conversation.item.input_audio_transcription.failed":
         this.enqueue("transcription failure", () => addCallEvent(this.pool, this.call, "transcription_failed"));
         break;
-      case "response.done":
+      case "response.done": {
         if (!this.greeted) {
           this.greeted = true;
           console.info(`Call ${this.openaiCallId}: greeting ${event.response?.status === "completed" ? "completed" : "not completed"}`);
         }
+        const usage = event.response?.usage;
+        if (usage) {
+          // Queued after the agent line from the same response, so lastAgentSeq is that line.
+          this.enqueue("turn cost", () =>
+            recordCost(this.pool, this.call, this.costSettings, {
+              part: "turn",
+              seq: this.lastAgentSeq,
+              components: turnComponents(this.models.realtime, usage),
+            }),
+          );
+        }
         break;
+      }
       case "error":
         console.error(`Call ${this.openaiCallId}: realtime error ${event.error?.code ?? event.error?.type ?? "unknown"}`);
         this.enqueue("error event", () =>
@@ -79,6 +116,7 @@ export class CallSession {
     this.enqueue("hang-up", async () => {
       await addCallEvent(this.pool, this.call, "hang_up", { close_code: code });
       await setCallStatus(this.pool, this.call, "ended");
+      await finishCallCost(this.pool, this.call, this.costSettings);
     });
     return this.queue;
   }

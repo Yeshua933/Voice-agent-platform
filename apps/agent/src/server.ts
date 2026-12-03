@@ -13,10 +13,17 @@ if (!key || !secret) throw new Error("Set OPENAI_API_KEY and OPENAI_WEBHOOK_SECR
 const port = Number(process.env.PORT ?? 3000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
 const client = new OpenAI({ apiKey: key, webhookSecret: secret });
+const models = {
+  realtime: process.env.OPENAI_REALTIME_MODEL || "gpt-realtime-2.1-mini",
+  // gpt-4o-mini-transcribe is marked Deprecated by OpenAI (checked 2026-12-03).
+  transcription: process.env.OPENAI_TRANSCRIBE_MODEL || "gpt-realtime-whisper",
+};
+// Phone rate for the live estimate. The TwiML Bin route may bill at a different rate (see docs/costs.md).
+const costSettings = { phoneSku: process.env.PHONE_RATE_SKU || "twilio/us_local_inbound_sip" };
 const realtime = new RealtimeService(
   key,
-  process.env.OPENAI_REALTIME_MODEL || "gpt-realtime-2.1-mini",
-  process.env.OPENAI_TRANSCRIBE_MODEL || "gpt-4o-mini-transcribe",
+  models.realtime,
+  models.transcription,
   {
   apiBase: process.env.OPENAI_API_BASE || "https://api.openai.com/v1",
     realtimeUrl: process.env.OPENAI_REALTIME_URL || "wss://api.openai.com/v1/realtime",
@@ -96,7 +103,7 @@ const server = createServer(async (req, res) => {
   }
   await setCallStatus(pool, call, "live").catch(() => console.error(`Could not mark call ${openaiCallId} live`));
   await addCallEvent(pool, call, "accepted").catch(() => console.error(`Could not log accept for ${openaiCallId}`));
-  const session = new CallSession(pool, call, openaiCallId);
+  const session = new CallSession(pool, call, openaiCallId, models, costSettings);
   try {
     realtime.openSideband(openaiCallId, call.profile, {
       onOpen: () => session.greetingSent(),
