@@ -9,7 +9,8 @@
     "start": "node --env-file-if-exists=../../.env --import tsx src/worker.ts",
     "score": "node --env-file-if-exists=../../.env --import tsx scripts/score.ts",
     "check": "tsc --noEmit",
-    "retention": "node --env-file-if-exists=../../.env --import tsx scripts/retention.ts"
+    "retention": "node --env-file-if-exists=../../.env --import tsx scripts/retention.ts",
+    "test": "node --env-file-if-exists=../../.env --import tsx --test --test-concurrency=1 \"test/*.test.ts\""
   },
   "dependencies": {
     "@vap/db": "*",

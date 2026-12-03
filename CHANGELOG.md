@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I18, test batch)
+
+- Agent and job tests: scoring rules (price formats, FAQ prices, phone/hours numbers, appointments, speed, weights, cap, tool errors, fake reviewer), prompt and greeting invariants, argument masking, one NOTIFY per line, failed-accept retry on the same call row, the abandoned-call sweeper, the scoring worker on a test database (score, topic, summary, gaps, follow-up flag, owner choices kept, re-runs, skips, single-claimer queue) and retention (expired-only purge, kept costs and scores, per-business period, idempotent).
+- The fake OpenAI server can fail an accept (`acceptStatus`), to test the retry path.
+- `npm run verify` now runs 49 tests across five workspaces.
+
 ## Unreleased — 2026-12-03 (portal I2, test batch)
 
 - `packages/fake-realtime`: a fake OpenAI Realtime (accept/reject endpoints and sideband WebSocket) that replays fixture files, records what the agent sends, and picks a fixture per call; plus a signed-webhook helper. Fixtures: `qa`, `tool-call`, `hangup-mid-answer`; event names checked against the openai SDK v6 types on 2026-12-03.

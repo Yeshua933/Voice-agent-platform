@@ -33,6 +33,8 @@ export async function startFakeRealtime(options: {
   fixtureFor?: (callId: string) => Fixture | undefined;
   port?: number;
   log?: (line: string) => void;
+  /** HTTP status to answer an accept with (default 200), e.g. 500 to test a failed accept. */
+  acceptStatus?: (callId: string) => number;
 }): Promise<FakeRealtime> {
   const log = options.log ?? (() => undefined);
   const requests: RestRequest[] = [];
@@ -58,8 +60,10 @@ export async function startFakeRealtime(options: {
         body = null;
       }
       requests.push({ method: req.method ?? "", url: req.url ?? "", body });
-      log(`${req.method} ${req.url}`);
-      res.writeHead(200, { "Content-Type": "application/json" }).end("{}");
+      const accept = (req.url ?? "").match(/\/realtime\/calls\/([^/]+)\/accept$/);
+      const status = accept ? (options.acceptStatus?.(decodeURIComponent(accept[1]!)) ?? 200) : 200;
+      log(`${req.method} ${req.url} → ${status}`);
+      res.writeHead(status, { "Content-Type": "application/json" }).end(status === 200 ? "{}" : '{"error":"fake failure"}');
     });
   });
 
