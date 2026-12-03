@@ -9,7 +9,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 import pg from "pg";
 import { connectionString, loadConfig } from "@vap/db";
 
-const authPool = new pg.Pool({
+export const authPool = new pg.Pool({
   connectionString: connectionString(loadConfig(), "runtime"),
   options: "-c role=vap_auth",
   max: 5,

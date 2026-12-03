@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I7)
+
+- Portal shell: navigation (Calls, Follow-ups, Context, Team), business switcher (Better Auth active organization), Owner/Viewer role badge, sign-in page.
+- `/calls`: call history for the active business with TanStack Query and Table; filters for status, date range (business time zone) and topic or last digits, kept in the URL; phone layout hides duration and topic.
+- Tailwind CSS 4 with locally written shadcn/ui-style components; visible text in one messages file per screen (gate D2).
+- Fixes found in the smoke check: numeric searches (last digits) were dropped from the URL; the default business now prefers one the user owns.
+
 ## Unreleased — 2026-12-03 (portal I6)
 
 - Add `apps/portal`: TanStack Start 1.169 (React 19, Vite 8) running as a long-lived Node server (`server.mjs` with srvx in production).
