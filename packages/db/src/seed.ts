@@ -5,6 +5,7 @@
 import { buildInstructions, fumifaster, type BusinessProfile } from "@vap/context";
 import { sql } from "drizzle-orm";
 import type { Db } from "./client.js";
+import { setDevPassword } from "./dev-password.js";
 import { contextVersions, phoneNumbers, priceRates, tenants } from "./schema.js";
 
 export const FUMIFASTER_TENANT_ID = "fumifaster";
@@ -74,6 +75,12 @@ export async function seed(db: Db): Promise<void> {
     await db.execute(sql`INSERT INTO "organization" ("id", "name", "slug", "createdAt") VALUES (${tenantId}, ${name}, ${tenantId}, now())`);
     await db.execute(sql`INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES (${userId}, ${`${name} owner`}, ${email}, true)`);
     await db.execute(sql`INSERT INTO "member" ("id", "organizationId", "userId", "role", "createdAt") VALUES (${`seed-member-${tenantId}`}, ${tenantId}, ${userId}, 'owner', now())`);
+  }
+
+  // Optional local password for the seeded owners (development sign-in only), from .env.
+  const devPassword = process.env.SEED_OWNER_PASSWORD;
+  if (devPassword) {
+    for (const email of Object.values(SEED_OWNER_EMAILS)) await setDevPassword(db, email, devPassword);
   }
 }
 

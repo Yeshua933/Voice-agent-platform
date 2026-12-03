@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal: local password sign-in)
+
+- Development-only email + password sign-in for the seeded owners (`SEED_OWNER_PASSWORD` in `.env`, applied by `db:reset` or `npm run db:set-password -- <email>`). Off in production builds; sign-up stays disabled.
+
 ## Unreleased — 2026-12-03 (portal I8)
 
 - Calls inbox (Option A) at `/calls`: list pane (Live / Today / All, filters on All), live transcript pane with auto-scroll and "Jump to latest", and a details pane (status, caller, number called, live duration, context version, topic, summary, outcome, follow-up, events). On a phone: list → transcript → details sheet.

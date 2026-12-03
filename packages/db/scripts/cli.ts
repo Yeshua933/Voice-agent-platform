@@ -1,5 +1,9 @@
 // npm run db:migrate | db:seed | db:reset  (from the repository root)
 import { loadConfig } from "../src/config.js";
+import { drizzle } from "drizzle-orm/node-postgres";
+import pg from "pg";
+import { connectionString } from "../src/config.js";
+import { setDevPassword } from "../src/dev-password.js";
 import { createDatabaseIfMissing, migrateDatabase, resetDatabase, seedDatabase } from "../src/setup.js";
 
 const command = process.argv[2];
@@ -20,7 +24,23 @@ switch (command) {
     await resetDatabase(config, database);
     console.log(`Reset database "${database}": dropped, migrated and seeded.`);
     break;
+  case "set-password": {
+    // npm run db:set-password -- owner@fumifaster.test   (password from SEED_OWNER_PASSWORD)
+    const email = process.argv[3];
+    const password = process.env.SEED_OWNER_PASSWORD;
+    if (!email || !password) {
+      console.error("Usage: SEED_OWNER_PASSWORD=... npm run db:set-password -- <email>");
+      process.exit(1);
+    }
+    const client = new pg.Client({ connectionString: connectionString(config, "owner", database) });
+    await client.connect();
+    const ok = await setDevPassword(drizzle(client), email, password);
+    await client.end();
+    console.log(ok ? `Password set for ${email} (development sign-in only).` : `No user with email ${email}.`);
+    if (!ok) process.exit(1);
+    break;
+  }
   default:
-    console.error("Usage: cli.ts migrate|seed|reset");
+    console.error("Usage: cli.ts migrate|seed|reset|set-password");
     process.exit(1);
 }
