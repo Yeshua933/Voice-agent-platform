@@ -26,7 +26,7 @@ Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterat
 | I4 | Live transcript and call end | done | [PR 6](https://github.com/Yeshua933/Voice-agent-platform/pull/6) | 2026-12-02 | Smoke check passed with the scripted fake OpenAI; event names checked against openai SDK v6 types, real events confirmed at H1 |
 | I5 | Cost capture | done | [PR 7](https://github.com/Yeshua933/Voice-agent-platform/pull/7) | 2026-12-03 | Fake call total $0.017180 matches a hand calculation; transcription default changed to gpt-realtime-whisper (owner to confirm) |
 | I6 | TanStack Start spike | done | [PR 8](https://github.com/Yeshua933/Voice-agent-platform/pull/8) | 2026-12-03 | Passed: TanStack Start kept (no Next.js fallback). Magic link, SSE from LISTEN under 1 s, resume after server restart, production Node build |
-| I7 | Portal shell and call history | done | PR_LINK | 2026-12-03 | Smoke-checked in browser incl. 375 px; React Table pinned to v8 (v9 has a new API) |
+| I7 | Portal shell and call history | done | [PR 9](https://github.com/Yeshua933/Voice-agent-platform/pull/9) | 2026-12-03 | Smoke-checked in browser incl. 375 px; React Table pinned to v8 (v9 has a new API) |
 | I8 | Live calls inbox (A) | todo | | | |
 | I9 | Business context editor | todo | | | |
 | I10 | Live cost in the inbox | todo | | | |
