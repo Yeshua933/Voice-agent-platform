@@ -36,6 +36,13 @@
       "when": 1796301075664,
       "tag": "0004_price_rates_2026_12_03",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796301460336,
+      "tag": "0005_auth",
+      "breakpoints": true
     }
   ]
 }

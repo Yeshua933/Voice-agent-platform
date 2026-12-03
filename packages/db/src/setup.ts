@@ -37,7 +37,7 @@ export async function createDatabaseIfMissing(config: DbConfig, database: string
   });
 }
 
-/** The login role the agent and portal use: member of vap_app and vap_admin without inheriting their rights. */
+/** The login role the agent and portal use: member of vap_app, vap_admin and vap_auth without inheriting their rights. */
 async function ensureRuntimeRole(client: pg.Client, config: DbConfig): Promise<void> {
   const role = client.escapeIdentifier(config.runtimeUser);
   const password = client.escapeLiteral(config.runtimePassword);
@@ -49,6 +49,7 @@ async function ensureRuntimeRole(client: pg.Client, config: DbConfig): Promise<v
   );
   await client.query(`GRANT vap_app TO ${role} WITH INHERIT FALSE, SET TRUE`);
   await client.query(`GRANT vap_admin TO ${role} WITH INHERIT FALSE, SET TRUE`);
+  await client.query(`GRANT vap_auth TO ${role} WITH INHERIT FALSE, SET TRUE`);
 }
 
 export async function migrateDatabase(config: DbConfig, database: string): Promise<void> {

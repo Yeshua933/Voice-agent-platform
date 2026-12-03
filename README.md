@@ -20,6 +20,7 @@ The repository is an npm workspace (since iteration I0 of the call portal build)
 | Folder | What it holds |
 |---|---|
 | `apps/agent/` | The voice agent service (this README's subject) |
+| `apps/portal/` | The call portal (TanStack Start): sign-in and a live call transcript page; the full inbox comes in later iterations |
 | `packages/context/` | Business profile type and the prompt builder, shared by the agent and the portal |
 | `packages/db/` | Postgres schema, migrations, seed and row-level security for the call portal |
 | `docs/portal/PROGRESS.md` | Status of each call portal iteration |
@@ -57,3 +58,14 @@ Audio flows directly between the SIP carrier and OpenAI. The HTTP webhook verifi
 To watch a whole call locally without a phone: run `npm run fake-openai -w apps/agent` (a scripted stand-in for OpenAI), `npm run listen -w @vap/db` (prints notifications), and the agent with `OPENAI_API_BASE=http://127.0.0.1:3198/v1` and `OPENAI_REALTIME_URL=ws://127.0.0.1:3198/v1/realtime`, then send `npm run webhook:test -w apps/agent`. The example profile contains only public business information, pending owner confirmation. Set a different profile in code for other sandbox tests. Run npm run build and npm start for a long-lived host.
 
 Duplicate webhook deliveries are ignored using the unique `calls.openai_call_id`; a delivery after a failed accept retries it. To try the webhook locally without a phone, run `npm run webhook:test -w apps/agent -- --to +16895881826`. Do not expose real customer information in logs. The business plan and operational documentation are maintained separately.
+
+## Call portal (early)
+
+The portal lives in `apps/portal` (TanStack Start, React, Better Auth). Status 2026-12-03: sign-in and a live transcript page per call work locally; the call list, inbox, follow-up board, context editor and admin pages are planned.
+
+1. Start and seed the database: `npm run db:up`, then `npm run db:reset` once.
+2. Run `npm run dev -w apps/portal` and open http://127.0.0.1:3300.
+3. Sign in with a seeded owner: `owner@fumifaster.test` or `owner@demo.test`. No email is sent in development: the sign-in link is printed in the portal's console. Open it in the same browser.
+4. Open a call from the list. New transcript lines appear live (Server-Sent Events fed by Postgres `LISTEN`); after a network drop or a portal restart the page reconnects and resumes after the last line it showed.
+
+Production: `npm run build -w apps/portal`, set `BETTER_AUTH_SECRET` and `PORTAL_URL`, then `npm start -w apps/portal`. It must run as one long-lived Node process, not serverless, because it holds the `LISTEN` connection and the open streams.
