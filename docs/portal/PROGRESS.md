@@ -18,7 +18,7 @@ Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterat
 | ID | Iteration | Status | PR | Updated | Notes |
 |---|---|---|---|---|---|
 | I0 | Workspace, verify command, tracker | done | [PR 3](https://github.com/Yeshua933/Voice-agent-platform/pull/3) | 2026-12-02 | Agent in `apps/agent`, `packages/db` placeholder, `npm run verify`; `.env` stays at repo root |
-| I1 | Postgres, schema, RLS | in_progress | | 2026-12-02 | |
+| I1 | Postgres, schema, RLS | in_review | [PR 4](https://github.com/Yeshua933/Voice-agent-platform/pull/4) | 2026-12-02 | 12 tables, RLS on 11 tenant tables, vap_app/vap_admin/vap_runtime roles; users and memberships wait for Better Auth (I6) |
 | I2 | Fake OpenAI Realtime server | todo | | | |
 | I3 | Tenant, context, call record | todo | | | |
 | I4 | Live transcript and call end | todo | | | |
