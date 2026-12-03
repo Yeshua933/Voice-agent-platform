@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-03 (portal I16)
+
+- Tool call framework: a shared tool catalog (`packages/context`, only a harmless `test_lookup` today), tools turned on per context version in the editor, declared to OpenAI on accept, run by the agent, and answered with `function_call_output` + `response.create`.
+- Every tool call is logged in `tool_calls` (masked arguments: phone digits keep the last 4, emails keep the domain; status, duration, short result) and shown live in the transcript between the bubbles. A tool not turned on for the call's context version is refused and logged as an error.
+- The fake OpenAI helper has a tool scenario (`FAKE_OPENAI_SCENARIO=tool`).
+
 ## Unreleased — 2026-12-03 (portal I15)
 
 - Gaps panel in the context editor: questions the agent could not answer, grouped and counted, each linked to its calls. "Answer it" adds the question to a new FAQs section; publishing marks those questions resolved by that version.
