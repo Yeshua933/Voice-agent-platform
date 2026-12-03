@@ -16,10 +16,12 @@
     "migrate": "node --env-file-if-exists=../../.env --import tsx scripts/cli.ts migrate",
     "seed": "node --env-file-if-exists=../../.env --import tsx scripts/cli.ts seed",
     "reset": "node --env-file-if-exists=../../.env --import tsx scripts/cli.ts reset",
-    "listen": "node --env-file-if-exists=../../.env --import tsx scripts/listen.ts"
+    "listen": "node --env-file-if-exists=../../.env --import tsx scripts/listen.ts",
+    "set-password": "node --env-file-if-exists=../../.env --import tsx scripts/cli.ts set-password"
   },
   "dependencies": {
     "@vap/context": "*",
+    "better-auth": "1.7.26",
     "drizzle-orm": "0.45.4",
     "pg": "8.23.1"
   },

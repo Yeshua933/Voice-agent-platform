@@ -27,6 +27,9 @@ export const auth = betterAuth({
   // Development fallback only; production refuses to start without BETTER_AUTH_SECRET (above).
   secret: secret ?? "dev-only-secret-change-me-dev-only-secret",
   database: authPool,
+  // Email + password only in development builds (import.meta.env.DEV is false in `vite build`),
+  // so the owner can sign in locally without the email link. Production stays magic-link only.
+  emailAndPassword: { enabled: import.meta.env.DEV, disableSignUp: true },
   plugins: [
     organization({ allowUserToCreateOrganization: false }),
     magicLink({
