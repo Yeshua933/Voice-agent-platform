@@ -32,7 +32,7 @@ Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterat
 | I10 | Live cost in the inbox | done | [PR 13](https://github.com/Yeshua933/Voice-agent-platform/pull/13) | 2026-12-03 | Admin sees total rise each turn, final $0.017180 = DB; owner receives cost: null. Interim admin = env list + seeded admin member of both businesses (I14 replaces) |
 | I11 | Scoring job | done | [PR 14](https://github.com/Yeshua933/Voice-agent-platform/pull/14) | 2026-12-03 | Fake reviewer: auto-scored fake call 78; planted price capped 40; re-run keeps one score. Custom SKIP LOCKED queue instead of pg-boss; OpenAI reviewer written but not run (D4) |
 | I12 | Score in the inbox | done | [PR 15](https://github.com/Yeshua933/Voice-agent-platform/pull/15) | 2026-12-03 | Smoke: score appeared live (same second as worker), evidence link highlighted line 5, Disagree + note saved and reloaded, flag shown on planted call, admin sparkline |
-| I13 | Follow-up board (B) | done | PR_LINK | 2026-12-03 | Smoke: sent from inbox → appeared on board in other tab; moved, assigned, noted, Done; inbox shows Done; no transcript line on board. Fixed I12 list score badges |
+| I13 | Follow-up board (B) | done | [PR 16](https://github.com/Yeshua933/Voice-agent-platform/pull/16) | 2026-12-03 | Smoke: sent from inbox → appeared on board in other tab; moved, assigned, noted, Done; inbox shows Done; no transcript line on board. Fixed I12 list score badges |
 | I14 | Platform admin overview | todo | | | |
 | I15 | Gaps panel | todo | | | |
 | I16 | Tool call framework and log | todo | | | |
