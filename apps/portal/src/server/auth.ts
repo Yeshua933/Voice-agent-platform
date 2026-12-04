@@ -19,6 +19,9 @@ export const authPool = new pg.Pool({
 });
 authPool.on("error", (error) => console.error(`Auth database connection lost: ${error.message}`));
 
+/** Sign-in links to hand back to a just-verified sign-up instead of emailing them (B13). */
+export const signInHandOver = new Map<string, (url: string) => void>();
+
 const baseURL = process.env.PORTAL_URL ?? "http://127.0.0.1:3300";
 const secret = process.env.BETTER_AUTH_SECRET;
 if (!secret && process.env.NODE_ENV === "production") {
@@ -40,6 +43,14 @@ export const auth = betterAuth({
       disableSignUp: true,
       expiresIn: 10 * 60,
       sendMagicLink: async ({ email, url }) => {
+        // B13: right after a sign-up is verified, the link goes back to that request (the owner
+        // is signed in at once) instead of a second email.
+        const handOver = signInHandOver.get(email.toLowerCase());
+        if (handOver) {
+          signInHandOver.delete(email.toLowerCase());
+          handOver(url);
+          return;
+        }
         // B8: the sign-in email goes to the outbox (no email provider until gate G4), in the
         // language of the person's first business. Development also prints the link.
         if (import.meta.env.DEV) console.info(`\n[magic link] ${email}\n${url}\n`);

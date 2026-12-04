@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Badge } from "../../components/ui/badge";
 import { TBody, THead, Table, Td, Th, Tr } from "../../components/ui/table";
+import { SignupSettings } from "../../components/console/signup-settings";
 import { Button } from "../../components/ui/button";
 import { toast } from "../../components/ui/toaster";
 import { consoleGoLive, getOnboardingBoard } from "../../server/fns";
@@ -97,6 +98,7 @@ function OnboardingBoard() {
           })}
         </TBody>
       </Table>
+      {canGoLive && <SignupSettings />}
     </section>
   );
 }

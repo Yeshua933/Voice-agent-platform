@@ -15,7 +15,7 @@ import { useLiveInvalidation } from "../../lib/live";
 import { cn } from "../../lib/utils";
 import { followUpMessages as m } from "../../messages/follow-ups";
 import { getEarlierCalls, getFollowUps, setFollowUp } from "../../server/fns";
-import { currentLocale } from "../../lib/i18n";
+import { currentLocale, fmt } from "../../lib/i18n";
 
 /**
  * Follow-up board (Option B): act on calls. The inbox is for understanding a call; this board
@@ -330,7 +330,7 @@ function Drawer({
             {earlier.data?.map((e) => (
               <li key={e.id}>
                 <Link to="/calls/$callId" params={{ callId: e.id }} className="text-primary hover:underline">
-                  {new Date(e.startedAt).toLocaleString(currentLocale(), { dateStyle: "medium", timeStyle: "short" })}
+                  {fmt.dateTime(e.startedAt)}
                 </Link>{" "}
                 <span className="text-muted-foreground">{e.topic ?? ""}</span>
               </li>

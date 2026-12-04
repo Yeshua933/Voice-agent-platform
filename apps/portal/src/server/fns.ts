@@ -6,7 +6,7 @@ import { deleteCookie, getRequest, setCookie } from "@tanstack/react-start/serve
 import { TOOL_CATALOG } from "@vap/context";
 import { z } from "zod";
 import { addRate, allTenants, audit, createBusiness, health, listRates, overview } from "./admin";
-import { auth } from "./auth";
+import { auth, signInHandOver } from "./auth";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { discardDraft, listGaps, listVersions, publishDraft, restoreAsDraft, saveDraft } from "./context";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
@@ -21,7 +21,8 @@ import { GO_LIVE_STEPS, goLive, onboardingStatus, setWorkingAlone, countryLocale
 import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";
 import { pool } from "./db";
-import { LOCALE_COOKIE, rememberLocale } from "../lib/i18n";
+import { SignupRefused, completeSignup, recentSignups, requestSignup, saveSignupSettings, signupSettings } from "./signup";
+import { LOCALE_COOKIE, currentLocale, rememberLocale } from "../lib/i18n";
 import { businessInfo, emailOwners, portalUrl, sendEmail } from "@vap/mail";
 import { billing } from "./billing";
 import { GRACE_DAYS, announcePriceChange, applyAdjustment, checkProvider, confirmPlanChange, creditBalance, decideHold, margin, reconciliation, ensureMeter, listInvoices, notForSale, portalSession, providerKey, quotePlanChange, setCancelAtPeriodEnd, syncPlans, toCentavos } from "@vap/billing";
@@ -1290,4 +1291,71 @@ export const consoleGoLive = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const me = await requireAdmin("tenants:create");
     return goLive(pool, data.tenantId, me.email);
+  });
+
+// ---- Self-serve sign-up (billing plan B13). Public: no sign-in. Errors are reasons the page
+// explains in the visitor's language, never details of other accounts.
+
+const signupSchema = z.object({
+  businessName: z.string().trim().min(2).max(120),
+  email: z.string().trim().toLowerCase().email(),
+  phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/),
+  country: z.string().regex(/^[A-Z]{2}$/),
+  inviteCode: z.string().trim().max(60).optional(),
+});
+
+function clientIp(): string {
+  const h = getRequest().headers;
+  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "local";
+}
+
+export const getSignupOptions = createServerFn({ method: "GET" }).handler(async () => {
+  const s = await signupSettings();
+  return { open: s.enabled, invites: s.inviteCodes.length > 0 };
+});
+
+export const requestSignupFn = createServerFn({ method: "POST" })
+  .validator(signupSchema)
+  .handler(async ({ data }) => {
+    try {
+      await requestSignup(data, clientIp(), currentLocale());
+      return { ok: true as const };
+    } catch (error) {
+      if (error instanceof SignupRefused) return { ok: false as const, reason: error.message };
+      throw error;
+    }
+  });
+
+export const completeSignupFn = createServerFn({ method: "POST" })
+  .validator(z.object({ token: z.string().min(20).max(100) }))
+  .handler(async ({ data }) => {
+    let email: string;
+    try {
+      ({ email } = await completeSignup(data.token));
+    } catch (error) {
+      if (error instanceof SignupRefused) return { ok: false as const, reason: error.message };
+      throw error;
+    }
+    // Sign the owner in now and send them to the onboarding wizard.
+    const url = await new Promise<string>((resolve, reject) => {
+      signInHandOver.set(email, resolve);
+      auth.api.signInMagicLink({ body: { email, callbackURL: "/setup" }, headers: getRequest().headers }).catch(reject);
+      setTimeout(() => reject(new Error("Sign-in link not created")), 10_000);
+    });
+    return { ok: true as const, url };
+  });
+
+export const getSignupAdmin = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin("tenants:create");
+  const requests = await recentSignups();
+  return { settings: await signupSettings(), requests: requests.map((r) => ({ ...r, createdAt: r.createdAt.toISOString(), verifiedAt: r.verifiedAt?.toISOString() ?? null })) };
+});
+
+export const saveSignupAdmin = createServerFn({ method: "POST" })
+  .validator(z.object({ enabled: z.boolean(), inviteCodes: z.array(z.string().trim().min(6, "Invite codes need at least 6 characters").max(60)).max(50) }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("tenants:create");
+    await saveSignupSettings(data, me.email);
+    await audit(me.email, `signup_settings: ${data.enabled ? "open" : "invite only"}, ${data.inviteCodes.length} code(s)`, null);
+    return { ok: true };
   });

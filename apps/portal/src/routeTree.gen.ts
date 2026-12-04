@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppCallsRouteImport } from './routes/_app/calls'
 import { Route as AppConsoleRouteImport } from './routes/_app/console'
@@ -21,6 +22,7 @@ import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSetupRouteImport } from './routes/_app/setup'
 import { Route as AppUsageRouteImport } from './routes/_app/usage'
 import { Route as ApiLiveRouteImport } from './routes/api/live'
+import { Route as SignUpVerifyRouteImport } from './routes/sign-up_.verify'
 import { Route as AppAdminSplatRouteImport } from './routes/_app/admin.$'
 import { Route as AppCallsIndexRouteImport } from './routes/_app/calls.index'
 import { Route as AppCallsCallIdRouteImport } from './routes/_app/calls.$callId'
@@ -71,6 +73,11 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignUpRoute = SignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAdminRoute = AppAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -114,6 +121,11 @@ const AppUsageRoute = AppUsageRouteImport.update({
 const ApiLiveRoute = ApiLiveRouteImport.update({
   id: '/api/live',
   path: '/api/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignUpVerifyRoute = SignUpVerifyRouteImport.update({
+  id: '/sign-up_/verify',
+  path: '/sign-up/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAdminSplatRoute = AppAdminSplatRouteImport.update({
@@ -297,6 +309,7 @@ const ApiCallsCallIdStreamRoute = ApiCallsCallIdStreamRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/admin': typeof AppAdminRouteWithChildren
   '/calls': typeof AppCallsRouteWithChildren
   '/console': typeof AppConsoleRouteWithChildren
@@ -306,6 +319,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof AppSetupRoute
   '/usage': typeof AppUsageRoute
   '/api/live': typeof ApiLiveRoute
+  '/sign-up/verify': typeof SignUpVerifyRoute
   '/admin/$': typeof AppAdminSplatRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
   '/console/audit': typeof AppConsoleAuditRoute
@@ -345,12 +359,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/admin': typeof AppAdminRouteWithChildren
   '/context': typeof AppContextRoute
   '/follow-ups': typeof AppFollowUpsRoute
   '/setup': typeof AppSetupRoute
   '/usage': typeof AppUsageRoute
   '/api/live': typeof ApiLiveRoute
+  '/sign-up/verify': typeof SignUpVerifyRoute
   '/admin/$': typeof AppAdminSplatRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
   '/console/audit': typeof AppConsoleAuditRoute
@@ -392,6 +408,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/calls': typeof AppCallsRouteWithChildren
   '/_app/console': typeof AppConsoleRouteWithChildren
@@ -401,6 +418,7 @@ export interface FileRoutesById {
   '/_app/setup': typeof AppSetupRoute
   '/_app/usage': typeof AppUsageRoute
   '/api/live': typeof ApiLiveRoute
+  '/sign-up_/verify': typeof SignUpVerifyRoute
   '/_app/admin/$': typeof AppAdminSplatRoute
   '/_app/calls/$callId': typeof AppCallsCallIdRoute
   '/_app/console/audit': typeof AppConsoleAuditRoute
@@ -442,6 +460,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/sign-in'
+    | '/sign-up'
     | '/admin'
     | '/calls'
     | '/console'
@@ -451,6 +470,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/usage'
     | '/api/live'
+    | '/sign-up/verify'
     | '/admin/$'
     | '/calls/$callId'
     | '/console/audit'
@@ -490,12 +510,14 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/sign-in'
+    | '/sign-up'
     | '/admin'
     | '/context'
     | '/follow-ups'
     | '/setup'
     | '/usage'
     | '/api/live'
+    | '/sign-up/verify'
     | '/admin/$'
     | '/calls/$callId'
     | '/console/audit'
@@ -536,6 +558,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/sign-in'
+    | '/sign-up'
     | '/_app/admin'
     | '/_app/calls'
     | '/_app/console'
@@ -545,6 +568,7 @@ export interface FileRouteTypes {
     | '/_app/setup'
     | '/_app/usage'
     | '/api/live'
+    | '/sign-up_/verify'
     | '/_app/admin/$'
     | '/_app/calls/$callId'
     | '/_app/console/audit'
@@ -586,7 +610,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   SignInRoute: typeof SignInRoute
+  SignUpRoute: typeof SignUpRoute
   ApiLiveRoute: typeof ApiLiveRoute
+  SignUpVerifyRoute: typeof SignUpVerifyRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiBrandingLogoRoute: typeof ApiBrandingLogoRoute
@@ -614,6 +640,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-up': {
+      id: '/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof SignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/admin': {
@@ -677,6 +710,13 @@ declare module '@tanstack/react-router' {
       path: '/api/live'
       fullPath: '/api/live'
       preLoaderRoute: typeof ApiLiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-up_/verify': {
+      id: '/sign-up_/verify'
+      path: '/sign-up/verify'
+      fullPath: '/sign-up/verify'
+      preLoaderRoute: typeof SignUpVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/admin/$': {
@@ -1057,7 +1097,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   SignInRoute: SignInRoute,
+  SignUpRoute: SignUpRoute,
   ApiLiveRoute: ApiLiveRoute,
+  SignUpVerifyRoute: SignUpVerifyRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiBrandingLogoRoute: ApiBrandingLogoRoute,

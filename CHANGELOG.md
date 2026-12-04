@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Billing B13: self-serve sign-up. A business can create its own account at /sign-up with an invite code from a partner (or openly, when staff turn it on): it confirms its email, lands in the setup wizard signed in, and starts a free trial with no card. One account per email and one trial per company domain and phone number, with limits on repeated attempts. Dates in Spanish now render the same on the server and in the browser.
+
 - Billing B12: phone setup and go-live. Staff assign a business's number in the console (numbers are still bought by hand). The business sees its agent's number with call-forwarding codes for Mexican mobile lines, and the checklist ticks the test call only when a call reaches that number. When every check passes, the owner (or staff) presses Go live; until then the button stays off and lists what is missing.
 
 - Billing B11: onboarding wizard. A new business sets up its agent in six guided steps (business details, hours and services, common questions, greeting with the privacy notice, plan, review and publish), in its language, with a preview of what callers will hear. It saves as it goes and resumes where it stopped; the Getting started checklist links to it. A website and address are now optional, and the agent no longer mentions empty details.

@@ -76,10 +76,55 @@ export function catalogue<T extends Catalogue>(en: T, es: T): T {
   return lookup(en, es) as T;
 }
 
+// Dates and times are formatted from these tables, not from Intl: the server's Node may have
+// only English locale data ("small ICU"), and a page rendered on the server must read exactly
+// like the browser's, or React reports a hydration mismatch.
+const MONTHS: Record<Locale, { long: string[]; short: string[] }> = {
+  "es-MX": {
+    long: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+    short: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"],
+  },
+  "en-US": {
+    long: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    short: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  },
+};
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function formatDate(d: Date, style: "short" | "medium" | "long", l: Locale): string {
+  const [day, month, year] = [d.getDate(), d.getMonth(), d.getFullYear()];
+  if (l === "es-MX") {
+    if (style === "long") return `${day} de ${MONTHS[l].long[month]} de ${year}`;
+    if (style === "medium") return `${day} ${MONTHS[l].short[month]} ${year}`;
+    return `${pad(day)}/${pad(month + 1)}/${String(year).slice(2)}`;
+  }
+  if (style === "long") return `${MONTHS[l].long[month]} ${day}, ${year}`;
+  if (style === "medium") return `${MONTHS[l].short[month]} ${day}, ${year}`;
+  return `${month + 1}/${day}/${String(year).slice(2)}`;
+}
+
+function formatTime(d: Date, seconds: boolean, l: Locale): string {
+  const h = d.getHours();
+  const tail = `${pad(d.getMinutes())}${seconds ? `:${pad(d.getSeconds())}` : ""}`;
+  if (l === "es-MX") return `${h % 12 || 12}:${tail} ${h < 12 ? "a.m." : "p.m."}`;
+  return `${h % 12 || 12}:${tail} ${h < 12 ? "AM" : "PM"}`;
+}
+
 /** Dates, times and numbers in the current language. */
 export const fmt = {
-  date: (iso: string | Date, style: "short" | "medium" | "long" = "medium") => new Date(iso).toLocaleDateString(currentLocale(), { dateStyle: style }),
-  dateTime: (iso: string | Date) => new Date(iso).toLocaleString(currentLocale(), { dateStyle: "medium", timeStyle: "short" }),
-  time: (iso: string | Date) => new Date(iso).toLocaleTimeString(currentLocale(), { timeStyle: "short" }),
-  number: (n: number) => n.toLocaleString(currentLocale()),
+  date: (iso: string | Date, style: "short" | "medium" | "long" = "medium") => formatDate(new Date(iso), style, currentLocale()),
+  dateTime: (iso: string | Date, opts: { seconds?: boolean; dateStyle?: "short" | "medium" } = {}) => {
+    const d = new Date(iso);
+    return `${formatDate(d, opts.dateStyle ?? "medium", currentLocale())}, ${formatTime(d, opts.seconds ?? false, currentLocale())}`;
+  },
+  time: (iso: string | Date, seconds = false) => formatTime(new Date(iso), seconds, currentLocale()),
+  /** Thousands with commas: the same in es-MX and en-US. */
+  number: (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","),
 };
+
+/** Country names for the countries the portal offers (no Intl.DisplayNames, see above). */
+export const COUNTRY_NAMES: Record<Locale, Record<string, string>> = {
+  "es-MX": { MX: "México", US: "Estados Unidos", CO: "Colombia", ES: "España", AR: "Argentina", CL: "Chile", PE: "Perú", CA: "Canadá", GT: "Guatemala" },
+  "en-US": { MX: "Mexico", US: "United States", CO: "Colombia", ES: "Spain", AR: "Argentina", CL: "Chile", PE: "Peru", CA: "Canada", GT: "Guatemala" },
+};
+export const countryName = (code: string) => COUNTRY_NAMES[currentLocale()][code] ?? code;

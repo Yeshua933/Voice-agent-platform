@@ -13,7 +13,7 @@ import { approxTokens, diffLines } from "../../lib/diff";
 import { cn } from "../../lib/utils";
 import { contextMessages as m } from "../../messages/context";
 import { discardContextDraft, getContext, profileSchema, publishContext, restoreContextVersion, saveContextDraft } from "../../server/fns";
-import { currentLocale } from "../../lib/i18n";
+import { currentLocale, fmt } from "../../lib/i18n";
 
 export const Route = createFileRoute("/_app/context")({
   beforeLoad: ({ context }) => {
@@ -491,7 +491,7 @@ function GapsPanel({ gaps, canEdit, addedIds, onAnswer }: { gaps: Gap[]; canEdit
               <Badge>{g.times(gap.ids.length)}</Badge>
               {gap.calls.slice(0, 3).map((c) => (
                 <Link key={c.id} to="/calls/$callId" params={{ callId: c.id }} className="text-xs text-primary hover:underline">
-                  {g.openCall(new Date(c.startedAt).toLocaleString(currentLocale(), { dateStyle: "short", timeStyle: "short" }))}
+                  {g.openCall(fmt.dateTime(c.startedAt, { dateStyle: "short" }))}
                 </Link>
               ))}
               {canEdit &&
