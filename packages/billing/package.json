@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@vap/db": "*",
+    "@vap/mail": "*",
     "drizzle-orm": "0.45.4",
     "pg": "8.23.1",
     "stripe": "23.1.0"

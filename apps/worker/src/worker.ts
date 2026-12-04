@@ -4,6 +4,7 @@
 import pg from "pg";
 import { checkBudgets, checkUsageNotices, isEnabled, SCORE_JOBS_CHANNEL, connectionString, createPool, loadConfig } from "@vap/db";
 import { billingConfig, detectUnusualDays, reportOverage, stripeClient } from "@vap/billing";
+import { emailPendingNotices, purgeOutbox } from "@vap/mail";
 import { reviewerFromEnv } from "@vap/scoring";
 import { claim, fail, finish } from "./queue.js";
 import { runRetention } from "./retention.js";
@@ -106,6 +107,16 @@ const overage = async () => {
 };
 setInterval(() => void overage(), 5 * 60 * 1000);
 void overage();
+
+// Email (billing plan B8): usage notices to owners, cost alerts to platform owners, once each.
+// Until gate G4 they stay in the outbox (console → Outbox). Outbox rows go after 30 days.
+const mail = () =>
+  emailPendingNotices(pool)
+    .then((n) => n > 0 && console.info(`Email: ${n} new email(s) in the outbox`))
+    .then(() => purgeOutbox(pool))
+    .catch((error: Error) => console.error(`Email job failed: ${error.message}`));
+setInterval(() => void mail(), 5 * 60 * 1000);
+void mail();
 
 console.info(`Scoring worker started (reviewer: ${reviewer.model})`);
 await listen();

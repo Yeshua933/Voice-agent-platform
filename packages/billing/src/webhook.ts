@@ -5,6 +5,7 @@
 import { eq, or, sql } from "drizzle-orm";
 import type pg from "pg";
 import { schema, withAdmin, type Db } from "@vap/db";
+import { emailOwners, portalUrl } from "@vap/mail";
 import type { Stripe } from "./provider.js";
 
 const { billingEvents, plans, subscriptions } = schema;
@@ -146,6 +147,20 @@ async function applyEvent(db: Db, event: Stripe.Event): Promise<{ tenantId: stri
   return { tenantId: null, outcome: "ignored: not used" };
 }
 
+const pesos = (centavos: number) =>
+  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", currencyDisplay: "code" }).format(centavos / 100).replace(/\u00a0/g, " ");
+
+/** The owner emails an applied event deserves: a receipt for a payment, a warning for a failed one. */
+async function emailForEvent(pool: pg.Pool, event: Stripe.Event, tenantId: string): Promise<void> {
+  const o = event.data.object as unknown as Obj;
+  if (event.type === "invoice.paid" && Number(o.amount_paid ?? 0) > 0) {
+    await emailOwners(pool, tenantId, "receipt", { amount: pesos(Number(o.amount_paid)), url: str(o.hosted_invoice_url) ?? portalUrl("/settings/billing") }, `stripe:${event.id}`);
+  }
+  if (event.type === "invoice.payment_failed") {
+    await emailOwners(pool, tenantId, "payment_failed", { amount: pesos(Number(o.amount_due ?? 0)), url: portalUrl("/settings/billing") }, `stripe:${event.id}`);
+  }
+}
+
 /**
  * Verify, record and apply one webhook delivery. The raw body must be the exact bytes received,
  * because the signature covers them.
@@ -159,21 +174,24 @@ export async function handleWebhook(pool: pg.Pool, stripe: Stripe, rawBody: stri
   }
   const provider = event.livemode ? "stripe" : "stripe_test";
   try {
-    return await withAdmin(pool, async (db) => {
+    const result = await withAdmin(pool, async (db) => {
       await db
         .insert(billingEvents)
         .values({ id: event.id, provider, type: event.type, createdAt: new Date(event.created * 1000), payload: event as unknown as Obj })
         .onConflictDoNothing();
       // Lock the event so two deliveries of it at once are applied by one of them only.
       const [row] = await db.select().from(billingEvents).where(eq(billingEvents.id, event.id)).for("update");
-      if (row?.processedAt) return { status: 200, outcome: `duplicate: ${row.outcome ?? "already processed"}`, eventId: event.id };
-      const result = await applyEvent(db, event);
+      if (row?.processedAt) return { status: 200, outcome: `duplicate: ${row.outcome ?? "already processed"}`, eventId: event.id, tenantId: null };
+      const applied = await applyEvent(db, event);
       await db
         .update(billingEvents)
-        .set({ processedAt: sql`now()`, outcome: result.outcome, subjectTenantId: result.tenantId })
+        .set({ processedAt: sql`now()`, outcome: applied.outcome, subjectTenantId: applied.tenantId })
         .where(eq(billingEvents.id, event.id));
-      return { status: 200, outcome: result.outcome, eventId: event.id };
+      return { status: 200, outcome: applied.outcome, eventId: event.id, tenantId: applied.tenantId };
     });
+    // B8: after the change is saved, tell the owners. A failed email never fails the webhook.
+    if (result.tenantId) await emailForEvent(pool, event, result.tenantId).catch((e: Error) => console.error(`billing email for ${event.id}: ${e.message}`));
+    return { status: result.status, outcome: result.outcome, eventId: result.eventId };
   } catch (error) {
     const message = `error: ${(error as Error).message}`.slice(0, 500);
     // Keep the failed delivery (unprocessed) so staff can see it; the provider retries it.

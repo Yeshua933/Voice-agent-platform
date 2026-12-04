@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Billing B8: transactional email. Team invites, sign-in links, welcome, usage warnings, the extra-minutes limit, held days, receipts and failed payments now produce emails in the business's language (Spanish for Mexico, English elsewhere), each saying why it was sent, and platform owners get cost alerts by email. No email provider is chosen yet (gate G4), so emails are kept in the console's new Outbox page and nothing is sent.
+
 - Billing B6: extra minutes are charged at the end of the month, never past the owner's limit; at the limit calls keep being answered and nothing more is charged. A day with unusual usage is held, not charged, until staff release or waive it, and the owner is told. Invoices show the plan and an extra-minutes line. In the console, each business has a Billing tab (our minutes against what was reported and billed, held days, and credits, refunds and one-time discounts with a reason), and a new Margin page compares revenue with call costs.
 
 - Billing B5: Settings → Billing for owners. See your plan, the next bill so far, minutes used and invoices; set a monthly limit on extra minutes (down to zero); change plan only after seeing the exact amount today and from next month ("Confirm and pay MXN …"); upgrades charge the difference now, downgrades wait for the end of the paid month, a trial is never charged; manage the card on Stripe's page; cancel at the end of the month with no fee, or undo it.

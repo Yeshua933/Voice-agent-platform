@@ -1,0 +1,23 @@
+{
+  "name": "@vap/mail",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Transactional email (billing plan B8): templates in the recipient's language, who receives what, and an outbox that keeps every email in development until an email provider is chosen (gate G4).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vap/db": "*",
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "8.23.1",
+    "typescript": "^5.8.0"
+  }
+}

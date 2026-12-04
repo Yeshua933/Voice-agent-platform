@@ -21,6 +21,7 @@
     "@vap/context": "*",
     "@vap/billing": "*",
     "@vap/db": "*",
+    "@vap/mail": "*",
     "@vap/fake-realtime": "*",
     "@vap/scoring": "*",
     "better-auth": "1.7.26",
