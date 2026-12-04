@@ -25,6 +25,7 @@ import { Route as AppCallsIndexRouteImport } from './routes/_app/calls.index'
 import { Route as AppCallsCallIdRouteImport } from './routes/_app/calls.$callId'
 import { Route as AppConsoleIndexRouteImport } from './routes/_app/console.index'
 import { Route as AppConsoleAuditRouteImport } from './routes/_app/console.audit'
+import { Route as AppConsoleBillingRouteImport } from './routes/_app/console.billing'
 import { Route as AppConsoleConfigRouteImport } from './routes/_app/console.config'
 import { Route as AppConsoleCostGuardRouteImport } from './routes/_app/console.cost-guard'
 import { Route as AppConsoleEventsRouteImport } from './routes/_app/console.events'
@@ -130,6 +131,11 @@ const AppConsoleIndexRoute = AppConsoleIndexRouteImport.update({
 const AppConsoleAuditRoute = AppConsoleAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
+  getParentRoute: () => AppConsoleRoute,
+} as any)
+const AppConsoleBillingRoute = AppConsoleBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
   getParentRoute: () => AppConsoleRoute,
 } as any)
 const AppConsoleConfigRoute = AppConsoleConfigRouteImport.update({
@@ -284,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/admin/$': typeof AppAdminSplatRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
   '/console/audit': typeof AppConsoleAuditRoute
+  '/console/billing': typeof AppConsoleBillingRoute
   '/console/config': typeof AppConsoleConfigRoute
   '/console/cost-guard': typeof AppConsoleCostGuardRoute
   '/console/events': typeof AppConsoleEventsRoute
@@ -325,6 +332,7 @@ export interface FileRoutesByTo {
   '/admin/$': typeof AppAdminSplatRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
   '/console/audit': typeof AppConsoleAuditRoute
+  '/console/billing': typeof AppConsoleBillingRoute
   '/console/config': typeof AppConsoleConfigRoute
   '/console/cost-guard': typeof AppConsoleCostGuardRoute
   '/console/events': typeof AppConsoleEventsRoute
@@ -371,6 +379,7 @@ export interface FileRoutesById {
   '/_app/admin/$': typeof AppAdminSplatRoute
   '/_app/calls/$callId': typeof AppCallsCallIdRoute
   '/_app/console/audit': typeof AppConsoleAuditRoute
+  '/_app/console/billing': typeof AppConsoleBillingRoute
   '/_app/console/config': typeof AppConsoleConfigRoute
   '/_app/console/cost-guard': typeof AppConsoleCostGuardRoute
   '/_app/console/events': typeof AppConsoleEventsRoute
@@ -417,6 +426,7 @@ export interface FileRouteTypes {
     | '/admin/$'
     | '/calls/$callId'
     | '/console/audit'
+    | '/console/billing'
     | '/console/config'
     | '/console/cost-guard'
     | '/console/events'
@@ -458,6 +468,7 @@ export interface FileRouteTypes {
     | '/admin/$'
     | '/calls/$callId'
     | '/console/audit'
+    | '/console/billing'
     | '/console/config'
     | '/console/cost-guard'
     | '/console/events'
@@ -503,6 +514,7 @@ export interface FileRouteTypes {
     | '/_app/admin/$'
     | '/_app/calls/$callId'
     | '/_app/console/audit'
+    | '/_app/console/billing'
     | '/_app/console/config'
     | '/_app/console/cost-guard'
     | '/_app/console/events'
@@ -657,6 +669,13 @@ declare module '@tanstack/react-router' {
       path: '/audit'
       fullPath: '/console/audit'
       preLoaderRoute: typeof AppConsoleAuditRouteImport
+      parentRoute: typeof AppConsoleRoute
+    }
+    '/_app/console/billing': {
+      id: '/_app/console/billing'
+      path: '/billing'
+      fullPath: '/console/billing'
+      preLoaderRoute: typeof AppConsoleBillingRouteImport
       parentRoute: typeof AppConsoleRoute
     }
     '/_app/console/config': {
@@ -879,6 +898,7 @@ const AppCallsRouteWithChildren = AppCallsRoute._addFileChildren(
 
 interface AppConsoleRouteChildren {
   AppConsoleAuditRoute: typeof AppConsoleAuditRoute
+  AppConsoleBillingRoute: typeof AppConsoleBillingRoute
   AppConsoleConfigRoute: typeof AppConsoleConfigRoute
   AppConsoleCostGuardRoute: typeof AppConsoleCostGuardRoute
   AppConsoleEventsRoute: typeof AppConsoleEventsRoute
@@ -900,6 +920,7 @@ interface AppConsoleRouteChildren {
 
 const AppConsoleRouteChildren: AppConsoleRouteChildren = {
   AppConsoleAuditRoute: AppConsoleAuditRoute,
+  AppConsoleBillingRoute: AppConsoleBillingRoute,
   AppConsoleConfigRoute: AppConsoleConfigRoute,
   AppConsoleCostGuardRoute: AppConsoleCostGuardRoute,
   AppConsoleEventsRoute: AppConsoleEventsRoute,

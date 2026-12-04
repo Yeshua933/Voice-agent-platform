@@ -18,6 +18,8 @@ export const billingMessages = {
   scheduled: (name: string, date: string) => `Changes to ${name} on ${date}. Until then you keep your current plan.`,
   held: (days: string[]) => `Usage on ${days.join(", ")} was much higher than usual, so it is on hold for review and not charged.`,
   pastDue: "Your last payment failed. Update your payment method to keep your agent answering.",
+  graceEnds: (date: string) => `If it is still unpaid on ${date}, calls pause until you pay.`,
+  priceChange: (amount: string, date: string) => `From ${date} your plan costs ${amount} a month. Until then you pay today's price.`,
   minutes: (used: number, included: number) => `${used.toLocaleString()} of ${included.toLocaleString()} minutes used this month`,
   extraUsed: (n: number) => `${n.toLocaleString()} extra minutes so far`,
 
@@ -53,6 +55,8 @@ export const billingMessages = {
     trial: (days: number, minutes: number) => `${days}-day free trial with ${minutes} minutes`,
     choose: "Choose",
     keep: "Keep this plan",
+    confirm: "Confirm this plan",
+    unconfirmed: "Free trial: no card yet. Choose a plan before the trial ends to keep your agent answering.",
     notForSale: "Not available yet",
   },
 
@@ -63,6 +67,7 @@ export const billingMessages = {
     perMonth: "a month",
     explain: {
       checkout: "You'll enter your card on Stripe's secure page. You can cancel at any time.",
+      confirm_trial: "Add your card to keep your agent answering after the trial. Nothing is charged today or before the trial ends.",
       trial_switch: "You're on a trial, so nothing is charged today. The new plan applies right away.",
       upgrade: "The new plan starts now. Today you pay the difference for the rest of this month.",
       downgrade: "Your current plan stays until the end of the month you already paid. Nothing is charged today.",
@@ -76,6 +81,7 @@ export const billingMessages = {
     expired: "This quote has expired. Review the amount again.",
     done: {
       checkout: "Opening the payment page…",
+      confirm_trial: "Opening the payment page…",
       trial_switch: "Plan changed",
       upgrade: "Plan changed. Your plan updates in a moment.",
       downgrade: "Change scheduled",

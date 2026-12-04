@@ -8,6 +8,13 @@ export const layoutMessages = {
   viewingAs: (name: string) => `You are viewing ${name} as platform admin. Every call you open is logged.`,
   stopViewing: "Stop viewing",
   skipToContent: "Skip to content",
+  billingBanner: {
+    suspended: (name: string, why: string) => `Calls to ${name} are paused (${why}). Your call history is still here.`,
+    trial: (date: string) => `Your free trial ends on ${date}. Choose a plan to keep your agent answering; nothing is charged on its own.`,
+    pastDue: (date: string) => `Your last payment failed. Update your payment method by ${date} to keep your agent answering.`,
+    priceChange: (amount: string, date: string) => `From ${date}, your plan costs ${amount} a month.`,
+    action: "Go to billing",
+  },
   suspended: (name: string) => `${name} is suspended by the platform. Calls to its numbers are refused until it is reactivated; you can still read past calls.`,
   chooseBusiness: "Choose a business",
   switchBusiness: "Switch business",
@@ -46,7 +53,7 @@ export const layoutMessages = {
     back: "Back to the business",
     business: "Business",
     groups: { businesses: "Businesses", billing: "Billing", access: "Access", operations: "Operations", developer: "Developer" },
-    nav: { businesses: "All businesses", new: "Add a business", plans: "Plans", margin: "Margin", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call", outbox: "Outbox" },
+    nav: { businesses: "All businesses", new: "Add a business", plans: "Plans", billing: "Billing", margin: "Margin", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call", outbox: "Outbox" },
   },
   comingSoon: (what: string, iteration: string) => `${what} is planned (iteration ${iteration}).`,
 };
