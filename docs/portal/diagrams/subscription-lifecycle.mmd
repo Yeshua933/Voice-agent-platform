@@ -1,0 +1,18 @@
+%% Planned: a business's subscription states and what moves it between them.
+stateDiagram-v2
+  [*] --> Onboarding: business created
+  Onboarding --> Trial: plan chosen
+  Trial --> Active: first payment succeeds
+  Trial --> Canceled: trial ends without payment
+  Active --> PastDue: payment fails
+  PastDue --> Active: payment succeeds
+  PastDue --> Suspended: grace period ends
+  Suspended --> Active: payment succeeds
+  Active --> Canceled: owner cancels (end of period)
+  Suspended --> Canceled: 30 days unpaid
+  Canceled --> [*]
+  note right of Suspended
+    Calls refused (P8 suspension,
+    reason "billing"). Portal stays
+    readable so the owner can pay.
+  end note

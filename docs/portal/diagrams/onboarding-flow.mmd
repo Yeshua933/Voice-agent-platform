@@ -1,0 +1,19 @@
+%% Planned: how a new business goes from sign-up to its first real call.
+flowchart TD
+  start{"Who starts it?"} -->|"Partner (assisted)"| console["Staff adds the business in the console and invites the owner"]
+  start -->|"Owner (self-serve, later)"| signup["Owner signs up and verifies email"]
+  console --> wizard
+  signup --> wizard
+  subgraph wizard["Onboarding wizard (Spanish)"]
+    direction TB
+    w1["1. Business profile"] --> w2["2. Hours and services"]
+    w2 --> w3["3. Common questions"]
+    w3 --> w4["4. Greeting and privacy notice"]
+    w4 --> w5["5. Plan and free trial"]
+    w5 --> w6["6. Phone number"]
+    w6 --> w7["7. Test call"]
+  end
+  wizard --> golive{"Go-live checklist passes?"}
+  golive -->|yes| live["Live: real callers reach the agent"]
+  golive -->|no| fix["Checklist shows what is missing"]
+  fix --> wizard
