@@ -108,7 +108,13 @@ async function applyEvent(db: Db, event: Stripe.Event): Promise<{ tenantId: stri
 
     // The price is copied from the plan when the business subscribes, and the included minutes
     // follow trial or paid. A later edit to the plan never changes what this business pays.
-    const planKey = str(meta.plan_key) ?? sub.planKey;
+    // A downgrade (B5) is carried in metadata and takes effect only once the paid month is over.
+    const scheduledKey = str(meta.scheduled_plan_key);
+    const scheduledAt = Number(meta.scheduled_at ?? 0);
+    const scheduledDue = Boolean(scheduledKey && scheduledAt && period.start && period.start.getTime() >= scheduledAt * 1000);
+    const planKey = (scheduledDue ? scheduledKey : str(meta.plan_key)) ?? sub.planKey;
+    changes.scheduledPlanKey = scheduledKey && !scheduledDue ? scheduledKey : null;
+    changes.scheduledAt = scheduledKey && !scheduledDue ? new Date(scheduledAt * 1000) : null;
     const [plan] = await db.select().from(plans).where(eq(plans.key, planKey));
     const subscribing = event.type === "customer.subscription.created" || sub.planKey !== planKey;
     if (plan && subscribing) {

@@ -21,6 +21,7 @@ export const BUSINESS_PERMISSIONS = {
   "numbers:manage": "Manage phone numbers",
   "branding:edit": "Change logo and colour",
   "billing:read": "See billing",
+  "billing:change": "Change or cancel the plan and the extra-minutes limit",
 } as const;
 
 export const PLATFORM_PERMISSIONS = {
@@ -60,7 +61,7 @@ const READ_ONLY: BusinessPermission[] = ["calls:read", "calls:read_transcript", 
 /** Gate D3: what calls cost is platform information; no business role includes calls:read_cost. */
 export const BUSINESS_ROLE_PERMISSIONS: Record<BusinessRole, readonly BusinessPermission[]> = {
   owner: allBusiness.filter((p) => p !== "calls:read_cost"),
-  admin: allBusiness.filter((p) => p !== "calls:read_cost" && p !== "billing:read"),
+  admin: allBusiness.filter((p) => p !== "calls:read_cost" && p !== "billing:read" && p !== "billing:change"),
   manager: [...READ_ONLY, "calls:rate", "follow_ups:write", "context:edit"],
   staff: ["follow_ups:read_assigned", "follow_ups:write"],
   viewer: READ_ONLY,

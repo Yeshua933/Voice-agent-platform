@@ -22,6 +22,7 @@ export interface FakeStripe {
   products: Map<string, Obj>;
   prices: Map<string, Obj>;
   meters: Map<string, Obj>;
+  invoices: Obj[];
 }
 
 const id = (prefix: string) => `${prefix}_${randomBytes(12).toString("hex")}`;
@@ -55,6 +56,7 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
   const products = new Map<string, Obj>();
   const prices = new Map<string, Obj>();
   const meters = new Map<string, Obj>();
+  const invoices: Obj[] = [];
   const events: Obj[] = [];
   const meterEvents: Obj[] = [];
   let base = "";
@@ -92,22 +94,38 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
     };
   }
 
-  async function invoice(type: "invoice.paid" | "invoice.payment_failed", s: Obj) {
+  async function invoice(type: "invoice.paid" | "invoice.payment_failed", s: Obj, amount?: number, description = "Plan") {
     const price = s.price as { unit_amount: number; currency: string };
-    await emit(type, {
+    const due = amount ?? price.unit_amount;
+    const inv = {
       id: id("in"),
       object: "invoice",
       customer: s.customer,
       subscription: s.id,
       parent: { subscription_details: { subscription: s.id, metadata: s.metadata } },
-      amount_due: price.unit_amount,
-      amount_paid: type === "invoice.paid" ? price.unit_amount : 0,
+      amount_due: due,
+      amount_paid: type === "invoice.paid" ? due : 0,
+      total: due,
       currency: price.currency,
       status: type === "invoice.paid" ? "paid" : "open",
+      description,
       hosted_invoice_url: `${base}/_fake/invoice`,
       period_start: s.current_period_start,
       period_end: s.current_period_end,
-    });
+      created: now(),
+    };
+    invoices.push(inv);
+    await emit(type, inv);
+  }
+
+  /** What changing a subscription's price today costs: the unused part of the period, at the difference. */
+  function proration(s: Obj, newAmount: number, at: number): number {
+    if (s.status === "trialing") return 0;
+    const start = s.current_period_start as number;
+    const end = s.current_period_end as number;
+    const oldAmount = (s.price as { unit_amount: number }).unit_amount;
+    const left = Math.max(0, Math.min(1, (end - at) / Math.max(1, end - start)));
+    return Math.max(0, Math.round((newAmount - oldAmount) * left));
   }
 
   async function updateSubscription(s: Obj, changes: Obj, eventType = "customer.subscription.updated") {
@@ -203,6 +221,15 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
         const changes: Obj = {};
         if ("cancel_at_period_end" in form) changes.cancel_at_period_end = form.cancel_at_period_end === "true" || form.cancel_at_period_end === true;
         if (form.metadata) changes.metadata = { ...(s.metadata as Obj), ...(form.metadata as Obj) };
+        const newPriceId = ((form.items as Obj | undefined)?.["0"] as Obj | undefined)?.price;
+        if (typeof newPriceId === "string") {
+          const p = prices.get(newPriceId);
+          if (!p) return notFound(res);
+          const at = Number(form.proration_date ?? now());
+          const due = form.proration_behavior === "always_invoice" ? proration(s, Number(p.unit_amount), at) : 0;
+          if (due > 0) await invoice("invoice.paid", s, due, "Plan change (difference for the rest of the month)");
+          changes.price = { ...p, name: String(products.get(String(p.product))?.name ?? "Plan") };
+        }
         await updateSubscription(s, changes);
       }
       return send(res, 200, subscriptionObject(s));
@@ -247,6 +274,21 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
       if (!p) return notFound(res);
       if (req.method === "POST" && "active" in form) p.active = String(form.active) === "true";
       return send(res, 200, p);
+    }
+    if (path === "/v1/invoices" && req.method === "GET") {
+      const customer = url.searchParams.get("customer");
+      return send(res, 200, list(invoices.filter((i) => !customer || i.customer === customer).slice().reverse().slice(0, Number(url.searchParams.get("limit") ?? 10))));
+    }
+    if (path === "/v1/invoices/create_preview" && req.method === "POST") {
+      const s = subscriptions.get(String(form.subscription));
+      if (!s) return notFound(res);
+      const details = (form.subscription_details ?? {}) as Obj;
+      const newPriceId = (((details.items as Obj | undefined)?.["0"] as Obj | undefined)?.price ?? "") as string;
+      const p = prices.get(newPriceId);
+      if (!p) return notFound(res);
+      const at = Number(details.proration_date ?? now());
+      const due = details.proration_behavior === "always_invoice" ? proration(s, Number(p.unit_amount), at) : 0;
+      return send(res, 200, { object: "invoice", customer: s.customer, subscription: s.id, amount_due: due, total: due, currency: p.currency, lines: { object: "list", data: [] }, created: at });
     }
     if (path === "/v1/billing/meters" && req.method === "GET") return send(res, 200, list([...meters.values()]));
     if (path === "/v1/billing/meters" && req.method === "POST") {
@@ -335,6 +377,7 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
     products,
     prices,
     meters,
+    invoices,
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
 }

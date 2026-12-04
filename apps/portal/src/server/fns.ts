@@ -22,7 +22,7 @@ import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";
 import { pool } from "./db";
 import { billing } from "./billing";
-import { checkProvider, ensureMeter, providerKey, syncPlans } from "@vap/billing";
+import { checkProvider, confirmPlanChange, ensureMeter, listInvoices, notForSale, portalSession, providerKey, quotePlanChange, setCancelAtPeriodEnd, syncPlans, toCentavos } from "@vap/billing";
 import { VIEW_AS_COOKIE, can, canPlatform, currentUser, featureOn, tenantsWhere } from "./session";
 
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
@@ -857,4 +857,111 @@ export const syncBillingPlans = createServerFn({ method: "POST" }).handler(async
   const changed = plans.filter((p) => p.action !== "unchanged" && p.action !== "skipped");
   await audit(me.email, `billing_sync:${providerKey(config)} ${changed.map((p) => `${p.planKey} ${p.action}`).join(", ") || "no changes"}${meter.created ? ", meter created" : ""}`, null);
   return { plans, meter };
+});
+
+// ---- Business billing page (billing plan B5). billing:read sees it (Owner); billing:change acts.
+// Every charge is quoted first and confirmed against the same quote (no-surprise rules).
+
+function portalBase() {
+  return (process.env.PORTAL_URL || "http://127.0.0.1:3300").replace(/\/$/, "");
+}
+
+export const getBilling = createServerFn({ method: "GET" }).handler(async () => {
+  const { me, tenantId } = await requireActive("billing:read");
+  const { stripe } = billing();
+  const [sub, allPlans, usage] = await Promise.all([
+    subscriptionFor(tenantId),
+    withAdmin(pool, (db) => db.select().from(schema.plans).orderBy(schema.plans.sort)),
+    usageSummary(pool, tenantId),
+  ]);
+  if (!sub) return null;
+  const current = allPlans.find((p) => p.key === sub.planKey);
+  const scheduled = sub.scheduledPlanKey ? allPlans.find((p) => p.key === sub.scheduledPlanKey) : null;
+  const extraMinutes = usage?.chargeableExtraMinutes ?? 0;
+  const paying = ["trial", "active", "past_due"].includes(sub.status) && Boolean(sub.providerSubscriptionId);
+  let invoices: Awaited<ReturnType<typeof listInvoices>> = [];
+  try {
+    invoices = await listInvoices(pool, stripe, tenantId);
+  } catch (error) {
+    console.error(`billing: invoices for ${tenantId}: ${(error as Error).message}`);
+  }
+  return {
+    status: sub.status,
+    plan: { key: sub.planKey, name: current?.name ?? sub.planKey, priceCentavos: toCentavos(sub.priceMxn), overageCentavos: toCentavos(sub.overageMxnPerMinute) },
+    scheduled: scheduled ? { key: scheduled.key, name: scheduled.name, priceCentavos: toCentavos(scheduled.priceMxn), at: sub.scheduledAt?.toISOString() ?? null } : null,
+    trialEndsAt: sub.trialEndsAt,
+    periodEnd: sub.currentPeriodEnd ?? usage?.periodEnd ?? null,
+    cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
+    usage: usage ? { used: usage.usedMinutes, included: usage.includedMinutes, extra: usage.extraMinutes, chargeableExtra: extraMinutes, limit: usage.extraLimit } : null,
+    // The next bill so far: the plan (or the scheduled one) plus extra minutes up to the limit.
+    nextBill: paying && !sub.cancelAtPeriodEnd
+      ? { at: sub.currentPeriodEnd, planCentavos: scheduled ? toCentavos(scheduled.priceMxn) : toCentavos(sub.priceMxn), extraCentavos: sub.status === "trial" ? 0 : extraMinutes * toCentavos(sub.overageMxnPerMinute) }
+      : null,
+    extraLimit: { value: sub.extraMinutesLimit, max: current?.defaultExtraMinutesLimit ?? sub.extraMinutesLimit },
+    plans: allPlans
+      .filter((p) => p.public || p.key === sub.planKey)
+      .map((p) => ({ key: p.key, name: p.name, description: p.description, priceCentavos: toCentavos(p.priceMxn), includedMinutes: p.includedMinutes, overageCentavos: toCentavos(p.overageMxnPerMinute), trialDays: p.trialDays, trialMinutes: p.trialMinutes, notForSale: p.key === sub.planKey ? null : notForSale(p) })),
+    invoices,
+    hasBillingAccount: Boolean(sub.providerCustomerId),
+    canChange: can(me, "billing:change"),
+  };
+});
+
+export const quotePlan = createServerFn({ method: "POST" })
+  .validator(z.object({ planKey: z.string().min(1).max(40) }))
+  .handler(async ({ data }) => {
+    const { tenantId } = await requireActive("billing:change");
+    const { config, stripe } = billing();
+    return quotePlanChange(pool, stripe, config, tenantId, data.planKey);
+  });
+
+export const confirmPlan = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      planKey: z.string().min(1).max(40),
+      expectedTodayCentavos: z.number().int().min(0),
+      expectedMonthlyCentavos: z.number().int().min(0),
+      prorationDate: z.number().int().positive(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { me, tenantId } = await requireActive("billing:change");
+    const { config, stripe } = billing();
+    return confirmPlanChange(pool, stripe, config, {
+      ...data,
+      tenantId,
+      email: me.email,
+      successUrl: `${portalBase()}/settings/billing?checkout=done`,
+      cancelUrl: `${portalBase()}/settings/billing?checkout=canceled`,
+    });
+  });
+
+export const cancelPlan = createServerFn({ method: "POST" })
+  .validator(z.object({ cancel: z.boolean() }))
+  .handler(async ({ data }) => {
+    const { tenantId } = await requireActive("billing:change");
+    await setCancelAtPeriodEnd(pool, billing().stripe, tenantId, data.cancel);
+    return { ok: true };
+  });
+
+export const saveExtraLimit = createServerFn({ method: "POST" })
+  .validator(z.object({ limit: z.number().int().min(0).max(100_000) }))
+  .handler(async ({ data }) => {
+    const { me, tenantId } = await requireActive("billing:change");
+    const sub = await subscriptionFor(tenantId);
+    if (!sub) throw new Error("This business has no subscription");
+    const [plan] = await withAdmin(pool, (db) => db.select().from(schema.plans).where(eq(schema.plans.key, sub.planKey)));
+    // The owner can lower the limit, down to zero, and raise it back up to the plan's default.
+    const max = plan?.defaultExtraMinutesLimit ?? sub.extraMinutesLimit;
+    if (sub.status === "trial" && data.limit > 0) throw new Error("A trial never charges extra minutes");
+    if (data.limit > max) throw new Error(`The most this plan allows is ${max} extra minutes a month`);
+    await withAdmin(pool, (db) =>
+      db.update(schema.subscriptions).set({ extraMinutesLimit: data.limit, updatedAt: new Date(), updatedBy: me.email }).where(eq(schema.subscriptions.tenantId, tenantId)),
+    );
+    return { ok: true };
+  });
+
+export const openBillingPortal = createServerFn({ method: "POST" }).handler(async () => {
+  const { tenantId } = await requireActive("billing:change");
+  return { url: await portalSession(pool, billing().stripe, tenantId, `${portalBase()}/settings/billing`) };
 });

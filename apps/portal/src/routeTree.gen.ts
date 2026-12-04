@@ -38,6 +38,7 @@ import { Route as AppConsoleReplayRouteImport } from './routes/_app/console.repl
 import { Route as AppConsoleRolesRouteImport } from './routes/_app/console.roles'
 import { Route as AppConsoleTeamRouteImport } from './routes/_app/console.team'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
+import { Route as AppSettingsBillingRouteImport } from './routes/_app/settings.billing'
 import { Route as AppSettingsBrandingRouteImport } from './routes/_app/settings.branding'
 import { Route as AppSettingsBusinessRouteImport } from './routes/_app/settings.business'
 import { Route as AppSettingsNumbersRouteImport } from './routes/_app/settings.numbers'
@@ -194,6 +195,11 @@ const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsBillingRoute = AppSettingsBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsBrandingRoute = AppSettingsBrandingRouteImport.update({
   id: '/branding',
   path: '/branding',
@@ -278,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/console/replay': typeof AppConsoleReplayRoute
   '/console/roles': typeof AppConsoleRolesRoute
   '/console/team': typeof AppConsoleTeamRoute
+  '/settings/billing': typeof AppSettingsBillingRoute
   '/settings/branding': typeof AppSettingsBrandingRoute
   '/settings/business': typeof AppSettingsBusinessRoute
   '/settings/numbers': typeof AppSettingsNumbersRoute
@@ -316,6 +323,7 @@ export interface FileRoutesByTo {
   '/console/replay': typeof AppConsoleReplayRoute
   '/console/roles': typeof AppConsoleRolesRoute
   '/console/team': typeof AppConsoleTeamRoute
+  '/settings/billing': typeof AppSettingsBillingRoute
   '/settings/branding': typeof AppSettingsBrandingRoute
   '/settings/business': typeof AppSettingsBusinessRoute
   '/settings/numbers': typeof AppSettingsNumbersRoute
@@ -359,6 +367,7 @@ export interface FileRoutesById {
   '/_app/console/replay': typeof AppConsoleReplayRoute
   '/_app/console/roles': typeof AppConsoleRolesRoute
   '/_app/console/team': typeof AppConsoleTeamRoute
+  '/_app/settings/billing': typeof AppSettingsBillingRoute
   '/_app/settings/branding': typeof AppSettingsBrandingRoute
   '/_app/settings/business': typeof AppSettingsBusinessRoute
   '/_app/settings/numbers': typeof AppSettingsNumbersRoute
@@ -402,6 +411,7 @@ export interface FileRouteTypes {
     | '/console/replay'
     | '/console/roles'
     | '/console/team'
+    | '/settings/billing'
     | '/settings/branding'
     | '/settings/business'
     | '/settings/numbers'
@@ -440,6 +450,7 @@ export interface FileRouteTypes {
     | '/console/replay'
     | '/console/roles'
     | '/console/team'
+    | '/settings/billing'
     | '/settings/branding'
     | '/settings/business'
     | '/settings/numbers'
@@ -482,6 +493,7 @@ export interface FileRouteTypes {
     | '/_app/console/replay'
     | '/_app/console/roles'
     | '/_app/console/team'
+    | '/_app/settings/billing'
     | '/_app/settings/branding'
     | '/_app/settings/business'
     | '/_app/settings/numbers'
@@ -714,6 +726,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsIndexRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/billing': {
+      id: '/_app/settings/billing'
+      path: '/billing'
+      fullPath: '/settings/billing'
+      preLoaderRoute: typeof AppSettingsBillingRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/branding': {
       id: '/_app/settings/branding'
       path: '/branding'
@@ -863,6 +882,7 @@ const AppConsoleRouteWithChildren = AppConsoleRoute._addFileChildren(
 )
 
 interface AppSettingsRouteChildren {
+  AppSettingsBillingRoute: typeof AppSettingsBillingRoute
   AppSettingsBrandingRoute: typeof AppSettingsBrandingRoute
   AppSettingsBusinessRoute: typeof AppSettingsBusinessRoute
   AppSettingsNumbersRoute: typeof AppSettingsNumbersRoute
@@ -872,6 +892,7 @@ interface AppSettingsRouteChildren {
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
+  AppSettingsBillingRoute: AppSettingsBillingRoute,
   AppSettingsBrandingRoute: AppSettingsBrandingRoute,
   AppSettingsBusinessRoute: AppSettingsBusinessRoute,
   AppSettingsNumbersRoute: AppSettingsNumbersRoute,
