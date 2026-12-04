@@ -58,7 +58,10 @@ async function facts(pool: pg.Pool, tenantId: string): Promise<Facts> {
         v.published_by, v.profile->>'publishedHours' AS hours, v.profile->'services' AS services, v.profile->>'greetingDisclosure' AS disclosure,
         s.status::text AS plan_status, s.updated_by AS plan_by,
         (SELECT count(*)::int FROM phone_numbers p WHERE p.tenant_id = ${tenantId} AND p.active) AS numbers,
-        (SELECT count(*)::int FROM calls c WHERE c.tenant_id = ${tenantId} AND c.status = 'ended') AS test_calls,
+        -- B12: a finished call to one of the business's active numbers proves the number (and any
+        -- forwarding to it) reaches the agent.
+        (SELECT count(*)::int FROM calls c WHERE c.tenant_id = ${tenantId} AND c.status = 'ended'
+            AND c.called_number IN (SELECT e164 FROM phone_numbers p WHERE p.tenant_id = ${tenantId} AND p.active)) AS test_calls,
         (SELECT count(*)::int FROM "member" m WHERE m."organizationId" = ${tenantId}) AS members
       FROM (SELECT 1) one
       LEFT JOIN context_versions v ON v.tenant_id = ${tenantId} AND v.status = 'published'
@@ -120,4 +123,20 @@ export async function startOnboarding(pool: pg.Pool, tenantId: string, by: strin
 
 export async function setWorkingAlone(pool: pg.Pool, tenantId: string, alone: boolean): Promise<void> {
   await withAdmin(pool, (db) => db.update(onboarding).set({ workingAlone: alone, updatedAt: new Date() }).where(eq(onboarding.subjectTenantId, tenantId)));
+}
+
+/** The checks that must pass before real callers reach the agent (the go-live checklist, B12). */
+export const GO_LIVE_STEPS: readonly OnboardingStep[] = ["knowledge", "greeting_privacy", "plan", "phone_number", "test_call", "team"];
+
+/** Move the business to live, or refuse with the checks still missing. */
+export async function goLive(pool: pg.Pool, tenantId: string, by: string, now = new Date()): Promise<{ ok: true } | { ok: false; missing: OnboardingStep[] }> {
+  const status = await onboardingStatus(pool, tenantId, now);
+  if (status.stage === "live") return { ok: true };
+  const missing = GO_LIVE_STEPS.filter((key) => !status.steps.find((s) => s.key === key)?.done);
+  if (missing.length) return { ok: false, missing };
+  await withAdmin(pool, async (db) => {
+    await db.update(onboarding).set({ stage: "live", liveAt: now, updatedAt: now }).where(eq(onboarding.subjectTenantId, tenantId));
+    await db.execute(sql`INSERT INTO admin_audit (admin_email, action, subject_tenant_id) VALUES (${by}, 'went_live', ${tenantId})`);
+  });
+  return { ok: true };
 }
