@@ -40,8 +40,12 @@ export async function callStatus(tenantId: string, callId: string) {
 }
 
 export interface CallFilters {
-  /** live = ringing or live now; today = started today in the business's time zone; all = everything. */
-  view?: "live" | "today" | "all";
+  /**
+   * Built-in views: live = ringing or live now; today = started today in the business's time
+   * zone; follow_up = waiting on a person (to call back or in progress); low_score = latest
+   * score below 60; all = everything. Other filters apply on top.
+   */
+  view?: "live" | "today" | "follow_up" | "low_score" | "all";
   status?: "ringing" | "live" | "ended" | "failed" | "abandoned";
   /** YYYY-MM-DD in the business's time zone. */
   from?: string;
@@ -58,6 +62,9 @@ export async function listCalls(tenantId: string, filters: CallFilters) {
     const conditions = [eq(calls.tenantId, tenantId)];
     if (filters.view === "live") conditions.push(sql`${calls.status} IN ('ringing', 'live')`);
     if (filters.view === "today") conditions.push(sql`${day} = (now() AT TIME ZONE ${tz})::date`);
+    if (filters.view === "follow_up") conditions.push(sql`${calls.followUp} IN ('to_call_back', 'in_progress')`);
+    if (filters.view === "low_score")
+      conditions.push(sql`(SELECT cs.overall FROM call_scores cs WHERE cs.call_id = ${OUTER_CALL_ID} ORDER BY cs.at DESC LIMIT 1) < 60`);
     if (filters.status) conditions.push(eq(calls.status, filters.status));
     if (filters.from) conditions.push(sql`${day} >= ${filters.from}::date`);
     if (filters.to) conditions.push(sql`${day} <= ${filters.to}::date`);
