@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Portal P1: neutral theme (light and dark, blue accent, Inter) and Radix-based base components: dialog, sheet, menu, tooltip, tabs, switch, checkbox, command palette, toasts.
+
 - Portal browser tests with Playwright 1.65.1 on the installed Google Chrome (no browser download): sign-in redirect, business isolation, filters in the URL, refused cross-business stream, live lines in two browsers within 2 s, reload mid-call without gaps, phone layout, admin-only live cost, score without reload with evidence and rating, follow-up board across two browsers without transcript text, publishing new hours, the gaps loop, the admin overview with its audit log, and 404 on every admin page for owners.
 - A second portal dev server (port 3310) runs the tests against the test database; `npm run verify` now runs 62 tests.
 
