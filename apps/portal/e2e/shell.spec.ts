@@ -7,7 +7,7 @@ test.describe.configure({ mode: "serial" });
 test("the sidebar groups an owner's pages", async ({ page }) => {
   await signIn(page, OWNER);
   await page.goto("/calls");
-  await expect(page.locator('nav[aria-label="Main"] a')).toHaveText(["Calls", "Follow-ups", "Knowledge", "Team", "Business settings"]);
+  await expect(page.locator('nav[aria-label="Main"] a')).toHaveText(["Calls", "Follow-ups", "Knowledge", "Usage", "Team", "Business settings"]);
   await expect(page.locator('a[aria-current="page"]', { hasText: "Calls" })).toBeVisible();
 });
 

@@ -426,6 +426,11 @@ function PlanCard({ tenantId }: { tenantId: string }) {
             <span className="text-sm text-muted-foreground">
               {Number(s.priceMxn) > 0 ? p.price(formatMxn(s.priceMxn)) : p.noCharge} · {p.included(s.includedMinutes)}
             </span>
+            {query.data?.usage && (
+              <span className="w-full text-sm" data-testid="business-usage-minutes">
+                {p.usedThisPeriod(query.data.usage.usedMinutes, query.data.usage.includedMinutes, query.data.usage.extraMinutes)}
+              </span>
+            )}
           </div>
         ) : (
           <span className="text-sm text-muted-foreground">{p.none}</span>

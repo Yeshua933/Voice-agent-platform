@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bell, Check, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import { getNotifications } from "../../server/fns";
+import { usageMessages } from "../../messages/usage";
 import { useTheme, type ThemeChoice } from "../../lib/theme";
 import { layoutMessages as m } from "../../messages/layout";
 import { Button } from "../ui/button";
@@ -59,25 +60,34 @@ export function UserMenu({ shell, onSignOut }: { shell: Shell; onSignOut: () => 
 export function NotificationsMenu() {
   const query = useQuery({ queryKey: ["notifications"], queryFn: () => getNotifications(), refetchInterval: 60_000 });
   const alerts = query.data?.alerts ?? [];
+  const usage = query.data?.usage ?? [];
+  const count = alerts.length + usage.length;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={alerts.length ? `${m.notifications.button}: ${alerts.length}` : m.notifications.button} className="relative" data-testid="notifications">
+        <Button variant="ghost" size="icon-sm" aria-label={count ? `${m.notifications.button}: ${count}` : m.notifications.button} className="relative" data-testid="notifications">
           <Bell />
-          {alerts.length > 0 && (
+          {count > 0 && (
             <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-live text-[10px] font-semibold text-white" data-testid="notification-count">
-              {alerts.length}
+              {count}
             </span>
           )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80 p-1">
-        {alerts.length === 0 ? (
+        {usage.map((u) => (
+          <DropdownMenuItem key={`u${u.id}`} asChild>
+            <Link to="/usage" className="flex flex-col items-start gap-0.5" data-testid="usage-bell-item">
+              <span className="text-sm">{usageMessages.bell[u.kind] ?? u.kind}</span>
+            </Link>
+          </DropdownMenuItem>
+        ))}
+        {alerts.length === 0 && usage.length === 0 ? (
           <div className="p-2">
             <p className="text-sm font-medium">{m.notifications.empty}</p>
             <p className="mt-1 text-sm text-muted-foreground">{m.notifications.soon}</p>
           </div>
-        ) : (
+        ) : alerts.length === 0 ? null : (
           <>
             <DropdownMenuLabel>{m.notifications.costAlerts}</DropdownMenuLabel>
             {alerts.map((a) => (

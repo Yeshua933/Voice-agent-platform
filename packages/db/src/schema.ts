@@ -476,3 +476,26 @@ export const subscriptions = pgTable("subscriptions", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: createdAt(),
 });
+
+/**
+ * Usage notices (billing plan B2): raised once per business, billing period and kind, e.g. 80% of
+ * the included minutes used. Shown in the business's portal; emailed once B8 exists.
+ */
+export const usageNotices = pgTable(
+  "usage_notices",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    /** Start of the billing period (YYYY-MM-DD) the notice is about. */
+    period: text("period").notNull(),
+    /** included_80, included_100 or extra_80. */
+    kind: text("kind").notNull(),
+    usedMinutes: integer("used_minutes").notNull(),
+    includedMinutes: integer("included_minutes").notNull(),
+    extraLimit: integer("extra_limit").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("usage_notices_once_uq").on(t.tenantId, t.period, t.kind)],
+);
