@@ -1,10 +1,25 @@
 // Visible text for the business context editor (gate D2).
 export const contextMessages = {
-  title: "Business context",
+  title: "Knowledge",
   intro: "What the agent knows about this business. Save a draft, check the preview, then publish: the agent uses the new version from its next call. Calls already in progress keep the version they started with.",
   readOnly: "Your role can read the knowledge but not change it.",
   draftOnly: "You can save drafts. An owner or admin publishes them to the agent.",
   sections: { profile: "Profile", hours: "Hours", services: "Services and sectors", faqs: "Answers to common questions", tools: "Tools the agent may use", privacy: "Privacy" },
+  sectionHelp: {
+    profile: "How the agent names the business and where callers can find it.",
+    hours: "Said as written, so use the words callers should hear.",
+    services: "What the agent may say the business does, and for whom.",
+    faqs: "Answers the agent repeats word for word.",
+    privacy: "What the agent says about recording and transcription.",
+    tools: "Actions the agent may take during a call.",
+  },
+  bar: {
+    unsaved: "Unsaved changes",
+    draft: (v: number) => `Draft v${v} saved, not live yet`,
+    live: (v: number) => `Up to date with live v${v}`,
+  },
+  liveBadge: (v: number) => `Live: v${v}`,
+  draftBadge: (v: number) => `Draft v${v}`,
   privacy: {
     hint: "Said in every greeting. Example: \"Esta llamada se transcribe para atender mejor su consulta; consulte nuestro aviso de privacidad en fumifaster.com.\" The wording must match your published privacy notice (aviso de privacidad).",
   },
@@ -38,7 +53,7 @@ export const contextMessages = {
     greetingDisclosure: "Privacy notice in the greeting",
   },
   actions: { save: "Save draft", publish: "Publish", discard: "Discard draft", restore: "Restore as draft", saving: "Saving…", publishing: "Publishing…" },
-  versions: "Versions",
+  versions: "Version history",
   status: { draft: "Draft", published: "Live", archived: "Old" } as Record<string, string>,
   by: (who: string | null, when: string) => `${who ?? "—"} · ${new Date(when).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`,
   preview: "What the agent gets",

@@ -28,4 +28,9 @@ export const followUpMessages = {
     open: "Open in follow-ups →",
   },
   dragHint: "Drag a card to another column, or use its buttons.",
+  count: (n: number) => (n === 1 ? "1 open" : `${n} open`),
+  layout: { board: "Board", list: "List", label: "Layout" },
+  assigned: { label: "Assigned to", anyone: "Anyone", me: "Me", nobody: "Unassigned" },
+  listColumns: { caller: "Caller", why: "Why it's here", status: "Status", score: "Score", assignee: "Assigned to", age: "Waiting" },
+  emptyFiltered: "No follow-ups match this filter.",
 };
