@@ -5,11 +5,13 @@ import { useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { Toaster } from "../components/ui/toaster";
 import { TooltipProvider } from "../components/ui/tooltip";
+import { themeScript } from "../lib/theme";
 
 export const Route = createRootRoute({
   head: () => ({
-    meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" }, { title: "Call portal" }],
+    meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" }, { title: "Call portal" }, { name: "color-scheme", content: "light dark" }],
     links: [{ rel: "stylesheet", href: appCss }],
+    scripts: [{ children: themeScript }],
   }),
   component: RootComponent,
   notFoundComponent: () => <p className="p-4">Not found.</p>,
@@ -31,7 +33,7 @@ function RootComponent() {
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

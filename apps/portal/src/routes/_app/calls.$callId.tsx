@@ -84,7 +84,7 @@ function CallView() {
 
   return (
     <div className="lg:grid lg:h-full lg:grid-cols-[1fr_280px] lg:gap-4">
-      <section className="flex h-[calc(100dvh-7.5rem)] min-h-0 flex-col md:h-full" aria-label="Transcript">
+      <section className="flex h-[calc(100dvh-5.5rem)] min-h-0 flex-col md:h-full" aria-label="Transcript">
         <header className="flex items-center gap-2 border-b border-border pb-2">
           <Link to="/calls" search={search} className="text-sm text-primary hover:underline md:hidden">
             ← {m.back}
