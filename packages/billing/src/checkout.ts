@@ -4,7 +4,8 @@
 import { eq } from "drizzle-orm";
 import type pg from "pg";
 import { schema, withAdmin } from "@vap/db";
-import type { Stripe } from "./provider.js";
+import type { BillingConfig, Stripe } from "./provider.js";
+import { notForSale, priceFor } from "./sync.js";
 
 const { plans, subscriptions } = schema;
 
@@ -16,21 +17,17 @@ export interface CheckoutInput {
   cancelUrl: string;
 }
 
-/** Peso amount ("799.00") to Stripe's smallest unit (79900 centavos). */
-export function toCentavos(mxn: string): number {
-  return Math.round(Number(mxn) * 100);
-}
-
-export async function startCheckout(pool: pg.Pool, stripe: Stripe, input: CheckoutInput): Promise<{ url: string; sessionId: string }> {
+export async function startCheckout(pool: pg.Pool, stripe: Stripe, config: BillingConfig, input: CheckoutInput): Promise<{ url: string; sessionId: string }> {
   const { plan, sub } = await withAdmin(pool, async (db) => {
     const [plan] = await db.select().from(plans).where(eq(plans.key, input.planKey));
     const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.tenantId, input.tenantId));
     return { plan, sub };
   });
-  if (!plan || !plan.active) throw new Error(`Plan ${input.planKey} is not offered`);
-  // Gate G1: placeholder prices are never sold.
-  if (plan.placeholder) throw new Error(`Plan ${input.planKey} has placeholder prices and is not for sale yet`);
-  if (toCentavos(plan.priceMxn) <= 0) throw new Error(`Plan ${input.planKey} is free; staff assign it`);
+  if (!plan) throw new Error(`Plan ${input.planKey} does not exist`);
+  const reason = notForSale(plan);
+  if (reason) throw new Error(`Plan ${input.planKey} is not for sale: ${reason}`);
+  // The plan's synced provider price (B4), so receipts and the provider's dashboard name the plan.
+  const price = await priceFor(pool, stripe, config, plan.key);
 
   let customerId = sub?.providerCustomerId ?? null;
   if (!customerId) {
@@ -49,18 +46,7 @@ export async function startCheckout(pool: pg.Pool, stripe: Stripe, input: Checko
     success_url: input.successUrl,
     cancel_url: input.cancelUrl,
     metadata,
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: "mxn",
-          unit_amount: toCentavos(plan.priceMxn),
-          recurring: { interval: "month" },
-          product_data: { name: plan.name },
-          tax_behavior: "inclusive",
-        },
-      },
-    ],
+    line_items: [{ price, quantity: 1 }],
     subscription_data: { metadata, ...(plan.trialDays > 0 && !sub?.providerSubscriptionId ? { trial_period_days: plan.trialDays } : {}) },
   });
   if (!session.url) throw new Error("The provider returned no checkout page");

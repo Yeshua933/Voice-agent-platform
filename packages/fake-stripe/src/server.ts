@@ -19,6 +19,9 @@ export interface FakeStripe {
   meterEvents: Obj[];
   subscriptions: Map<string, Obj>;
   checkoutSessions: Map<string, Obj>;
+  products: Map<string, Obj>;
+  prices: Map<string, Obj>;
+  meters: Map<string, Obj>;
 }
 
 const id = (prefix: string) => `${prefix}_${randomBytes(12).toString("hex")}`;
@@ -49,6 +52,9 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
   const customers = new Map<string, Obj>();
   const checkoutSessions = new Map<string, Obj>();
   const subscriptions = new Map<string, Obj>();
+  const products = new Map<string, Obj>();
+  const prices = new Map<string, Obj>();
+  const meters = new Map<string, Obj>();
   const events: Obj[] = [];
   const meterEvents: Obj[] = [];
   let base = "";
@@ -109,14 +115,23 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
     await emit(eventType, subscriptionObject(s));
   }
 
+  /** The price a Checkout session charges: a synced price ID (B4) or inline price_data (B3). */
+  function checkoutPrice(session: Obj): Obj & { unit_amount: number; currency: string; name: string } {
+    const lineItem = ((session.line_items as Obj)?.["0"] ?? {}) as Obj;
+    if (typeof lineItem.price === "string") {
+      const p = prices.get(lineItem.price) ?? {};
+      return { ...p, unit_amount: Number(p.unit_amount ?? 0), currency: String(p.currency ?? "mxn"), name: String(products.get(String(p.product))?.name ?? "Plan") };
+    }
+    const priceData = (lineItem.price_data ?? {}) as Obj;
+    return { id: id("price"), object: "price", currency: String(priceData.currency ?? "mxn"), unit_amount: Number(priceData.unit_amount ?? 0), recurring: { interval: "month" }, name: String(((priceData.product_data as Obj) ?? {}).name ?? "Plan") };
+  }
+
   async function completeCheckout(sessionId: string): Promise<Obj | null> {
     const session = checkoutSessions.get(sessionId);
     if (!session || session.status !== "open") return null;
     const subData = (session.subscription_data ?? {}) as Obj;
     const trialDays = Number(subData.trial_period_days ?? 0);
-    const lineItem = ((session.line_items as Obj)?.["0"] ?? {}) as Obj;
-    const priceData = (lineItem.price_data ?? {}) as Obj;
-    const price = { id: id("price"), object: "price", currency: String(priceData.currency ?? "mxn"), unit_amount: Number(priceData.unit_amount ?? 0), recurring: { interval: "month" } };
+    const price = checkoutPrice(session);
     const start = now();
     const s: Obj = {
       id: id("sub"),
@@ -198,18 +213,60 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
       return send(res, 200, e);
     }
 
+
+    // Products, prices and meters (B4: synced from the platform's plans), and the key check.
+    const list = (rows: Obj[]) => ({ object: "list", data: rows, has_more: false, url: path });
+    if (path === "/v1/account" && req.method === "GET") return send(res, 200, { id: "acct_fake", object: "account", country: "MX", default_currency: "mxn", settings: { dashboard: { display_name: "Fake Stripe" } } });
+    if (path === "/v1/webhook_endpoints" && req.method === "GET") {
+      return send(res, 200, list([{ id: "we_fake", object: "webhook_endpoint", url: options.webhookUrl, status: "enabled", enabled_events: ["*"], livemode: false }]));
+    }
+    if (path === "/v1/products" && req.method === "POST") {
+      const p = { id: id("prod"), object: "product", name: form.name, active: true, metadata: form.metadata ?? {}, tax_code: form.tax_code ?? null, created: now() };
+      products.set(p.id, p);
+      return send(res, 200, p);
+    }
+    if ((m = path.match(/^\/v1\/products\/([^/]+)$/))) {
+      const p = products.get(m[1]!);
+      if (!p) return notFound(res);
+      if (req.method === "POST") for (const k of ["name", "metadata"]) if (k in form) p[k] = form[k];
+      if (req.method === "POST" && "active" in form) p.active = String(form.active) === "true";
+      return send(res, 200, p);
+    }
+    if (path === "/v1/prices" && req.method === "POST") {
+      const recurring = (form.recurring ?? null) as Obj | null;
+      const p = {
+        id: id("price"), object: "price", product: form.product, currency: form.currency, unit_amount: form.unit_amount == null ? null : Number(form.unit_amount),
+        recurring: recurring ? { interval: recurring.interval, meter: recurring.meter ?? null, usage_type: recurring.usage_type ?? "licensed" } : null,
+        tax_behavior: form.tax_behavior ?? "unspecified", lookup_key: form.lookup_key ?? null, active: true, metadata: form.metadata ?? {}, created: now(),
+      };
+      prices.set(p.id, p);
+      return send(res, 200, p);
+    }
+    if ((m = path.match(/^\/v1\/prices\/([^/]+)$/))) {
+      const p = prices.get(m[1]!);
+      if (!p) return notFound(res);
+      if (req.method === "POST" && "active" in form) p.active = String(form.active) === "true";
+      return send(res, 200, p);
+    }
+    if (path === "/v1/billing/meters" && req.method === "GET") return send(res, 200, list([...meters.values()]));
+    if (path === "/v1/billing/meters" && req.method === "POST") {
+      const mt = { id: id("mtr"), object: "billing.meter", display_name: form.display_name, event_name: form.event_name, status: "active", default_aggregation: form.default_aggregation ?? { formula: "sum" }, customer_mapping: form.customer_mapping ?? null, value_settings: form.value_settings ?? null, created: now() };
+      meters.set(mt.id, mt);
+      return send(res, 200, mt);
+    }
+
     // ---- Controls for development and tests
     if ((m = path.match(/^\/_fake\/checkout\/([^/]+)$/)) && req.method === "GET") {
       const session = checkoutSessions.get(m[1]!);
       if (!session) return notFound(res);
-      const li = (((session.line_items as Obj)?.["0"] as Obj)?.price_data ?? {}) as Obj;
-      const amount = Number(li.unit_amount ?? 0) / 100;
+      const li = checkoutPrice(session);
+      const amount = li.unit_amount / 100;
       return send(
         res,
         200,
         page(
           "Checkout",
-          `<p>${String(((li.product_data as Obj) ?? {}).name ?? "Plan")}: <b>${String(li.currency ?? "mxn").toUpperCase()} ${amount.toFixed(2)}</b> a month</p>
+          `<p>${li.name}: <b>${li.currency.toUpperCase()} ${amount.toFixed(2)}</b> a month</p>
            <form method=post action="/_fake/checkout/${m[1]}/complete"><button style="font-size:1rem;padding:.5rem 1rem">Pay with test card</button></form>
            <p><a href="${String(session.cancel_url)}">Cancel</a></p>`,
         ),
@@ -275,6 +332,9 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
     meterEvents,
     subscriptions,
     checkoutSessions,
+    products,
+    prices,
+    meters,
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
 }

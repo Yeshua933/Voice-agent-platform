@@ -11,8 +11,8 @@ import { Label } from "../../components/ui/label";
 import { Switch } from "../../components/ui/switch";
 import { toast } from "../../components/ui/toaster";
 import { formatMxn } from "../../lib/money";
-import { planMessages as m } from "../../messages/console";
-import { getPlans, savePlanFn } from "../../server/fns";
+import { planMessages as m, providerMessages as pm } from "../../messages/console";
+import { checkBillingProvider, getBillingProvider, getPlans, savePlanFn, syncBillingPlans } from "../../server/fns";
 
 /** Plans catalog (billing plan B1): prices, minutes and features as data. */
 export const Route = createFileRoute("/_app/console/plans")({
@@ -63,6 +63,7 @@ function Plans() {
           </Button>
         )}
       </div>
+      {data.canEdit && <ProviderCard plans={data.plans} />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {data.plans.map((p) => (
           <Card key={p.key} className="flex flex-col gap-3 p-5" data-testid="plan-card" data-key={p.key}>
@@ -211,5 +212,98 @@ function PlanDialog({ plan, isNew, features, onClose, onSaved }: { plan: Plan; i
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type Check = Awaited<ReturnType<typeof checkBillingProvider>>;
+type SyncResult = Awaited<ReturnType<typeof syncBillingPlans>>;
+
+/** Billing provider (B4): which provider, plans synced to it, and a keys-and-webhook check. */
+function ProviderCard({ plans }: { plans: Plan[] }) {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["console", "billing-provider"], queryFn: () => getBillingProvider() });
+  const [check, setCheck] = useState<Check | null>(null);
+  const [sync, setSync] = useState<SyncResult | null>(null);
+  const [busy, setBusy] = useState<"check" | "sync" | null>(null);
+  const data = query.data;
+  if (!data) return null;
+  const run = async <T,>(kind: "check" | "sync", fn: () => Promise<T>, done: (r: T) => void) => {
+    setBusy(kind);
+    try {
+      done(await fn());
+    } catch (error) {
+      toast.error((error as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const outOfDate = data.synced.filter((r) => plans.find((p) => p.key === r.planKey && Number(p.priceMxn) !== Number(r.amountMxn)));
+  const Flag = ({ ok, yes, no }: { ok: boolean; yes: string; no: string }) => <Badge tone={ok ? "ok" : "live"}>{ok ? yes : no}</Badge>;
+  return (
+    <Card className="space-y-3 p-5" data-testid="billing-provider">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-base font-semibold">{pm.title}</h2>
+        {data.provider && <Badge tone={data.provider === "stripe_live" ? "warn" : "neutral"}>{pm.providers[data.provider]}</Badge>}
+      </div>
+      {data.error ? (
+        <p className="text-sm text-live">{data.error}</p>
+      ) : (
+        <>
+          <p className="max-w-3xl text-sm text-muted-foreground">{pm.intro}</p>
+          <p className="text-sm">
+            {pm.synced(data.synced.length)}
+            {outOfDate.map((r) => (
+              <span key={r.planKey} className="ml-2 text-warn">
+                {r.planKey}: {pm.outOfDate}
+              </span>
+            ))}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Webhook: <code>{data.webhookUrl}</code>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => run("check", () => checkBillingProvider(), setCheck)}>
+              {pm.check}
+            </Button>
+            <Button
+              size="sm"
+              disabled={busy !== null}
+              onClick={() =>
+                run("sync", () => syncBillingPlans(), async (r) => {
+                  setSync(r);
+                  toast.success(pm.syncDone(r.plans.filter((p) => p.action !== "unchanged" && p.action !== "skipped").length));
+                  await queryClient.invalidateQueries({ queryKey: ["console", "billing-provider"] });
+                })
+              }
+            >
+              {pm.sync}
+            </Button>
+          </div>
+          {check && (
+            <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="provider-check">
+              <Flag ok={check.keyOk} yes={pm.keyOk} no={pm.keyBad} />
+              <Flag ok={check.webhookRegistered} yes={pm.webhookRegistered} no={pm.webhookNotRegistered} />
+              <Flag ok={check.webhookReachable} yes={pm.webhookReachable} no={pm.webhookUnreachable} />
+              {check.account && <span className="text-muted-foreground">{check.account}</span>}
+              {check.errors.map((e) => (
+                <p key={e} className="w-full text-xs text-live">
+                  {e}
+                </p>
+              ))}
+            </div>
+          )}
+          {sync && (
+            <ul className="space-y-0.5 text-sm" data-testid="provider-sync">
+              {sync.plans.map((p) => (
+                <li key={p.planKey}>
+                  <code>{p.planKey}</code>: {pm.actions[p.action]}
+                  {p.reason && <span className="text-muted-foreground"> ({p.reason})</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </Card>
   );
 }
