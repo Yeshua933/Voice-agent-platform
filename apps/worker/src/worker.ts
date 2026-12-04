@@ -2,7 +2,7 @@
 // Wakes on NOTIFY score_jobs (the agent sends it when it queues a job) and polls every
 // 30 s as a backstop. It never runs during a call, so it cannot slow the agent down.
 import pg from "pg";
-import { isEnabled, SCORE_JOBS_CHANNEL, connectionString, createPool, loadConfig } from "@vap/db";
+import { checkBudgets, isEnabled, SCORE_JOBS_CHANNEL, connectionString, createPool, loadConfig } from "@vap/db";
 import { reviewerFromEnv } from "@vap/scoring";
 import { claim, fail, finish } from "./queue.js";
 import { runRetention } from "./retention.js";
@@ -71,6 +71,14 @@ const retention = () =>
     .catch((error: Error) => console.error(`Retention failed: ${error.message}`));
 setInterval(() => void retention(), 6 * 60 * 60 * 1000);
 void retention();
+
+// Cost guard (billing plan B0): platform budget and per-business cost alerts, every 5 minutes.
+const budgets = () =>
+  checkBudgets(pool)
+    .then((n) => n > 0 && console.warn(`Cost guard: ${n} new alert(s)`))
+    .catch((error: Error) => console.error(`Cost guard check failed: ${error.message}`));
+setInterval(() => void budgets(), 5 * 60 * 1000);
+void budgets();
 
 console.info(`Scoring worker started (reviewer: ${reviewer.model})`);
 await listen();

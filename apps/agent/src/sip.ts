@@ -52,3 +52,10 @@ export function maskedCaller(headers: readonly SipHeader[]): string | null {
   const digits = user?.replace(/\D/g, "") ?? "";
   return digits.length >= 4 ? `••••${digits.slice(-4)}` : null;
 }
+
+/** The caller's full number, for the repeat-caller limit only (hashed in memory, never stored). */
+export function callerNumber(headers: readonly SipHeader[]): string | null {
+  const from = header(headers, "from");
+  const user = from ? sipUser(from) : null;
+  return user ? normalizeE164(user) : null;
+}

@@ -50,6 +50,23 @@ export class CallSession {
     });
   }
 
+  private endListeners: Array<() => void> = [];
+  get isEnded(): boolean {
+    return this.ended;
+  }
+  onEnd(listener: () => void): void {
+    this.endListeners.push(listener);
+  }
+
+  /** Maximum call length reached (B0): the agent says a short goodbye before the hang-up. */
+  sayGoodbyeForLength(): void {
+    this.sendToOpenAI({
+      type: "response.create",
+      response: { instructions: "La llamada llegó a su duración máxima. Despídete en una frase: agradece la llamada e invita a llamar de nuevo si necesita algo más." },
+    });
+    this.enqueue("max length event", () => addCallEvent(this.pool, this.call, "max_length_reached"));
+  }
+
   /** Sends events to OpenAI on the sideband socket; set once the socket is open. */
   sendToOpenAI: (event: Record<string, unknown>) => void = () => undefined;
 
@@ -132,6 +149,7 @@ export class CallSession {
   closed(code: number): Promise<unknown> {
     if (this.ended) return this.queue;
     this.ended = true;
+    for (const listener of this.endListeners) listener();
     this.enqueue("hang-up", async () => {
       await addCallEvent(this.pool, this.call, "hang_up", { close_code: code });
       await setCallStatus(this.pool, this.call, "ended");

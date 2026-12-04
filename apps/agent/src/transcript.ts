@@ -13,7 +13,7 @@ async function notify(db: Db, payload: CallNotification): Promise<void> {
 }
 
 /** Non-text events for debugging. `data` must never hold transcript text or caller details. */
-export type CallEventType = "accepted" | "greeting_sent" | "socket_error" | "realtime_error" | "transcription_failed" | "hang_up";
+export type CallEventType = "accepted" | "greeting_sent" | "socket_error" | "realtime_error" | "transcription_failed" | "hang_up" | "max_length_reached";
 
 export async function addCallEvent(
   pool: pg.Pool,

@@ -25,7 +25,14 @@ export const layoutMessages = {
   breadcrumb: "Breadcrumb",
   call: "Call",
   search: { button: "Search", placeholder: "Search pages, or calls by topic or last 4 digits", pages: "Pages", calls: "Calls", empty: "No matches.", searching: "Searching…", dialog: "Search" },
-  notifications: { button: "Notifications", empty: "You're all caught up.", soon: "Alerts for new follow-ups and failed calls will show here." },
+  notifications: {
+    button: "Notifications",
+    empty: "You're all caught up.",
+    soon: "Alerts for new follow-ups and failed calls will show here.",
+    costAlerts: "Cost alerts",
+    alert: (kind: string, pct: number) =>
+      kind === "platform_day" ? `Daily budget at ${pct}%` : kind === "platform_month" ? `Monthly budget at ${pct}%` : kind === "business_month" ? "A business passed its monthly cost alert" : kind,
+  },
   account: "Account",
   theme: { label: "Theme", system: "System", light: "Light", dark: "Dark" },
   console: {
@@ -33,7 +40,7 @@ export const layoutMessages = {
     back: "Back to the business",
     business: "Business",
     groups: { businesses: "Businesses", access: "Access", operations: "Operations", developer: "Developer" },
-    nav: { businesses: "All businesses", new: "Add a business", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", audit: "Audit log", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call" },
+    nav: { businesses: "All businesses", new: "Add a business", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call" },
   },
   comingSoon: (what: string, iteration: string) => `${what} is planned (iteration ${iteration}).`,
 };

@@ -9,7 +9,7 @@ reviewed: 2026-12-04
 
 **Up:** [Platform UI plan](platform-ui-plan.md) (done 2026-12-04). This loop builds on its roles, feature switches, settings area and admin console.
 
-**Status (2026-12-04):** `plan`. Nothing below is built. Changed the same day at the owner's request: B9 makes language a configuration per business and per location; the **no-surprise rules** below were added for clients and for the platform, with a new first iteration (B0, cost guard) and gates G7–G8. Taking real money is blocked by owner gates G1 and G2 (prices, legal and tax); everything else can be built and tested in test mode.
+**Status (2026-12-04):** `plan`, in progress; gates G1–G8 set to their defaults by the owner on 2026-12-04. Changed the same day at the owner's request: B9 makes language a configuration per business and per location; the **no-surprise rules** below were added for clients and for the platform, with a new first iteration (B0, cost guard) and gates G7–G8. Taking real money is blocked by owner gates G1 and G2 (prices, legal and tax); everything else can be built and tested in test mode.
 
 ## What this plan assumes from earlier decisions
 
@@ -247,18 +247,18 @@ Gates: `open`, `use default`, `cleared` (with the decision). Statuses: `todo`, `
 
 | Gate | Status | Decision |
 |---|---|---|
-| G1 | open | |
-| G2 | open | |
-| G3 | open | |
-| G4 | open | |
-| G5 | open | |
-| G6 | open | |
-| G7 | open | |
-| G8 | open | |
+| G1 | use default | 2026-12-04: owner said "Use defaults, start" |
+| G2 | use default | 2026-12-04: owner said "Use defaults, start" |
+| G3 | use default | 2026-12-04: owner said "Use defaults, start" |
+| G4 | use default | 2026-12-04: owner said "Use defaults, start" |
+| G5 | use default | 2026-12-04: owner said "Use defaults, start" |
+| G6 | use default | 2026-12-04: owner said "Use defaults, start" |
+| G7 | use default | 2026-12-04: owner said "Use defaults, start" |
+| G8 | use default | 2026-12-04: owner said "Use defaults, start" |
 
 | ID | Iteration | Depends on | Gate | Status | PR | Updated | Notes |
 |---|---|---|---|---|---|---|---|
-| B0 | Cost guard | — | G8 | todo | | | |
+| B0 | Cost guard | — | G8 | done | [PR 43](https://github.com/Yeshua933/Voice-agent-platform/pull/43) | 2026-12-04 | Migration 0015 (`platform_settings`, `cost_alerts`, `guard_events`); `@vap/db` cost-guard module; agent refuses repeat callers (in-memory keyed hash, no number stored) and over-budget calls when the stop is on, and ends calls at the maximum length (goodbye then `calls.hangup`); worker checks budgets every 5 min, each alert once; console Cost guard page (usage:read; new `budget:manage` for Platform owner and Billing) and alerts in the bell. Days and months are UTC |
 | B1 | Plans and entitlements | — | G1 | todo | | | |
 | B2 | Usage metering and limits | B1 | — | todo | | | |
 | B3 | Billing layer and fake Stripe | B1 | — | todo | | | |

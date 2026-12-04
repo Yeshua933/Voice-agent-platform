@@ -34,6 +34,7 @@ export const PLATFORM_PERMISSIONS = {
   "platform_team:manage": "Add and remove platform staff",
   "rates:manage": "Change price rates",
   "usage:read": "See usage and cost for every business",
+  "budget:manage": "Change platform budgets and cost limits",
   "audit:read": "Read the audit log",
   "health:read": "See system health",
   "jobs:manage": "See and retry background jobs",
@@ -68,7 +69,7 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
   platform_owner: allPlatform,
   developer: ["tenants:read", "tenants:view_as", "features:manage", "audit:read", "health:read", "jobs:manage", "events:read", "config:read", "replay:run"],
   support: ["tenants:read", "tenants:view_as", "audit:read"],
-  billing: ["tenants:read", "rates:manage", "usage:read"],
+  billing: ["tenants:read", "rates:manage", "usage:read", "budget:manage"],
 };
 
 export const ROLE_LABELS: Record<BusinessRole | PlatformRole, string> = {
