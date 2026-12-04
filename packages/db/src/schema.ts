@@ -472,6 +472,10 @@ export const subscriptions = pgTable("subscriptions", {
   provider: text("provider").notNull().default("none"),
   providerCustomerId: text("provider_customer_id"),
   providerSubscriptionId: text("provider_subscription_id"),
+  /** The owner asked to cancel; it ends at the period end with no further charge. */
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  /** When the provider's latest applied event was created, so an older event that arrives late is ignored. */
+  providerEventAt: timestamp("provider_event_at", { withTimezone: true }),
   updatedBy: text("updated_by").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: createdAt(),
@@ -498,4 +502,26 @@ export const usageNotices = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("usage_notices_once_uq").on(t.tenantId, t.period, t.kind)],
+);
+
+/**
+ * Every webhook from the billing provider (B3), kept once by its event ID. A replayed event is
+ * recognised and changes nothing; one that failed to apply is retried when it arrives again.
+ * Platform table (the column naming the business is subject_tenant_id).
+ */
+export const billingEvents = pgTable(
+  "billing_events",
+  {
+    id: text("id").primaryKey(),
+    provider: text("provider").notNull(),
+    type: text("type").notNull(),
+    subjectTenantId: text("subject_tenant_id").references(() => tenants.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+    /** What applying it did ("applied", "ignored: older than the last event", …) or the error. */
+    outcome: text("outcome"),
+    payload: jsonb("payload").notNull(),
+  },
+  (t) => [index("billing_events_received_idx").on(t.receivedAt)],
 );

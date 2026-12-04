@@ -1,0 +1,24 @@
+{
+  "name": "@vap/billing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Billing provider layer (billing plan B3): Stripe's SDK, pointed at the local fake Stripe in development and tests, checkout and portal sessions, and signed webhooks applied once to each business's subscription.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vap/db": "*",
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1",
+    "stripe": "23.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "8.23.1",
+    "typescript": "^5.8.0"
+  }
+}
