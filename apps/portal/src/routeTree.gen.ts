@@ -18,6 +18,7 @@ import { Route as AppConsoleRouteImport } from './routes/_app/console'
 import { Route as AppContextRouteImport } from './routes/_app/context'
 import { Route as AppFollowUpsRouteImport } from './routes/_app/follow-ups'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppSetupRouteImport } from './routes/_app/setup'
 import { Route as AppUsageRouteImport } from './routes/_app/usage'
 import { Route as ApiLiveRouteImport } from './routes/api/live'
 import { Route as AppAdminSplatRouteImport } from './routes/_app/admin.$'
@@ -98,6 +99,11 @@ const AppFollowUpsRoute = AppFollowUpsRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSetupRoute = AppSetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
   getParentRoute: () => AppRoute,
 } as any)
 const AppUsageRoute = AppUsageRouteImport.update({
@@ -297,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/context': typeof AppContextRoute
   '/follow-ups': typeof AppFollowUpsRoute
   '/settings': typeof AppSettingsRouteWithChildren
+  '/setup': typeof AppSetupRoute
   '/usage': typeof AppUsageRoute
   '/api/live': typeof ApiLiveRoute
   '/admin/$': typeof AppAdminSplatRoute
@@ -341,6 +348,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AppAdminRouteWithChildren
   '/context': typeof AppContextRoute
   '/follow-ups': typeof AppFollowUpsRoute
+  '/setup': typeof AppSetupRoute
   '/usage': typeof AppUsageRoute
   '/api/live': typeof ApiLiveRoute
   '/admin/$': typeof AppAdminSplatRoute
@@ -390,6 +398,7 @@ export interface FileRoutesById {
   '/_app/context': typeof AppContextRoute
   '/_app/follow-ups': typeof AppFollowUpsRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
+  '/_app/setup': typeof AppSetupRoute
   '/_app/usage': typeof AppUsageRoute
   '/api/live': typeof ApiLiveRoute
   '/_app/admin/$': typeof AppAdminSplatRoute
@@ -439,6 +448,7 @@ export interface FileRouteTypes {
     | '/context'
     | '/follow-ups'
     | '/settings'
+    | '/setup'
     | '/usage'
     | '/api/live'
     | '/admin/$'
@@ -483,6 +493,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/context'
     | '/follow-ups'
+    | '/setup'
     | '/usage'
     | '/api/live'
     | '/admin/$'
@@ -531,6 +542,7 @@ export interface FileRouteTypes {
     | '/_app/context'
     | '/_app/follow-ups'
     | '/_app/settings'
+    | '/_app/setup'
     | '/_app/usage'
     | '/api/live'
     | '/_app/admin/$'
@@ -644,6 +656,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/setup': {
+      id: '/_app/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof AppSetupRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/usage': {
@@ -1017,6 +1036,7 @@ interface AppRouteChildren {
   AppContextRoute: typeof AppContextRoute
   AppFollowUpsRoute: typeof AppFollowUpsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
+  AppSetupRoute: typeof AppSetupRoute
   AppUsageRoute: typeof AppUsageRoute
 }
 
@@ -1027,6 +1047,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppContextRoute: AppContextRoute,
   AppFollowUpsRoute: AppFollowUpsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
+  AppSetupRoute: AppSetupRoute,
   AppUsageRoute: AppUsageRoute,
 }
 
