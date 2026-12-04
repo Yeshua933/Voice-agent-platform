@@ -1,5 +1,5 @@
 // Visible text for the business context editor (gate D2).
-import { catalogue } from "../lib/i18n";
+import { catalogue, fmt } from "../lib/i18n";
 const en = {
   title: "Knowledge",
   intro: "What the agent knows about this business. Save a draft, check the preview, then publish: the agent uses the new version from its next call. Calls already in progress keep the version they started with.",
@@ -56,7 +56,7 @@ const en = {
   actions: { save: "Save draft", publish: "Publish", discard: "Discard draft", restore: "Restore as draft", saving: "Saving…", publishing: "Publishing…" },
   versions: "Version history",
   status: { draft: "Draft", published: "Live", archived: "Old" } as Record<string, string>,
-  by: (who: string | null, when: string) => `${who ?? "—"} · ${new Date(when).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}`,
+  by: (who: string | null, when: string) => `${who ?? "—"} · ${fmt.dateTime(when)}`,
   preview: "What the agent gets",
   tokens: (n: number) => `≈ ${n} tokens per turn`,
   tokensHelp: "The agent re-reads these instructions on every turn, so a longer context raises the cost of every call.",
@@ -123,7 +123,7 @@ const es: typeof en = {
   actions: { save: "Guardar borrador", publish: "Publicar", discard: "Descartar borrador", restore: "Restaurar como borrador", saving: "Guardando…", publishing: "Publicando…" },
   versions: "Historial de versiones",
   status: { draft: "Borrador", published: "Activa", archived: "Anterior" } as Record<string, string>,
-  by: (who: string | null, when: string) => `${who ?? "—"} · ${new Date(when).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}`,
+  by: (who: string | null, when: string) => `${who ?? "—"} · ${fmt.dateTime(when)}`,
   preview: "Lo que recibe el agente",
   tokens: (n: number) => `≈ ${n} tokens por turno`,
   tokensHelp: "El agente vuelve a leer estas instrucciones en cada turno, así que un contexto más largo sube el costo de cada llamada.",

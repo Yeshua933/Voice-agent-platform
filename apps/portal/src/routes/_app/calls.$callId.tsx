@@ -13,7 +13,7 @@ import { inboxMessages as m } from "../../messages/inbox";
 import { RUBRIC_V1 } from "@vap/scoring";
 import { getCallDetails, rateCall, setFollowUp } from "../../server/fns";
 import { followUpMessages as fm } from "../../messages/follow-ups";
-import { currentLocale } from "../../lib/i18n";
+import { currentLocale, fmt } from "../../lib/i18n";
 
 interface ToolLine {
   id: string;
@@ -168,7 +168,7 @@ function CallView() {
           {call.events.length === 0 && <li className="text-muted-foreground">{m.details.none}</li>}
           {call.events.map((e, i) => (
             <li key={i} className="flex gap-3">
-              <span className="w-24 shrink-0 tabular-nums text-muted-foreground">{new Date(e.at).toLocaleTimeString(currentLocale(), { timeStyle: "medium" })}</span>
+              <span className="w-24 shrink-0 tabular-nums text-muted-foreground">{fmt.time(e.at, true)}</span>
               {m.events[e.type] ?? e.type}
             </li>
           ))}
@@ -257,7 +257,7 @@ function Transcript({
                 {l.speaker === "agent" ? m.agent : m.caller}
                 {l.source === "transcription" && <span data-testid="transcribed"> · {m.transcribed}</span>}
                 {" · "}
-                {new Date(l.at).toLocaleTimeString(currentLocale(), { timeStyle: "medium" })}
+                {fmt.time(l.at, true)}
                 {costBySeq?.[l.seq] && (
                   <span className="float-right tabular-nums" title={m.cost.lineTitle} data-testid="line-cost">
                     {formatUsd(costBySeq[l.seq])}
@@ -290,7 +290,7 @@ function Aside({ call, onShowScore }: { call: CallData; onShowScore: () => void 
     [d.status, <StatusBadge key="s" status={call.status} />],
     [d.caller, call.callerMasked ?? d.none],
     [d.called, call.calledNumber],
-    [d.started, new Date(call.startedAt).toLocaleString(currentLocale(), { dateStyle: "medium", timeStyle: "medium" })],
+    [d.started, fmt.dateTime(call.startedAt, { seconds: true })],
     [d.duration, formatDuration(elapsed)],
     [d.context, call.contextVersion ? `v${call.contextVersion}` : d.none],
     [d.topic, call.topic ?? d.none],

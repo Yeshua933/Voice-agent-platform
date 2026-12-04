@@ -18,7 +18,7 @@ import { cn } from "../../lib/utils";
 import { callsMessages as cm } from "../../messages/calls";
 import { inboxMessages as m } from "../../messages/inbox";
 import { getCalls, type CallFiltersInput } from "../../server/fns";
-import { currentLocale } from "../../lib/i18n";
+import { currentLocale, fmt } from "../../lib/i18n";
 import { GettingStarted } from "../../components/onboarding/checklist";
 
 /** Calls list (P5 list pattern): built-in and saved views, filter chips, columns, live updates. */
@@ -87,7 +87,7 @@ function CallsList() {
       showScore && { id: "score", label: c.score, width: "4.5rem", cell: (r) => (r.score !== null ? <ScoreBadge score={r.score} /> : <span className="text-muted-foreground">—</span>) },
       showFollowUp && { id: "followUp", label: c.followUp, width: "7.5rem", cell: (r) => (r.followUp === "none" ? <span className="text-muted-foreground">—</span> : m.followUp[r.followUp]) },
       { id: "duration", label: c.duration, width: "5rem", align: "right", cell: (r) => <Duration call={r} /> },
-      { id: "started", label: c.started, width: "9.5rem", cell: (r) => new Date(r.startedAt).toLocaleString(currentLocale(), { dateStyle: "medium", timeStyle: "short" }) },
+      { id: "started", label: c.started, width: "9.5rem", cell: (r) => fmt.dateTime(r.startedAt) },
       showCost && {
         id: "cost",
         label: c.cost,

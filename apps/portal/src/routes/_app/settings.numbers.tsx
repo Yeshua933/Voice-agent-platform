@@ -5,7 +5,7 @@ import { Badge } from "../../components/ui/badge";
 import { TBody, THead, Table, Td, Th, Tr } from "../../components/ui/table";
 import { setupMessages as m } from "../../messages/setup";
 import { getBusinessSettings } from "../../server/fns";
-import { currentLocale } from "../../lib/i18n";
+import { currentLocale, fmt } from "../../lib/i18n";
 
 export const Route = createFileRoute("/_app/settings/numbers")({
   component: Numbers,
@@ -41,7 +41,7 @@ function Numbers() {
                 <Td>
                   <Badge tone={x.active ? "ok" : "neutral"}>{x.active ? n.active : n.inactive}</Badge>
                 </Td>
-                <Td className="text-muted-foreground">{new Date(x.createdAt).toLocaleDateString(currentLocale(), { dateStyle: "medium" })}</Td>
+                <Td className="text-muted-foreground">{fmt.date(x.createdAt)}</Td>
               </Tr>
             ))}
           </TBody>

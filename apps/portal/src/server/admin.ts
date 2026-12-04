@@ -99,10 +99,24 @@ export async function health() {
  * calls until the owner publishes it), the Better Auth organization, and the owner's account
  * and membership. The owner then signs in with an email link.
  */
-export async function createBusiness(input: { id: string; name: string; timezone: string; phone: string; ownerEmail: string; planKey?: string }, by: string) {
+/**
+ * A new business, its owner and a Knowledge draft. `phone` is the agent's number (staff assign it;
+ * self-serve sign-ups get one later, B13); `publicPhone` is the business's own line for callers.
+ */
+export async function createBusiness(
+  input: { id: string; name: string; timezone: string; phone?: string; publicPhone?: string; ownerEmail: string; planKey?: string; country?: string; locale?: string },
+  by: string,
+) {
   await withAdmin(pool, async (db) => {
-    await db.insert(tenants).values({ id: input.id, name: input.name, slug: input.id, timezone: input.timezone, country: suggestCountry(input.phone, input.timezone) });
-    await db.insert(phoneNumbers).values({ e164: input.phone, tenantId: input.id, label: "Added from the admin overview" });
+    await db.insert(tenants).values({
+      id: input.id,
+      name: input.name,
+      slug: input.id,
+      timezone: input.timezone,
+      country: input.country ?? suggestCountry(input.phone ?? input.publicPhone, input.timezone),
+      locale: input.locale ?? null,
+    });
+    if (input.phone) await db.insert(phoneNumbers).values({ e164: input.phone, tenantId: input.id, label: "Added from the admin overview" });
     // Billing (B1, B10): a pilot (no charge) is comped by staff now; any other plan waits for the
     // owner to start it on the Billing page (free trial, then their card), so nothing is charged here.
     const planKey = input.planKey ?? "piloto";
@@ -117,7 +131,7 @@ export async function createBusiness(input: { id: string; name: string; timezone
       name: input.name,
       location: "Pendiente",
       website: "https://example.com/",
-      publicPhone: input.phone,
+      publicPhone: input.publicPhone ?? input.phone ?? "",
       publishedHours: "Pendiente de confirmar",
       services: ["Pendiente"],
       sectors: [],

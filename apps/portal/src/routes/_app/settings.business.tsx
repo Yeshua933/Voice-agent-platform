@@ -6,12 +6,11 @@ import { Button } from "../../components/ui/button";
 import { Input, Select } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { toast } from "../../components/ui/toaster";
-import { LOCALES, LOCALE_NAMES, currentLocale, type Locale } from "../../lib/i18n";
+import { LOCALES, LOCALE_NAMES, countryName, type Locale } from "../../lib/i18n";
 import { setupMessages as m } from "../../messages/setup";
 
 /** Countries a business can pick (B9). Mexico first; more are added with their languages. */
 const COUNTRIES = ["MX", "US", "CO", "ES", "AR", "CL", "PE", "CA", "GT"];
-const countryName = (code: string) => new Intl.DisplayNames([currentLocale()], { type: "region" }).of(code) ?? code;
 import { getBusinessSettings, saveBusinessSettings } from "../../server/fns";
 
 export const Route = createFileRoute("/_app/settings/business")({

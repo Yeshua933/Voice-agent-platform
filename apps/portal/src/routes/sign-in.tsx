@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { CheckCircle2, MailCheck, PhoneCall } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "../components/ui/badge";
@@ -64,6 +64,12 @@ function SignIn() {
               </>
             )}
           </div>
+          <p className="text-center text-sm text-muted-foreground">
+            {m.noAccount}{" "}
+            <Link to="/sign-up" search={{ code: undefined }} className="font-medium text-primary hover:underline">
+              {m.signUp}
+            </Link>
+          </p>
         </div>
       </main>
     </div>

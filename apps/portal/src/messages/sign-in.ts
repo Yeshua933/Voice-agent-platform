@@ -17,6 +17,8 @@ const en = {
   devPasswordNote: "Password sign-in works in development only.",
   orLink: "or",
   dev: "Development",
+  noAccount: "New here?",
+  signUp: "Create an account",
 };
 
 const es: typeof en = {
@@ -37,6 +39,8 @@ const es: typeof en = {
   devPasswordNote: "Entrar con contraseña solo funciona en desarrollo.",
   orLink: "o",
   dev: "Desarrollo",
+  noAccount: "¿Eres nuevo?",
+  signUp: "Crea una cuenta",
 };
 
 export const signInMessages = catalogue(en, es);

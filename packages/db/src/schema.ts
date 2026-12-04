@@ -695,3 +695,27 @@ export const onboarding = pgTable("onboarding", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   liveAt: timestamp("live_at", { withTimezone: true }),
 });
+
+/**
+ * Self-serve sign-up requests (billing plan B13). The verification token and the requester's IP
+ * address are stored only as hashes. A verified request creates the business; the email domain
+ * and phone are kept to allow one trial per domain and per phone number.
+ */
+export const signupRequests = pgTable(
+  "signup_requests",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    email: text("email").notNull(),
+    emailDomain: text("email_domain").notNull(),
+    phone: text("phone").notNull(),
+    businessName: text("business_name").notNull(),
+    country: text("country").notNull(),
+    locale: text("locale").notNull(),
+    ipHash: text("ip_hash").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    createdAt: createdAt(),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    subjectTenantId: text("subject_tenant_id").references(() => tenants.id),
+  },
+  (t) => [uniqueIndex("signup_requests_token_idx").on(t.tokenHash), index("signup_requests_email_idx").on(t.email), index("signup_requests_ip_idx").on(t.ipHash, t.createdAt)],
+);

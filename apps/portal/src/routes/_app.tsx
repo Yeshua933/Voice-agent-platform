@@ -13,7 +13,7 @@ import { formatMxn } from "../lib/money";
 import { cn } from "../lib/utils";
 import { layoutMessages as m } from "../messages/layout";
 import { getShell, setActiveBusiness, stopViewingAs } from "../server/fns";
-import { currentLocale } from "../lib/i18n";
+import { currentLocale, fmt } from "../lib/i18n";
 
 /** Signed-in layout: sidebar, top bar with search and account menu, and the page. */
 export const Route = createFileRoute("/_app")({
@@ -95,7 +95,7 @@ function AppLayout() {
   // Billing state (B7): the banner shows the next thing a business must know about its plan.
   const canBilling = canAny(shell, ["billing:read"]);
   const b = shell.chrome.billing;
-  const day = (iso: string) => new Date(iso).toLocaleDateString(currentLocale(), { dateStyle: "long" });
+  const day = (iso: string) => fmt.date(iso, "long");
   const billingNote = !b
     ? null
     : b.graceEndsAt

@@ -6,7 +6,7 @@ import { Card } from "../../components/ui/card";
 import { cn } from "../../lib/utils";
 import { usageMessages as m } from "../../messages/usage";
 import { getUsage } from "../../server/fns";
-import { currentLocale } from "../../lib/i18n";
+import { currentLocale, fmt } from "../../lib/i18n";
 
 /** A business's usage this billing period (B2): minutes only, never money. */
 export const Route = createFileRoute("/_app/usage")({
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_app/usage")({
   component: Usage,
 });
 
-const date = (iso: string) => new Date(iso).toLocaleDateString(currentLocale(), { dateStyle: "medium" });
+const date = (iso: string) => fmt.date(iso);
 
 function Bar({ value, max, tone }: { value: number; max: number; tone: string }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
@@ -53,7 +53,7 @@ function Usage() {
           <div className="text-xs text-muted-foreground">{m.used}</div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-semibold tabular-nums" data-testid="used-minutes">
-              {u.usedMinutes.toLocaleString(currentLocale())}
+              {fmt.number(u.usedMinutes)}
             </span>
             <span className="text-sm text-muted-foreground">{m.of(u.includedMinutes)}</span>
           </div>
@@ -64,7 +64,7 @@ function Usage() {
           <div className="text-xs text-muted-foreground">{m.extra}</div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-semibold tabular-nums" data-testid="extra-minutes">
-              {u.extraMinutes > 0 ? u.extraMinutes.toLocaleString(currentLocale()) : m.extraNone}
+              {u.extraMinutes > 0 ? fmt.number(u.extraMinutes) : m.extraNone}
             </span>
           </div>
           {u.extraLimit > 0 && <Bar value={u.extraMinutes} max={u.extraLimit} tone={u.extraMinutes >= u.extraLimit ? "bg-live" : "bg-warn"} />}

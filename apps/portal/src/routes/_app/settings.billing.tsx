@@ -15,7 +15,7 @@ import { formatMxn } from "../../lib/money";
 import { cn } from "../../lib/utils";
 import { billingMessages as m } from "../../messages/billing";
 import { cancelPlan, confirmPlan, getBilling, openBillingPortal, quotePlan, saveExtraLimit } from "../../server/fns";
-import { currentLocale } from "../../lib/i18n";
+import { currentLocale, fmt } from "../../lib/i18n";
 
 /** Settings → Billing (billing plan B5): plan, next bill so far, extra-minutes limit, plan changes and invoices. */
 export const Route = createFileRoute("/_app/settings/billing")({
@@ -27,7 +27,7 @@ type Data = NonNullable<Awaited<ReturnType<typeof getBilling>>>;
 type Quote = Awaited<ReturnType<typeof quotePlan>>;
 
 const pesos = (centavos: number) => formatMxn(centavos / 100);
-const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(currentLocale(), { dateStyle: "medium" }) : "—");
+const date = (iso: string | null | undefined) => (iso ? fmt.date(iso) : "—");
 const STATUS_TONE: Record<string, "ok" | "warn" | "live" | "neutral" | "info"> = { active: "ok", trial: "info", past_due: "live", suspended: "live", canceled: "neutral", comped: "neutral", onboarding: "neutral" };
 
 function BillingPage() {
@@ -205,7 +205,8 @@ function PlanPicker({ data, onChanged }: { data: Data; onChanged: () => void }) 
     <SettingsSection title={m.plans.title} description={m.plans.description} testId="plan-picker">
       <div className="grid gap-3 sm:grid-cols-2">
         {data.plans.map((p) => {
-          const current = p.key === data.plan.key && data.status !== "canceled";
+          // A plan not started yet (B13 self-serve, staff "owner starts it") is not current: it can be chosen.
+          const current = p.key === data.plan.key && data.status !== "canceled" && data.status !== "onboarding";
           const scheduled = data.scheduled?.key === p.key;
           return (
             <Card key={p.key} className={cn("flex flex-col gap-2 p-4", current && "border-primary")} data-testid="billing-plan" data-key={p.key}>

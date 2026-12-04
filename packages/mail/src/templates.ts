@@ -120,6 +120,12 @@ const es: Catalog = {
     action: "Ver recibo",
     why: `Recibes este correo porque eres dueño de ${d.business}.`,
   }),
+  signup_verify: (d) => ({
+    subject: `Confirma tu correo para crear ${d.business}`,
+    body: [`Recibimos una solicitud para crear la cuenta de ${d.business}.`, "Confirma que este es tu correo para crearla y empezar a configurar tu asistente. El enlace vence en 24 horas."],
+    action: "Confirmar y crear mi cuenta",
+    why: "Recibes este correo porque alguien se registró con tu dirección. Si no fuiste tú, ignóralo: no se creará nada.",
+  }),
 };
 
 const en: Catalog = {
@@ -209,6 +215,12 @@ const en: Catalog = {
     body: [`We received ${d.amount} from ${d.business}. Thank you.`, "Your receipt is at the link."],
     action: "See receipt",
     why: `You got this email because you own ${d.business}.`,
+  }),
+  signup_verify: (d) => ({
+    subject: `Confirm your email to create ${d.business}`,
+    body: [`We received a request to create the ${d.business} account.`, "Confirm this is your email to create it and start setting up your assistant. The link expires in 24 hours."],
+    action: "Confirm and create my account",
+    why: "You got this email because someone signed up with your address. If it wasn't you, ignore it: nothing will be created.",
   }),
   // Platform staff only (the console stays in English, gate G6).
   cost_alert: (d) => ({
