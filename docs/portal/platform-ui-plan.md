@@ -9,7 +9,7 @@ reviewed: 2026-12-03
 
 **Up:** [Call portal progress](PROGRESS.md). The build loop (I0–I19) is done; this loop changes the look, the layout and who may do what. Owner gates H1 (real test call), D4 (review model) and H2 (privacy sign-off) from the build loop still apply and are not blocked by this work.
 
-**Status (2026-12-03):** `plan`, P1–P3 done. Direction approved by the owner on 2026-12-03 ("that all looks good"), including the admin/developer console. Nothing below is built yet.
+**Status (2026-12-03):** `plan`, P1–P4 done. Direction approved by the owner on 2026-12-03 ("that all looks good"), including the admin/developer console. Nothing below is built yet.
 
 ## What changes, in short
 
@@ -228,7 +228,7 @@ Statuses: `todo`, `in_progress`, `done`, `blocked`.
 | P1 | Theme and base components | — | done | [PR 25](https://github.com/Yeshua933/Voice-agent-platform/pull/25) | 2026-12-03 | Zinc neutrals + blue accent, light/dark, Inter self-hosted; Radix-based dialog, sheet, menu, tooltip, tabs, switch, checkbox, command, toast; all text pairs ≥4.5:1. Old hand-made sheets kept (restyled) until P5/P6 |
 | P2 | App shell | P1 | done | [PR 26](https://github.com/Yeshua933/Voice-agent-platform/pull/26) | 2026-12-03 | Sidebar (Work, Agent, Setup, Platform; collapsible, phone drawer), business switcher menu, breadcrumbs, Ctrl+K search (pages + calls by topic/digits), notifications placeholder, user menu with System/Light/Dark theme. Context relabelled Knowledge in the nav (page rename in P6); Insights group hidden until it has a page |
 | P3 | Roles and permissions | P2 | done | [PR 27](https://github.com/Yeshua933/Voice-agent-platform/pull/27) | 2026-12-03 | Catalog and roles in `apps/portal/src/lib/access.ts` (not `packages/auth`: only the portal uses it yet). `platform_staff` table (migration 0011); `member.role` 'member' → 'viewer'. Every server function and both live streams check a permission; pages hide and 404. View-as is now read-only (was owner-level). `npm run db:seed-roles` adds one test user per role. Smoke: 9 roles checked by sign-in |
-| P4 | Feature switches | P3 | todo | | | |
+| P4 | Feature switches | P3 | done | PR_LINK | 2026-12-03 | `features` + `tenant_features` (migration 0012, RLS on tenant_features), catalog seeded in the migration; `featureStates`/`isEnabled`/`setTenantFeature` in `@vap/db`. Gated: follow_ups, knowledge_gaps, scoring (portal + worker), tools.test_lookup; scoring.ai_reviewer and branding are catalogued for D4/P11. `setBusinessFeature` server function (features:manage, audited) ready for the P8 console. Deviation: live_transcript and retention not made switchable (see PR) |
 | P5 | List and record patterns: Calls | P2 | todo | | | |
 | P6 | Follow-ups and Knowledge | P5 | todo | | | |
 | P7 | Business setup area | P4, P6 | todo | | | |

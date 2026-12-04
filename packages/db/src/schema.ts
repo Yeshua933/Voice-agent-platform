@@ -308,3 +308,39 @@ export const platformStaff = pgTable("platform_staff", {
   addedBy: text("added_by").notNull(),
   addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Feature switches (P4). The catalog is platform-wide; `killed` turns a feature off for every
+ * business at once. A business's own setting (tenant_features) wins over the default.
+ * Decision order: killed → off; else the business's setting; else default_enabled.
+ */
+export const featureStage = pgEnum("feature_stage", ["alpha", "beta", "ready"]);
+
+export const features = pgTable("features", {
+  key: text("key").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  stage: featureStage("stage").notNull().default("ready"),
+  defaultEnabled: boolean("default_enabled").notNull(),
+  /** May the platform-wide kill switch be used? False for features that protect privacy. */
+  killable: boolean("killable").notNull().default(true),
+  killed: boolean("killed").notNull().default(false),
+});
+
+export const tenantFeatures = pgTable(
+  "tenant_features",
+  {
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    key: text("key")
+      .notNull()
+      .references(() => features.key),
+    enabled: boolean("enabled").notNull(),
+    settings: jsonb("settings").notNull().default({}),
+    reason: text("reason"),
+    updatedBy: text("updated_by").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.key] })],
+);

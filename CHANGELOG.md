@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Portal P4: feature switches per business with a platform-wide kill switch. Follow-ups, unanswered questions, scoring (also skipped by the worker) and the test tool can be turned off per business; navigation, pages and server functions follow the switch.
+
 - Portal P3: roles and permissions. Business roles Owner, Admin, Manager, Staff and Viewer; platform roles Platform owner, Developer, Support and Billing in a new `platform_staff` table (PLATFORM_ADMIN_EMAILS now only bootstraps the first owner). Every server function checks a named permission; Staff see only follow-ups assigned to them; viewing a business as platform staff is read-only. `npm run db:seed-roles` adds one test user per role.
 
 - Portal P2: sidebar navigation grouped by Work, Agent, Setup and Platform, a business switcher, breadcrumbs, Ctrl+K search for pages and calls, and an account menu with a light/dark/system theme choice.

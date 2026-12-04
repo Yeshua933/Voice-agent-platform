@@ -12,7 +12,9 @@ import { discardDraft, listGaps, listVersions, publishDraft, restoreAsDraft, sav
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
 import type { BusinessPermission, PlatformPermission } from "../lib/access";
 import { readableCallTenant } from "./guard";
-import { VIEW_AS_COOKIE, can, canPlatform, currentUser, tenantsWhere } from "./session";
+import { featureStates, setTenantFeature, type FeatureKey } from "@vap/db";
+import { pool } from "./db";
+import { VIEW_AS_COOKIE, can, canPlatform, currentUser, featureOn, tenantsWhere } from "./session";
 
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
   const me = await currentUser(getRequest());
@@ -25,6 +27,7 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     viewingAsAdmin: me.viewingAsAdmin,
     memberships: me.memberships,
     active: me.active,
+    features: me.features,
   };
 });
 
@@ -66,8 +69,10 @@ export const getCalls = createServerFn({ method: "GET" })
     const rows = await listCalls(tenantId, { ...data, q: data.q || undefined });
     // Gate D3: dollar amounts leave the server only with calls:read_cost (platform staff who may see usage).
     const showCost = can(me, "calls:read_cost");
+    const showScore = featureOn(me, "scoring");
     return rows.map(({ costTotalUsd, costBasis, ...r }) => ({
       ...r,
+      score: showScore ? r.score : null,
       cost: showCost ? { totalUsd: costTotalUsd, basis: costBasis } : null,
       startedAt: r.startedAt.toISOString(),
       durationSeconds: r.endedAt ? Math.max(0, Math.round((r.endedAt.getTime() - r.startedAt.getTime()) / 1000)) : null,
@@ -99,18 +104,21 @@ export const getCallDetails = createServerFn({ method: "GET" })
     if (!tenantId) return null;
     const call = await callDetails(tenantId, data.callId);
     if (!call) return null;
+    const features = tenantId === me.active?.tenantId ? me.features : await featureStates(pool, tenantId);
     // Reading a customer's call as platform staff ("view as") is always logged.
     if (me.memberships.find((m) => m.tenantId === tenantId)?.role === "view_as") await audit(me.email, "view_call", tenantId, data.callId);
     return {
       ...call,
       // Gate D3: cost only with calls:read_cost.
       cost: can(me, "calls:read_cost", tenantId) ? await callCost(tenantId, data.callId) : null,
-      score: call.score
+      score: call.score && features.scoring
         ? { ...call.score, criteria: call.score.criteria as Record<string, ScoreCriterion>, flags: call.score.flags as ScoreFlag[], at: call.score.at.toISOString() }
         : null,
       myRating: await myRating(tenantId, data.callId, me.userId).then((r) => (r ? { ...r, at: r.at.toISOString() } : null)),
       canRate: can(me, "calls:rate", tenantId),
-      canSendToFollowUps: can(me, "follow_ups:write", tenantId),
+      canSendToFollowUps: can(me, "follow_ups:write", tenantId) && Boolean(features.follow_ups),
+      scoringOn: Boolean(features.scoring),
+      followUpsOn: Boolean(features.follow_ups),
       tenantId,
       startedAt: call.startedAt.toISOString(),
       endedAt: iso(call.endedAt),
@@ -146,8 +154,12 @@ async function requireActive(permission?: BusinessPermission) {
 
 export const getContext = createServerFn({ method: "GET" }).handler(async () => {
   const { me, tenantId } = await requireActive("context:read");
-  const [versions, gaps] = await Promise.all([listVersions(tenantId), listGaps(tenantId)]);
+  const gapsOn = featureOn(me, "knowledge_gaps");
+  const [versions, gaps] = await Promise.all([listVersions(tenantId), gapsOn ? listGaps(tenantId) : Promise.resolve([])]);
   return {
+    gapsOn,
+    /** Tools the platform has switched on for this business (feature "tools.<name>"). */
+    availableTools: TOOL_CATALOG.filter((t) => featureOn(me, `tools.${t.name}`)).map((t) => t.name),
     canEdit: can(me, "context:edit"),
     canPublish: can(me, "context:publish"),
     gaps,
@@ -173,6 +185,8 @@ export const saveContextDraft = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { me, tenantId } = await requireActive("context:edit");
+    const blocked = (data.enabledTools ?? []).filter((name) => !featureOn(me, `tools.${name}`));
+    if (blocked.length) throw new Error(`Not available for this business: ${blocked.join(", ")}`);
     await saveDraft(tenantId, { ...data.profile, businessId: tenantId }, me.email, data.note || null, data.resolvesGaps ?? [], data.enabledTools);
     return { ok: true };
   });
@@ -213,6 +227,7 @@ export const rateCall = createServerFn({ method: "POST" })
 
 export const getFollowUps = createServerFn({ method: "GET" }).handler(async () => {
   const { me, tenantId } = await requireActive();
+  if (!featureOn(me, "follow_ups")) throw new Error("Follow-ups are switched off for this business");
   const all = can(me, "follow_ups:read");
   if (!all && !can(me, "follow_ups:read_assigned")) throw new Error("You don't have permission to see follow-ups in this business");
   const [cards, people] = await Promise.all([listFollowUps(tenantId, all ? undefined : me.email), assignees(tenantId)]);
@@ -254,6 +269,7 @@ export const setFollowUp = createServerFn({ method: "POST" })
     // The call may belong to any business the user can work in (e.g. opened from a link).
     const tenantId = await readableCallTenant(me, data.callId);
     if (!tenantId || !can(me, "follow_ups:write", tenantId)) throw new Error("You don't have permission to change this follow-up");
+    if (!(await featureStates(pool, tenantId)).follow_ups) throw new Error("Follow-ups are switched off for this business");
     // Staff (assigned follow-ups only) may move and note their own, not reassign them.
     if (data.assignedTo !== undefined && !can(me, "follow_ups:read", tenantId)) throw new Error("You don't have permission to reassign follow-ups");
     if (data.assignedTo) {
@@ -333,5 +349,18 @@ export const createAdminBusiness = createServerFn({ method: "POST" })
     if ((await allTenants()).some((t) => t.id === data.id)) throw new Error("A business with that ID already exists");
     await createBusiness(data, me.email);
     await audit(me.email, "create_business", data.id);
+    return { ok: true };
+  });
+
+// ---- Feature switches (P4). The console page comes in P8; this is the function it will call.
+
+export const setBusinessFeature = createServerFn({ method: "POST" })
+  .validator(z.object({ tenantId: z.string().min(1), key: z.string().min(1).max(80), enabled: z.boolean(), reason: z.string().trim().max(300).optional() }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("features:manage");
+    if (!(await allTenants()).some((t) => t.id === data.tenantId)) throw new Error("Not found");
+    if (!(data.key in (await featureStates(pool, data.tenantId)))) throw new Error("Unknown feature");
+    await setTenantFeature(pool, { tenantId: data.tenantId, key: data.key as FeatureKey, enabled: data.enabled, reason: data.reason || null, by: me.email });
+    await audit(me.email, `feature_${data.enabled ? "on" : "off"}:${data.key}`, data.tenantId);
     return { ok: true };
   });

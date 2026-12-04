@@ -264,7 +264,7 @@ function Details({ call, onShowLine, agentSeqs }: { call: CallData; onShowLine: 
           </div>
         ))}
       </dl>
-      <ScorePanel call={call} onShowLine={onShowLine} />
+      {call.scoringOn && <ScorePanel call={call} onShowLine={onShowLine} />}
       {call.cost && <CostBreakdown cost={call.cost} agentSeqs={agentSeqs} />}
       <div>
         <h3 className="mb-1 font-medium">{d.events}</h3>
@@ -436,9 +436,11 @@ function FollowUpControl({ call }: { call: CallData }) {
     return (
       <span className="flex flex-wrap items-center gap-2" data-testid="follow-up-status">
         <span>{m.followUp[call.followUp] ?? call.followUp}</span>
-        <Link to="/follow-ups" search={{ open: call.id }} className="text-primary hover:underline">
-          {fm.inbox.open}
-        </Link>
+        {call.followUpsOn && (
+          <Link to="/follow-ups" search={{ open: call.id }} className="text-primary hover:underline">
+            {fm.inbox.open}
+          </Link>
+        )}
       </span>
     );
   }

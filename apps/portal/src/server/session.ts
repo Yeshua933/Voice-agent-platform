@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { schema, withAdmin } from "@vap/db";
+import { featureStates, schema, withAdmin, type FeatureKey } from "@vap/db";
 import {
   BUSINESS_ROLE_PERMISSIONS,
   PLATFORM_ROLE_PERMISSIONS,
@@ -66,10 +66,18 @@ export interface PortalUser {
   active: Membership | null;
   /** True when platform staff are looking at a business they are not a member of (banner + audit). */
   viewingAsAdmin: boolean;
+  /** Feature switches for the active business (P4), as { key: on }. Empty without one. */
+  features: Record<string, boolean>;
 }
 
 /** The signed-in user, their businesses (organization ID = tenant ID), roles and permissions. */
 export async function currentUser(request: Request): Promise<PortalUser | null> {
+  const user = await resolveUser(request);
+  if (!user) return null;
+  return { ...user, features: user.active ? await featureStates(pool, user.active.tenantId) : {} };
+}
+
+async function resolveUser(request: Request): Promise<Omit<PortalUser, "features"> | null> {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return null;
   const rows = await authPool.query<{ tenant_id: string; name: string; role: string }>(
@@ -108,6 +116,11 @@ export async function currentUser(request: Request): Promise<PortalUser | null> 
 export function can(user: PortalUser, permission: BusinessPermission, tenantId = user.active?.tenantId): boolean {
   if (!tenantId) return false;
   return user.memberships.find((m) => m.tenantId === tenantId)?.permissions.includes(permission) ?? false;
+}
+
+/** Is a feature switched on for the user's active business? */
+export function featureOn(user: PortalUser, key: FeatureKey): boolean {
+  return user.features[key] ?? false;
 }
 
 /** May the user do this on the platform (admin console)? */

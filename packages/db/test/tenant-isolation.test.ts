@@ -15,6 +15,7 @@ import {
   costLines,
   priceRates,
   scoreJobs,
+  tenantFeatures,
   toolCalls,
   transcriptLines,
   unansweredQuestions,
@@ -74,6 +75,7 @@ async function addSampleCall(tenantId: string, openaiCallId: string): Promise<vo
     await db.insert(callRatings).values({ callId, tenantId, userId: "test-user", thumbsUp: true });
     await db.insert(unansweredQuestions).values({ tenantId, callId, transcriptSeq: 2, question: "¿Cuánto cuesta?" });
     await db.insert(scoreJobs).values({ tenantId, callId });
+    await db.insert(tenantFeatures).values({ tenantId, key: "follow_ups", enabled: true, updatedBy: "test" });
   });
 }
 

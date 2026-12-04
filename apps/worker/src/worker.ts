@@ -2,7 +2,7 @@
 // Wakes on NOTIFY score_jobs (the agent sends it when it queues a job) and polls every
 // 30 s as a backstop. It never runs during a call, so it cannot slow the agent down.
 import pg from "pg";
-import { SCORE_JOBS_CHANNEL, connectionString, createPool, loadConfig } from "@vap/db";
+import { isEnabled, SCORE_JOBS_CHANNEL, connectionString, createPool, loadConfig } from "@vap/db";
 import { reviewerFromEnv } from "@vap/scoring";
 import { claim, fail, finish } from "./queue.js";
 import { runRetention } from "./retention.js";
@@ -24,7 +24,10 @@ async function drain(): Promise<void> {
       again = false;
       for (let job = await claim(pool); job; job = await claim(pool)) {
         try {
-          const outcome = await scoreCall(pool, reviewer, job.tenant_id, job.call_id);
+          // Feature switch (P4): a business with scoring off gets no score; the job is closed.
+          const outcome = (await isEnabled(pool, job.tenant_id, "scoring"))
+            ? await scoreCall(pool, reviewer, job.tenant_id, job.call_id)
+            : ({ kind: "skipped", reason: "scoring is switched off for this business" } as const);
           await finish(pool, job);
           console.info(
             outcome.kind === "scored"

@@ -14,6 +14,8 @@ export type NavItem = {
   anyOf?: BusinessPermission[];
   /** Shown to platform staff only. */
   platform?: boolean;
+  /** Shown only when this feature is switched on for the active business (P4). */
+  feature?: string;
 };
 export type NavGroup = { label: string; items: NavItem[] };
 
@@ -22,7 +24,7 @@ export const navGroups: NavGroup[] = [
     label: m.groups.work,
     items: [
       { to: "/calls", label: m.nav.calls, icon: Phone, anyOf: ["calls:read"] },
-      { to: "/follow-ups", label: m.nav.followUps, icon: ListChecks, anyOf: ["follow_ups:read", "follow_ups:read_assigned"] },
+      { to: "/follow-ups", label: m.nav.followUps, icon: ListChecks, anyOf: ["follow_ups:read", "follow_ups:read_assigned"], feature: "follow_ups" },
     ],
   },
   { label: m.groups.agent, items: [{ to: "/context", label: m.nav.context, icon: BookOpen, anyOf: ["context:read"] }] },
@@ -37,6 +39,7 @@ export function canAny(shell: Shell, permissions: readonly BusinessPermission[])
 
 function allowed(shell: Shell, item: NavItem): boolean {
   if (item.platform) return shell.isPlatformAdmin;
+  if (item.feature && !shell.features[item.feature]) return false;
   return canAny(shell, item.anyOf ?? []);
 }
 
