@@ -1,0 +1,280 @@
+// Fake Stripe (billing plan B3): the subset of Stripe's API the platform calls, answered in Stripe's
+// JSON shapes so the official SDK works against it unchanged, plus webhooks signed with Stripe's
+// scheme (Stripe-Signature: t=…,v1=HMAC-SHA256(secret, "t.body")). Nothing here reaches Stripe.
+//
+// Test and development controls live under /_fake: pay or cancel a Checkout session (also as a
+// small HTML page a person can click), renew, fail, recover or cancel a subscription, list events,
+// and resend an event (to check that a replayed webhook changes nothing).
+import { createHmac, randomBytes } from "node:crypto";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+
+type Obj = Record<string, unknown>;
+
+export interface FakeStripe {
+  url: string;
+  close(): Promise<void>;
+  /** Events sent so far, oldest first. */
+  events: Obj[];
+  /** Meter events received (usage reports, B6). */
+  meterEvents: Obj[];
+  subscriptions: Map<string, Obj>;
+  checkoutSessions: Map<string, Obj>;
+}
+
+const id = (prefix: string) => `${prefix}_${randomBytes(12).toString("hex")}`;
+const now = () => Math.floor(Date.now() / 1000);
+const MONTH = 30 * 24 * 3600;
+
+/** Parse Stripe's form encoding, including bracket keys like line_items[0][price_data][currency]. */
+export function parseForm(body: string): Obj {
+  const out: Obj = {};
+  for (const [key, value] of new URLSearchParams(body)) {
+    const parts = key.replace(/\]/g, "").split("[");
+    let node: Obj = out;
+    parts.forEach((part, i) => {
+      if (i === parts.length - 1) node[part] = value;
+      else node = (node[part] ??= /^\d+$/.test(parts[i + 1]!) ? {} : {}) as Obj;
+    });
+  }
+  return out;
+}
+
+export function signPayload(secret: string, payload: string, timestamp = now()): string {
+  const signature = createHmac("sha256", secret).update(`${timestamp}.${payload}`).digest("hex");
+  return `t=${timestamp},v1=${signature}`;
+}
+
+export async function startFakeStripe(options: { port?: number; webhookUrl: string; webhookSecret: string; log?: (line: string) => void }): Promise<FakeStripe> {
+  const log = options.log ?? (() => undefined);
+  const customers = new Map<string, Obj>();
+  const checkoutSessions = new Map<string, Obj>();
+  const subscriptions = new Map<string, Obj>();
+  const events: Obj[] = [];
+  const meterEvents: Obj[] = [];
+  let base = "";
+
+  async function deliver(event: Obj): Promise<number> {
+    const payload = JSON.stringify(event);
+    try {
+      const res = await fetch(options.webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Stripe-Signature": signPayload(options.webhookSecret, payload) },
+        body: payload,
+        signal: AbortSignal.timeout(10_000),
+      });
+      log(`webhook ${event.type} → ${res.status}`);
+      return res.status;
+    } catch (error) {
+      log(`webhook ${event.type} failed: ${(error as Error).message}`);
+      return 0;
+    }
+  }
+
+  async function emit(type: string, object: Obj): Promise<Obj> {
+    const event = { id: id("evt"), object: "event", type, created: now(), livemode: false, api_version: "fake", data: { object: structuredClone(object) } };
+    events.push(event);
+    await deliver(event);
+    return event;
+  }
+
+  function subscriptionObject(s: Obj): Obj {
+    // Newer Stripe API versions keep the period on the subscription items; older ones on the
+    // subscription itself. Both are filled so either reading works.
+    return {
+      ...s,
+      items: { object: "list", data: [{ id: `si_${(s.id as string).slice(4)}`, object: "subscription_item", price: s.price, quantity: 1, current_period_start: s.current_period_start, current_period_end: s.current_period_end }] },
+    };
+  }
+
+  async function invoice(type: "invoice.paid" | "invoice.payment_failed", s: Obj) {
+    const price = s.price as { unit_amount: number; currency: string };
+    await emit(type, {
+      id: id("in"),
+      object: "invoice",
+      customer: s.customer,
+      subscription: s.id,
+      parent: { subscription_details: { subscription: s.id, metadata: s.metadata } },
+      amount_due: price.unit_amount,
+      amount_paid: type === "invoice.paid" ? price.unit_amount : 0,
+      currency: price.currency,
+      status: type === "invoice.paid" ? "paid" : "open",
+      hosted_invoice_url: `${base}/_fake/invoice`,
+      period_start: s.current_period_start,
+      period_end: s.current_period_end,
+    });
+  }
+
+  async function updateSubscription(s: Obj, changes: Obj, eventType = "customer.subscription.updated") {
+    Object.assign(s, changes);
+    await emit(eventType, subscriptionObject(s));
+  }
+
+  async function completeCheckout(sessionId: string): Promise<Obj | null> {
+    const session = checkoutSessions.get(sessionId);
+    if (!session || session.status !== "open") return null;
+    const subData = (session.subscription_data ?? {}) as Obj;
+    const trialDays = Number(subData.trial_period_days ?? 0);
+    const lineItem = ((session.line_items as Obj)?.["0"] ?? {}) as Obj;
+    const priceData = (lineItem.price_data ?? {}) as Obj;
+    const price = { id: id("price"), object: "price", currency: String(priceData.currency ?? "mxn"), unit_amount: Number(priceData.unit_amount ?? 0), recurring: { interval: "month" } };
+    const start = now();
+    const s: Obj = {
+      id: id("sub"),
+      object: "subscription",
+      customer: session.customer,
+      status: trialDays > 0 ? "trialing" : "active",
+      metadata: { ...((subData.metadata as Obj) ?? {}) },
+      price,
+      cancel_at_period_end: false,
+      trial_end: trialDays > 0 ? start + trialDays * 86400 : null,
+      current_period_start: start,
+      current_period_end: trialDays > 0 ? start + trialDays * 86400 : start + MONTH,
+      created: start,
+    };
+    subscriptions.set(s.id as string, s);
+    session.status = "complete";
+    session.subscription = s.id;
+    await emit("checkout.session.completed", session);
+    await emit("customer.subscription.created", subscriptionObject(s));
+    if (trialDays === 0) await invoice("invoice.paid", s);
+    return s;
+  }
+
+  const send = (res: ServerResponse, status: number, body: unknown, type = "application/json") => {
+    res.writeHead(status, { "Content-Type": type }).end(typeof body === "string" ? body : JSON.stringify(body));
+  };
+  const notFound = (res: ServerResponse) => send(res, 404, { error: { type: "invalid_request_error", message: "No such object (fake Stripe)" } });
+
+  async function readBody(req: IncomingMessage): Promise<string> {
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    return raw;
+  }
+
+  const page = (title: string, body: string) =>
+    `<!doctype html><meta charset=utf-8><title>${title}</title><body style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem"><p style="color:#a1540a">Fake Stripe — test mode, nothing is charged</p><h1 style="font-size:1.4rem">${title}</h1>${body}</body>`;
+
+  const server: Server = createServer(async (req, res) => {
+    const url = new URL(req.url ?? "/", "http://fake");
+    const path = url.pathname;
+    const body = req.method === "POST" ? await readBody(req) : "";
+    const form = req.headers["content-type"]?.includes("json") ? (body ? (JSON.parse(body) as Obj) : {}) : parseForm(body);
+    log(`${req.method} ${path}`);
+    let m: RegExpMatchArray | null;
+
+    // ---- The Stripe API subset
+    if (req.method === "POST" && path === "/v1/customers") {
+      const c = { id: id("cus"), object: "customer", email: form.email ?? null, name: form.name ?? null, metadata: form.metadata ?? {}, created: now() };
+      customers.set(c.id, c);
+      return send(res, 200, c);
+    }
+    if ((m = path.match(/^\/v1\/customers\/([^/]+)$/))) {
+      const c = customers.get(m[1]!);
+      return c ? send(res, 200, c) : notFound(res);
+    }
+    if (req.method === "POST" && path === "/v1/checkout/sessions") {
+      const sid = id("cs");
+      const session: Obj = { id: sid, object: "checkout.session", mode: form.mode ?? "subscription", status: "open", customer: form.customer ?? null, client_reference_id: form.client_reference_id ?? null, metadata: form.metadata ?? {}, success_url: form.success_url, cancel_url: form.cancel_url, line_items: form.line_items, subscription_data: form.subscription_data ?? {}, url: `${base}/_fake/checkout/${sid}`, created: now() };
+      checkoutSessions.set(sid, session);
+      return send(res, 200, { ...session, line_items: undefined });
+    }
+    if (req.method === "POST" && path === "/v1/billing_portal/sessions") {
+      return send(res, 200, { id: id("bps"), object: "billing_portal.session", customer: form.customer, return_url: form.return_url, url: `${base}/_fake/portal/${form.customer}?return=${encodeURIComponent(String(form.return_url ?? ""))}` });
+    }
+    if ((m = path.match(/^\/v1\/subscriptions\/([^/]+)$/))) {
+      const s = subscriptions.get(m[1]!);
+      if (!s) return notFound(res);
+      if (req.method === "POST") {
+        const changes: Obj = {};
+        if ("cancel_at_period_end" in form) changes.cancel_at_period_end = form.cancel_at_period_end === "true" || form.cancel_at_period_end === true;
+        if (form.metadata) changes.metadata = { ...(s.metadata as Obj), ...(form.metadata as Obj) };
+        await updateSubscription(s, changes);
+      }
+      return send(res, 200, subscriptionObject(s));
+    }
+    if (req.method === "POST" && path === "/v1/billing/meter_events") {
+      const e = { object: "billing.meter_event", identifier: form.identifier ?? id("mev"), event_name: form.event_name, payload: form.payload, timestamp: Number(form.timestamp ?? now()), created: now() };
+      meterEvents.push(e);
+      return send(res, 200, e);
+    }
+
+    // ---- Controls for development and tests
+    if ((m = path.match(/^\/_fake\/checkout\/([^/]+)$/)) && req.method === "GET") {
+      const session = checkoutSessions.get(m[1]!);
+      if (!session) return notFound(res);
+      const li = (((session.line_items as Obj)?.["0"] as Obj)?.price_data ?? {}) as Obj;
+      const amount = Number(li.unit_amount ?? 0) / 100;
+      return send(
+        res,
+        200,
+        page(
+          "Checkout",
+          `<p>${String(((li.product_data as Obj) ?? {}).name ?? "Plan")}: <b>${String(li.currency ?? "mxn").toUpperCase()} ${amount.toFixed(2)}</b> a month</p>
+           <form method=post action="/_fake/checkout/${m[1]}/complete"><button style="font-size:1rem;padding:.5rem 1rem">Pay with test card</button></form>
+           <p><a href="${String(session.cancel_url)}">Cancel</a></p>`,
+        ),
+        "text/html",
+      );
+    }
+    if ((m = path.match(/^\/_fake\/checkout\/([^/]+)\/complete$/)) && req.method === "POST") {
+      const s = await completeCheckout(m[1]!);
+      if (!s) return notFound(res);
+      const session = checkoutSessions.get(m[1]!)!;
+      if (req.headers.accept?.includes("text/html") || req.headers["content-type"]?.includes("form")) {
+        res.writeHead(303, { Location: String(session.success_url).replace("{CHECKOUT_SESSION_ID}", m[1]!) }).end();
+        return;
+      }
+      return send(res, 200, subscriptionObject(s));
+    }
+    if ((m = path.match(/^\/_fake\/subscriptions\/([^/]+)\/(renew|fail|recover|cancel_now|end_trial)$/)) && req.method === "POST") {
+      const s = subscriptions.get(m[1]!);
+      if (!s) return notFound(res);
+      const action = m[2];
+      if (action === "renew" || action === "end_trial") {
+        const start = s.current_period_end as number;
+        await updateSubscription(s, { status: "active", trial_end: action === "end_trial" ? start : s.trial_end, current_period_start: start, current_period_end: start + MONTH });
+        await invoice("invoice.paid", s);
+      } else if (action === "fail") {
+        await invoice("invoice.payment_failed", s);
+        await updateSubscription(s, { status: "past_due" });
+      } else if (action === "recover") {
+        await invoice("invoice.paid", s);
+        await updateSubscription(s, { status: "active" });
+      } else if (action === "cancel_now") {
+        await updateSubscription(s, { status: "canceled", canceled_at: now() }, "customer.subscription.deleted");
+      }
+      return send(res, 200, subscriptionObject(s));
+    }
+    if ((m = path.match(/^\/_fake\/portal\/([^/]+)$/))) {
+      const mine = [...subscriptions.values()].filter((s) => s.customer === m![1]);
+      return send(
+        res,
+        200,
+        page(
+          "Manage your plan",
+          `${mine.map((s) => `<p>Subscription ${String(s.id)}: ${String(s.status)}${s.cancel_at_period_end ? " (ends at period end)" : ""}</p>`).join("") || "<p>No subscriptions.</p>"}
+           <p><a href="${url.searchParams.get("return") ?? "/"}">Back to the portal</a></p>`,
+        ),
+        "text/html",
+      );
+    }
+    if (path === "/_fake/events") return send(res, 200, { data: events });
+    if ((m = path.match(/^\/_fake\/resend\/([^/]+)$/)) && req.method === "POST") {
+      const event = events.find((e) => e.id === m![1]);
+      if (!event) return notFound(res);
+      return send(res, 200, { status: await deliver(event) });
+    }
+    return notFound(res);
+  });
+
+  await new Promise<void>((resolve) => server.listen(options.port ?? 0, "127.0.0.1", resolve));
+  base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  return {
+    url: base,
+    events,
+    meterEvents,
+    subscriptions,
+    checkoutSessions,
+    close: () => new Promise((resolve) => server.close(() => resolve())),
+  };
+}

@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Billing B3: billing layer. A local fake Stripe for development and tests (`npm run billing:fake`), checkout and billing-portal sessions through Stripe's own SDK, and a signed webhook endpoint that keeps each business's subscription in step: trial, active, payment failed, recovered, canceled. Every event is logged and applied once; a replayed or out-of-date event changes nothing. Placeholder plans cannot be bought, a trial never charges extra minutes, and live Stripe keys are refused until the owner clears gate G2.
+
 - Billing B2: usage in minutes. A Usage page for each business (minutes used of included, extra minutes, by day; no money), notices in the portal at 80% and 100% of included minutes and 80% of the extra-minutes limit, raised once per period. Only calls that ended normally count, each rounded up to the started minute.
 
 - Billing B1: plans as data (MXN with tax, included minutes, price per extra minute, features per plan) with a Plans page in the console. A business's plan now decides its features, after the kill switch and its own setting; each business keeps a copy of its price. Existing businesses are on the free Piloto plan; Básico and Profesional have placeholder prices marked not for sale.

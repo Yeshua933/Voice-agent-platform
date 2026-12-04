@@ -17,6 +17,7 @@
     "verify": "npm run db:up && npm run check && npm run test && npm run test:e2e",
     "build": "npm run build --workspaces --if-present",
     "start": "npm run start -w @vap/agent",
+    "billing:fake": "npm run start -w @vap/fake-stripe",
     "db:up": "npm run up -w @vap/db",
     "db:migrate": "npm run migrate -w @vap/db",
     "db:seed": "npm run seed -w @vap/db",

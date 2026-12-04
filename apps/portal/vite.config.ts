@@ -8,6 +8,6 @@ export default defineConfig(({ mode }) => {
   Object.assign(process.env, loadEnv(mode, "../..", ""));
   return {
     plugins: [tailwindcss(), tanstackStart(), viteReact()],
-    ssr: { external: ["pg"] },
+    ssr: { external: ["pg", "stripe"] },
   };
 });

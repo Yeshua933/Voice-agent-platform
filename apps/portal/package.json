@@ -19,6 +19,7 @@
     "@tanstack/react-start": "1.169.5",
     "@tanstack/react-table": "8.21.3",
     "@vap/context": "*",
+    "@vap/billing": "*",
     "@vap/db": "*",
     "@vap/fake-realtime": "*",
     "@vap/scoring": "*",

@@ -44,6 +44,7 @@ import { Route as AppSettingsNumbersRouteImport } from './routes/_app/settings.n
 import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings.team'
 import { Route as AppSettingsToolsRouteImport } from './routes/_app/settings.tools'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiBillingWebhookRouteImport } from './routes/api/billing/webhook'
 import { Route as ApiBrandingLogoRouteImport } from './routes/api/branding/logo'
 import { Route as AppConsoleBusinessesIndexRouteImport } from './routes/_app/console.businesses.index'
 import { Route as AppConsoleBusinessesTenantIdRouteImport } from './routes/_app/console.businesses.$tenantId'
@@ -223,6 +224,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
+  id: '/api/billing/webhook',
+  path: '/api/billing/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBrandingLogoRoute = ApiBrandingLogoRouteImport.update({
   id: '/api/branding/logo',
   path: '/api/branding/logo',
@@ -278,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/tools': typeof AppSettingsToolsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/branding/logo': typeof ApiBrandingLogoRoute
   '/calls/': typeof AppCallsIndexRoute
   '/console/': typeof AppConsoleIndexRoute
@@ -315,6 +322,7 @@ export interface FileRoutesByTo {
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/tools': typeof AppSettingsToolsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/branding/logo': typeof ApiBrandingLogoRoute
   '/calls': typeof AppCallsIndexRoute
   '/console': typeof AppConsoleIndexRoute
@@ -357,6 +365,7 @@ export interface FileRoutesById {
   '/_app/settings/team': typeof AppSettingsTeamRoute
   '/_app/settings/tools': typeof AppSettingsToolsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/branding/logo': typeof ApiBrandingLogoRoute
   '/_app/calls/': typeof AppCallsIndexRoute
   '/_app/console/': typeof AppConsoleIndexRoute
@@ -399,6 +408,7 @@ export interface FileRouteTypes {
     | '/settings/team'
     | '/settings/tools'
     | '/api/auth/$'
+    | '/api/billing/webhook'
     | '/api/branding/logo'
     | '/calls/'
     | '/console/'
@@ -436,6 +446,7 @@ export interface FileRouteTypes {
     | '/settings/team'
     | '/settings/tools'
     | '/api/auth/$'
+    | '/api/billing/webhook'
     | '/api/branding/logo'
     | '/calls'
     | '/console'
@@ -477,6 +488,7 @@ export interface FileRouteTypes {
     | '/_app/settings/team'
     | '/_app/settings/tools'
     | '/api/auth/$'
+    | '/api/billing/webhook'
     | '/api/branding/logo'
     | '/_app/calls/'
     | '/_app/console/'
@@ -492,6 +504,7 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   ApiLiveRoute: typeof ApiLiveRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiBrandingLogoRoute: typeof ApiBrandingLogoRoute
   ApiCallsCallIdStreamRoute: typeof ApiCallsCallIdStreamRoute
 }
@@ -743,6 +756,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/billing/webhook': {
+      id: '/api/billing/webhook'
+      path: '/api/billing/webhook'
+      fullPath: '/api/billing/webhook'
+      preLoaderRoute: typeof ApiBillingWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/branding/logo': {
       id: '/api/branding/logo'
       path: '/api/branding/logo'
@@ -892,6 +912,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   ApiLiveRoute: ApiLiveRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiBrandingLogoRoute: ApiBrandingLogoRoute,
   ApiCallsCallIdStreamRoute: ApiCallsCallIdStreamRoute,
 }
