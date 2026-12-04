@@ -226,7 +226,7 @@ Statuses: `todo`, `in_progress`, `done`, `blocked`.
 | ID | Iteration | Depends on | Status | PR | Updated | Notes |
 |---|---|---|---|---|---|---|
 | P1 | Theme and base components | — | done | [PR 25](https://github.com/Yeshua933/Voice-agent-platform/pull/25) | 2026-12-03 | Zinc neutrals + blue accent, light/dark, Inter self-hosted; Radix-based dialog, sheet, menu, tooltip, tabs, switch, checkbox, command, toast; all text pairs ≥4.5:1. Old hand-made sheets kept (restyled) until P5/P6 |
-| P2 | App shell | P1 | done | PR_LINK | 2026-12-03 | Sidebar (Work, Agent, Setup, Platform; collapsible, phone drawer), business switcher menu, breadcrumbs, Ctrl+K search (pages + calls by topic/digits), notifications placeholder, user menu with System/Light/Dark theme. Context relabelled Knowledge in the nav (page rename in P6); Insights group hidden until it has a page |
+| P2 | App shell | P1 | done | [PR 26](https://github.com/Yeshua933/Voice-agent-platform/pull/26) | 2026-12-03 | Sidebar (Work, Agent, Setup, Platform; collapsible, phone drawer), business switcher menu, breadcrumbs, Ctrl+K search (pages + calls by topic/digits), notifications placeholder, user menu with System/Light/Dark theme. Context relabelled Knowledge in the nav (page rename in P6); Insights group hidden until it has a page |
 | P3 | Roles and permissions | P2 | todo | | | |
 | P4 | Feature switches | P3 | todo | | | |
 | P5 | List and record patterns: Calls | P2 | todo | | | |
