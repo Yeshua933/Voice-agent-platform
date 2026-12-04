@@ -1,0 +1,70 @@
+import { Bell, Check, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { useTheme, type ThemeChoice } from "../../lib/theme";
+import { layoutMessages as m } from "../../messages/layout";
+import { Button } from "../ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import type { Shell } from "./types";
+
+const themes: Array<{ value: ThemeChoice; label: string; icon: typeof Sun }> = [
+  { value: "system", label: m.theme.system, icon: Monitor },
+  { value: "light", label: m.theme.light, icon: Sun },
+  { value: "dark", label: m.theme.dark, icon: Moon },
+];
+
+export function UserMenu({ shell, onSignOut }: { shell: Shell; onSignOut: () => void }) {
+  const theme = useTheme();
+  const role = shell.isPlatformAdmin ? m.platformAdminLong : shell.active ? m.roleAt(m.roles[shell.active.role] ?? shell.active.role, shell.active.name) : "";
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className="inline-flex size-8 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground hover:ring-2 hover:ring-border"
+        aria-label={m.account}
+        data-testid="user-menu"
+      >
+        {shell.email.slice(0, 2).toUpperCase()}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel className="flex flex-col gap-0.5">
+          <span className="truncate text-sm font-medium text-foreground">{shell.email}</span>
+          <span className="truncate font-normal">{role}</span>
+          {shell.isPlatformAdmin && (
+            <span className="sr-only" data-testid="admin-badge">
+              {m.platformAdmin}
+            </span>
+          )}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>{m.theme.label}</DropdownMenuLabel>
+        {themes.map((t) => (
+          <DropdownMenuItem key={t.value} onSelect={(e) => (e.preventDefault(), theme.set(t.value))}>
+            <t.icon aria-hidden />
+            <span className="flex-1">{t.label}</span>
+            {theme.choice === t.value && <Check className="!text-primary" aria-label="selected" />}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onSignOut}>
+          <LogOut aria-hidden />
+          {m.signOut}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Placeholder until alerts exist: says plainly what will show here. */
+export function NotificationsMenu() {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={m.notifications.button}>
+          <Bell />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-72 p-3">
+        <p className="text-sm font-medium">{m.notifications.empty}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{m.notifications.soon}</p>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

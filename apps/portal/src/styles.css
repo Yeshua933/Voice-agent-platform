@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* Platform theme (docs/portal/platform-ui-plan.md, P1): neutral zinc greys with one blue accent,
    light by default and dark when the system asks. Token names follow shadcn/ui. A business's
    branding (P11) may override --primary and --primary-foreground only. Every text pair here
@@ -26,8 +28,31 @@
   --overlay: rgb(9 9 11 / 0.45);
   --shadow-color: rgb(9 9 11 / 0.08);
 }
+/* Dark: chosen in the user menu (data-theme on <html>, set before first paint), or the system
+   setting when no script has run. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0b0b0d;
+  --canvas: #0b0b0d;
+  --surface: #141417;
+  --foreground: #fafafa;
+  --muted: #1f1f23;
+  --muted-foreground: #a1a1aa;
+  --accent: #1f1f23;
+  --border: #27272a;
+  --input: #3f3f46;
+  --ring: #6aa3ff;
+  --primary: #6aa3ff;
+  --primary-foreground: #0b0b0d;
+  --primary-soft: #172033;
+  --live: #f87171;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --overlay: rgb(0 0 0 / 0.6);
+  --shadow-color: rgb(0 0 0 / 0.4);
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     color-scheme: dark;
     --background: #0b0b0d;
     --canvas: #0b0b0d;

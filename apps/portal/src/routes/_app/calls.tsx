@@ -28,7 +28,7 @@ function InboxLayout() {
   const params = useParams({ strict: false }) as { callId?: string };
   const selected = params.callId;
   return (
-    <div className="md:grid md:h-[calc(100dvh-6.5rem)] md:grid-cols-[300px_1fr] md:gap-4">
+    <div className="md:grid md:h-[calc(100dvh-5.5rem)] md:grid-cols-[300px_1fr] md:gap-4">
       <aside className={cn("min-h-0 md:flex md:flex-col md:border-r md:border-border md:pr-4", selected && "hidden md:flex")} aria-label={m.listLabel}>
         <CallList selected={selected} />
       </aside>

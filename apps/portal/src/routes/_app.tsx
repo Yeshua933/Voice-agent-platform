@@ -1,12 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, Outlet, createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { Badge } from "../components/ui/badge";
+import { Link, Outlet, createFileRoute, redirect, useLocation, useRouter } from "@tanstack/react-router";
+import { ChevronRight, Menu, Search } from "lucide-react";
+import { Fragment, useCallback, useEffect, useState } from "react";
+import { CommandMenu, useCommandShortcut } from "../components/shell/command-menu";
+import { crumbsFor } from "../components/shell/nav";
+import { SidebarContent } from "../components/shell/sidebar";
+import { NotificationsMenu, UserMenu } from "../components/shell/user-menu";
 import { Button } from "../components/ui/button";
-import { Select } from "../components/ui/input";
+import { DialogTitle, Sheet, SheetContent } from "../components/ui/dialog";
+import { cn } from "../lib/utils";
 import { layoutMessages as m } from "../messages/layout";
 import { getShell, setActiveBusiness, stopViewingAs } from "../server/fns";
 
-/** Signed-in layout: navigation, business switcher and sign-out around every portal page. */
+/** Signed-in layout: sidebar, top bar with search and account menu, and the page. */
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ location }) => {
     const shell = await getShell();
@@ -18,19 +24,34 @@ export const Route = createFileRoute("/_app")({
   component: AppLayout,
 });
 
-const navItems = [
-  { to: "/calls", label: m.nav.calls },
-  { to: "/follow-ups", label: m.nav.followUps },
-  { to: "/context", label: m.nav.context },
-  { to: "/settings/team", label: m.nav.team },
-] as const;
+const COLLAPSE_KEY = "vap-sidebar-collapsed";
 
 function AppLayout() {
   const { shell } = Route.useRouteContext();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { pathname } = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  useCommandShortcut(useCallback((fn) => setSearchOpen(fn), []));
+
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
+    } catch {}
+  }, []);
+  const toggleCollapsed = () => {
+    setCollapsed((c) => {
+      try {
+        localStorage.setItem(COLLAPSE_KEY, c ? "0" : "1");
+      } catch {}
+      return !c;
+    });
+  };
 
   const switchBusiness = async (tenantId: string) => {
+    setMobileOpen(false);
     await setActiveBusiness({ data: { tenantId } });
     queryClient.clear();
     await router.invalidate();
@@ -47,75 +68,79 @@ function AppLayout() {
     await router.navigate({ to: "/sign-in" });
   };
 
+  const crumbs = crumbsFor(pathname);
+
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
-          <span className="font-semibold">{m.appName}</span>
-          <nav className="-mx-1 flex max-w-full gap-1 overflow-x-auto" aria-label="Main">
-            {navItems.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="whitespace-nowrap rounded-md px-2 py-1 text-sm hover:bg-muted"
-                activeProps={{ className: "bg-muted font-medium" }}
-              >
-                {item.label}
-              </Link>
+    <div className="flex min-h-dvh bg-background">
+      <aside
+        className={cn("sticky top-0 hidden h-dvh shrink-0 border-r border-border bg-canvas transition-[width] lg:block", collapsed ? "w-14" : "w-60")}
+        aria-label={m.menu}
+      >
+        <SidebarContent shell={shell} collapsed={collapsed} onSwitch={(id) => void switchBusiness(id)} onToggle={toggleCollapsed} />
+      </aside>
+
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent side="left" className="w-72 bg-canvas p-0" aria-describedby={undefined} closeLabel={m.menu}>
+          <DialogTitle className="sr-only">{m.menu}</DialogTitle>
+          <SidebarContent shell={shell} onSwitch={(id) => void switchBusiness(id)} onNavigate={() => setMobileOpen(false)} />
+        </SheetContent>
+      </Sheet>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur lg:px-6">
+          <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label={m.openMenu}>
+            <Menu />
+          </Button>
+          <nav aria-label={m.breadcrumb} className="flex min-w-0 items-center gap-1 text-sm">
+            {crumbs.map((c, i) => (
+              <Fragment key={c.label}>
+                {i > 0 && <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+                {c.to ? (
+                  <Link to={c.to} className="truncate text-muted-foreground hover:text-foreground">
+                    {c.label}
+                  </Link>
+                ) : (
+                  <span className="truncate font-medium" aria-current="page">
+                    {c.label}
+                  </span>
+                )}
+              </Fragment>
             ))}
-            {shell.isPlatformAdmin && (
-              <Link to="/admin/tenants" className="whitespace-nowrap rounded-md px-2 py-1 text-sm hover:bg-muted" activeProps={{ className: "bg-muted font-medium" }}>
-                {m.nav.admin}
-              </Link>
-            )}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
-            {shell.memberships.length > 1 ? (
-              <label className="flex items-center gap-1 text-sm">
-                <span className="sr-only">{m.business}</span>
-                <Select value={shell.active?.tenantId ?? ""} onChange={(e) => e.target.value && void switchBusiness(e.target.value)} data-testid="business-switcher">
-                  {!shell.active && (
-                    <option value="" disabled>
-                      {m.chooseBusiness}
-                    </option>
-                  )}
-                  {shell.memberships.map((b) => (
-                    <option key={b.tenantId} value={b.tenantId}>
-                      {b.name}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-            ) : (
-              <span className="text-sm" data-testid="business-name">
-                {shell.active?.name}
-              </span>
-            )}
-            {shell.active && <Badge>{m.roles[shell.active.role] ?? shell.active.role}</Badge>}
-            {shell.isPlatformAdmin && (
-              <Badge className="border-primary text-primary" data-testid="admin-badge">
-                {m.platformAdmin}
-              </Badge>
-            )}
-            <Button variant="ghost" size="sm" onClick={() => void signOut()} title={shell.email}>
-              {m.signOut}
-            </Button>
+          <div className="ml-auto flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="flex h-8 items-center gap-2 rounded-md border border-input bg-surface px-2.5 text-sm text-muted-foreground shadow-sm hover:bg-accent sm:w-64"
+              aria-label={m.search.button}
+              data-testid="search-button"
+            >
+              <Search className="size-4" aria-hidden />
+              <span className="hidden flex-1 text-left sm:inline">{m.search.button}…</span>
+              <kbd className="hidden rounded border border-border bg-muted px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
+            </button>
+            <NotificationsMenu />
+            <UserMenu shell={shell} onSignOut={() => void signOut()} />
           </div>
-        </div>
-      </header>
-      {shell.viewingAsAdmin && shell.active && (
-        <div className="border-b border-warn bg-warn/10 px-4 py-2 text-sm" role="status" data-testid="view-as-banner">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2">
-            <span>{m.viewingAs(shell.active.name)}</span>
-            <Button size="sm" variant="outline" onClick={() => void stopViewing()}>
-              {m.stopViewing}
-            </Button>
+        </header>
+
+        {shell.viewingAsAdmin && shell.active && (
+          <div className="border-b border-warn/30 bg-warn/10 px-4 py-2 text-sm lg:px-6" role="status" data-testid="view-as-banner">
+            <div className="flex flex-wrap items-center gap-2">
+              <span>{m.viewingAs(shell.active.name)}</span>
+              <Button size="sm" variant="outline" onClick={() => void stopViewing()}>
+                {m.stopViewing}
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
-      <div className="mx-auto max-w-7xl px-4 py-4">
-        <Outlet />
+        )}
+
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 lg:px-6">
+          <Outlet />
+        </main>
       </div>
+
+      <CommandMenu shell={shell} open={searchOpen} onOpenChange={setSearchOpen} />
     </div>
   );
 }

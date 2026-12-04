@@ -14,7 +14,13 @@ function Overlay({ className, ...props }: ComponentProps<typeof D.Overlay>) {
   return <D.Overlay className={cn("fixed inset-0 z-40 bg-overlay", className)} {...props} />;
 }
 
-export function DialogContent({ className, children, closeLabel = "Close", ...props }: ComponentProps<typeof D.Content> & { closeLabel?: string }) {
+export function DialogContent({
+  className,
+  children,
+  closeLabel = "Close",
+  hideClose = false,
+  ...props
+}: ComponentProps<typeof D.Content> & { closeLabel?: string; hideClose?: boolean }) {
   return (
     <D.Portal>
       <Overlay />
@@ -26,9 +32,11 @@ export function DialogContent({ className, children, closeLabel = "Close", ...pr
         {...props}
       >
         {children}
-        <D.Close className="absolute right-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={closeLabel}>
-          <X className="size-4" />
-        </D.Close>
+        {!hideClose && (
+          <D.Close className="absolute right-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={closeLabel}>
+            <X className="size-4" />
+          </D.Close>
+        )}
       </D.Content>
     </D.Portal>
   );

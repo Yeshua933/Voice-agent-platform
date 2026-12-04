@@ -1,0 +1,36 @@
+// Sidebar navigation, grouped by what people do. Add a page here and it appears in the sidebar,
+// the phone menu and the Ctrl+K search. Sections with no visible items are not shown.
+import { BookOpen, LayoutDashboard, ListChecks, Phone, Users, type LucideIcon } from "lucide-react";
+import { layoutMessages as m } from "../../messages/layout";
+
+export type NavItem = { to: string; label: string; icon: LucideIcon; platformOnly?: boolean };
+export type NavGroup = { label: string; items: NavItem[] };
+
+export const navGroups: NavGroup[] = [
+  {
+    label: m.groups.work,
+    items: [
+      { to: "/calls", label: m.nav.calls, icon: Phone },
+      { to: "/follow-ups", label: m.nav.followUps, icon: ListChecks },
+    ],
+  },
+  { label: m.groups.agent, items: [{ to: "/context", label: m.nav.context, icon: BookOpen }] },
+  { label: m.groups.setup, items: [{ to: "/settings/team", label: m.nav.team, icon: Users }] },
+  { label: m.groups.platform, items: [{ to: "/admin/tenants", label: m.nav.admin, icon: LayoutDashboard, platformOnly: true }] },
+];
+
+export function visibleGroups(isPlatformAdmin: boolean, hasBusiness: boolean): NavGroup[] {
+  return navGroups
+    .map((g) => ({ ...g, items: g.items.filter((i) => (i.platformOnly ? isPlatformAdmin : hasBusiness)) }))
+    .filter((g) => g.items.length > 0);
+}
+
+/** Label for the top bar: the section you are in and, on a record page, the record. */
+export function crumbsFor(pathname: string): Array<{ label: string; to?: string }> {
+  const all = navGroups.flatMap((g) => g.items);
+  if (pathname.startsWith("/admin")) return [{ label: m.nav.admin }];
+  const section = all.find((i) => pathname === i.to || pathname.startsWith(i.to + "/"));
+  if (!section) return [];
+  if (section.to === "/calls" && pathname.length > "/calls/".length) return [{ label: section.label, to: "/calls" }, { label: m.call }];
+  return [{ label: section.label }];
+}
