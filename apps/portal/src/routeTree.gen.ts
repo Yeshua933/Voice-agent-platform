@@ -33,6 +33,7 @@ import { Route as AppConsoleHealthRouteImport } from './routes/_app/console.heal
 import { Route as AppConsoleJobsRouteImport } from './routes/_app/console.jobs'
 import { Route as AppConsoleMarginRouteImport } from './routes/_app/console.margin'
 import { Route as AppConsoleNewRouteImport } from './routes/_app/console.new'
+import { Route as AppConsoleOutboxRouteImport } from './routes/_app/console.outbox'
 import { Route as AppConsolePlansRouteImport } from './routes/_app/console.plans'
 import { Route as AppConsoleRatesRouteImport } from './routes/_app/console.rates'
 import { Route as AppConsoleReplayRouteImport } from './routes/_app/console.replay'
@@ -171,6 +172,11 @@ const AppConsoleNewRoute = AppConsoleNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AppConsoleRoute,
 } as any)
+const AppConsoleOutboxRoute = AppConsoleOutboxRouteImport.update({
+  id: '/outbox',
+  path: '/outbox',
+  getParentRoute: () => AppConsoleRoute,
+} as any)
 const AppConsolePlansRoute = AppConsolePlansRouteImport.update({
   id: '/plans',
   path: '/plans',
@@ -286,6 +292,7 @@ export interface FileRoutesByFullPath {
   '/console/jobs': typeof AppConsoleJobsRoute
   '/console/margin': typeof AppConsoleMarginRoute
   '/console/new': typeof AppConsoleNewRoute
+  '/console/outbox': typeof AppConsoleOutboxRoute
   '/console/plans': typeof AppConsolePlansRoute
   '/console/rates': typeof AppConsoleRatesRoute
   '/console/replay': typeof AppConsoleReplayRoute
@@ -326,6 +333,7 @@ export interface FileRoutesByTo {
   '/console/jobs': typeof AppConsoleJobsRoute
   '/console/margin': typeof AppConsoleMarginRoute
   '/console/new': typeof AppConsoleNewRoute
+  '/console/outbox': typeof AppConsoleOutboxRoute
   '/console/plans': typeof AppConsolePlansRoute
   '/console/rates': typeof AppConsoleRatesRoute
   '/console/replay': typeof AppConsoleReplayRoute
@@ -371,6 +379,7 @@ export interface FileRoutesById {
   '/_app/console/jobs': typeof AppConsoleJobsRoute
   '/_app/console/margin': typeof AppConsoleMarginRoute
   '/_app/console/new': typeof AppConsoleNewRoute
+  '/_app/console/outbox': typeof AppConsoleOutboxRoute
   '/_app/console/plans': typeof AppConsolePlansRoute
   '/_app/console/rates': typeof AppConsoleRatesRoute
   '/_app/console/replay': typeof AppConsoleReplayRoute
@@ -416,6 +425,7 @@ export interface FileRouteTypes {
     | '/console/jobs'
     | '/console/margin'
     | '/console/new'
+    | '/console/outbox'
     | '/console/plans'
     | '/console/rates'
     | '/console/replay'
@@ -456,6 +466,7 @@ export interface FileRouteTypes {
     | '/console/jobs'
     | '/console/margin'
     | '/console/new'
+    | '/console/outbox'
     | '/console/plans'
     | '/console/rates'
     | '/console/replay'
@@ -500,6 +511,7 @@ export interface FileRouteTypes {
     | '/_app/console/jobs'
     | '/_app/console/margin'
     | '/_app/console/new'
+    | '/_app/console/outbox'
     | '/_app/console/plans'
     | '/_app/console/rates'
     | '/_app/console/replay'
@@ -703,6 +715,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConsoleNewRouteImport
       parentRoute: typeof AppConsoleRoute
     }
+    '/_app/console/outbox': {
+      id: '/_app/console/outbox'
+      path: '/outbox'
+      fullPath: '/console/outbox'
+      preLoaderRoute: typeof AppConsoleOutboxRouteImport
+      parentRoute: typeof AppConsoleRoute
+    }
     '/_app/console/plans': {
       id: '/_app/console/plans'
       path: '/plans'
@@ -868,6 +887,7 @@ interface AppConsoleRouteChildren {
   AppConsoleJobsRoute: typeof AppConsoleJobsRoute
   AppConsoleMarginRoute: typeof AppConsoleMarginRoute
   AppConsoleNewRoute: typeof AppConsoleNewRoute
+  AppConsoleOutboxRoute: typeof AppConsoleOutboxRoute
   AppConsolePlansRoute: typeof AppConsolePlansRoute
   AppConsoleRatesRoute: typeof AppConsoleRatesRoute
   AppConsoleReplayRoute: typeof AppConsoleReplayRoute
@@ -888,6 +908,7 @@ const AppConsoleRouteChildren: AppConsoleRouteChildren = {
   AppConsoleJobsRoute: AppConsoleJobsRoute,
   AppConsoleMarginRoute: AppConsoleMarginRoute,
   AppConsoleNewRoute: AppConsoleNewRoute,
+  AppConsoleOutboxRoute: AppConsoleOutboxRoute,
   AppConsolePlansRoute: AppConsolePlansRoute,
   AppConsoleRatesRoute: AppConsoleRatesRoute,
   AppConsoleReplayRoute: AppConsoleReplayRoute,

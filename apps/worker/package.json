@@ -15,6 +15,7 @@
   "dependencies": {
     "@vap/billing": "*",
     "@vap/db": "*",
+    "@vap/mail": "*",
     "@vap/scoring": "*",
     "drizzle-orm": "0.45.4",
     "pg": "8.23.1",

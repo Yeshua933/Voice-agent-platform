@@ -46,7 +46,7 @@ export const layoutMessages = {
     back: "Back to the business",
     business: "Business",
     groups: { businesses: "Businesses", billing: "Billing", access: "Access", operations: "Operations", developer: "Developer" },
-    nav: { businesses: "All businesses", new: "Add a business", plans: "Plans", margin: "Margin", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call" },
+    nav: { businesses: "All businesses", new: "Add a business", plans: "Plans", margin: "Margin", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call", outbox: "Outbox" },
   },
   comingSoon: (what: string, iteration: string) => `${what} is planned (iteration ${iteration}).`,
 };

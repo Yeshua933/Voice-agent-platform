@@ -624,3 +624,31 @@ export const billingAdjustments = pgTable("billing_adjustments", {
   createdBy: text("created_by").notNull(),
   createdAt: createdAt(),
 });
+
+/**
+ * Every email the platform sends (billing plan B8). Until gate G4 (an email provider) is set,
+ * emails stop here and are read in the console's Outbox. The dedupe key makes a repeated event
+ * send one email only. Rows are deleted after 30 days.
+ */
+export const emailOutbox = pgTable(
+  "email_outbox",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    subjectTenantId: text("subject_tenant_id").references(() => tenants.id),
+    toEmail: text("to_email").notNull(),
+    locale: text("locale").notNull(),
+    template: text("template").notNull(),
+    subject: text("subject").notNull(),
+    text: text("text").notNull(),
+    html: text("html").notNull(),
+    /** "outbox" (kept here, not sent), "sent", or "failed". */
+    status: text("status").notNull(),
+    provider: text("provider").notNull(),
+    providerId: text("provider_id"),
+    error: text("error"),
+    dedupeKey: text("dedupe_key").notNull(),
+    createdAt: createdAt(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("email_outbox_dedupe_idx").on(t.dedupeKey, t.toEmail), index("email_outbox_created_idx").on(t.createdAt)],
+);

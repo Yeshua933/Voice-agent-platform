@@ -10,7 +10,7 @@ import { auth } from "./auth";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { discardDraft, listGaps, listVersions, publishDraft, restoreAsDraft, saveDraft } from "./context";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
-import { BUSINESS_ROLES, PLATFORM_ROLES, type BusinessPermission, type PlatformPermission } from "../lib/access";
+import { BUSINESS_ROLES, PLATFORM_ROLES, ROLE_LABELS, type BusinessPermission, type PlatformPermission } from "../lib/access";
 import { readableCallTenant } from "./guard";
 import { compPlan, listPlans, savePlan, subscriptionFor } from "./plans";
 import { PROVIDER_CHECKS, acknowledge, costGuardView, openAlerts, saveSettings, setProviderCheck } from "./cost-guard";
@@ -21,6 +21,7 @@ import { featureStates, schema, setTenantFeature, usageSummary, withAdmin, withT
 import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";
 import { pool } from "./db";
+import { businessInfo, emailOwners, portalUrl, sendEmail } from "@vap/mail";
 import { billing } from "./billing";
 import { applyAdjustment, checkProvider, confirmPlanChange, creditBalance, decideHold, margin, reconciliation, ensureMeter, listInvoices, notForSale, portalSession, providerKey, quotePlanChange, setCancelAtPeriodEnd, syncPlans, toCentavos } from "@vap/billing";
 import { VIEW_AS_COOKIE, can, canPlatform, currentUser, featureOn, tenantsWhere } from "./session";
@@ -358,6 +359,8 @@ export const createAdminBusiness = createServerFn({ method: "POST" })
     const me = await requireAdmin("tenants:create");
     if ((await allTenants()).some((t) => t.id === data.id)) throw new Error("A business with that ID already exists");
     await createBusiness(data, me.email);
+    // B8: a welcome email to the new owner, in the business's language.
+    await emailOwners(pool, data.id, "welcome", { url: portalUrl("/") }, `welcome:${data.id}`);
     await audit(me.email, "create_business", data.id);
     return { ok: true };
   });
@@ -393,6 +396,18 @@ export const inviteMember = createServerFn({ method: "POST" })
     if (data.role === "owner" && me.active!.role !== "owner") throw new Error("Only an owner can add another owner");
     const result = await addMember(tenantId, data.email, data.role);
     if (result === "already_member") throw new Error("That person is already on the team");
+    // B8: tell them, in the business's language. One invite email per business and person.
+    const info = await businessInfo(pool, tenantId);
+    if (info) {
+      await sendEmail(pool, {
+        to: data.email,
+        template: "invite",
+        locale: info.locale,
+        data: { business: info.name, role: ROLE_LABELS[data.role], url: portalUrl("/sign-in") },
+        dedupeKey: `invite:${tenantId}`,
+        tenantId,
+      });
+    }
     return { ok: true };
   });
 
@@ -1020,3 +1035,26 @@ export const getMargin = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdmin("usage:read");
   return { rate: USD_MXN, rows: await margin(pool, USD_MXN) };
 });
+
+// ---- Outbox (billing plan B8): every email the platform would send, until gate G4 picks a
+// provider. config:read (developers and platform owners). Sign-in links are never shown.
+
+const hideSignIn = <T extends { template: string; text: string; html?: string }>(e: T): T =>
+  e.template === "sign_in_link"
+    ? { ...e, text: e.text.replace(/https?:\/\/\S+/g, "[sign-in link hidden]"), ...(e.html !== undefined ? { html: e.html.replace(/href="[^"]*"/g, 'href="#"').replace(/https?:\/\/[^\s<"]+/g, "[sign-in link hidden]") } : {}) }
+    : e;
+
+export const getOutbox = createServerFn({ method: "GET" })
+  .validator(z.object({ template: z.string().max(40).optional() }))
+  .handler(async ({ data }) => {
+    await requireAdmin("config:read");
+    const rows = await withAdmin(pool, (db) =>
+      db
+        .select()
+        .from(schema.emailOutbox)
+        .where(data.template ? eq(schema.emailOutbox.template, data.template) : sql`true`)
+        .orderBy(sql`${schema.emailOutbox.id} DESC`)
+        .limit(200),
+    );
+    return rows.map((r) => hideSignIn({ id: r.id, tenantId: r.subjectTenantId, to: r.toEmail, locale: r.locale, template: r.template, subject: r.subject, text: r.text, html: r.html, status: r.status, createdAt: r.createdAt.toISOString() }));
+  });

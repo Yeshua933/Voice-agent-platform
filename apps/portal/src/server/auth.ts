@@ -7,7 +7,10 @@ import { betterAuth } from "better-auth";
 import { magicLink, organization } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import pg from "pg";
+import { randomUUID } from "node:crypto";
 import { connectionString, loadConfig } from "@vap/db";
+import { localeForEmail, sendEmail } from "@vap/mail";
+import { pool } from "./db";
 
 export const authPool = new pg.Pool({
   connectionString: connectionString(loadConfig(), "runtime"),
@@ -37,8 +40,10 @@ export const auth = betterAuth({
       disableSignUp: true,
       expiresIn: 10 * 60,
       sendMagicLink: async ({ email, url }) => {
-        // Development: no email service yet (gate D1 default). The link goes to the server console.
-        console.info(`\n[magic link] ${email}\n${url}\n`);
+        // B8: the sign-in email goes to the outbox (no email provider until gate G4), in the
+        // language of the person's first business. Development also prints the link.
+        if (import.meta.env.DEV) console.info(`\n[magic link] ${email}\n${url}\n`);
+        await sendEmail(pool, { to: email, template: "sign_in_link", locale: await localeForEmail(pool, email).catch(() => "en-US" as const), data: { url }, dedupeKey: `sign_in:${randomUUID()}`, secretUrl: true });
       },
     }),
     tanstackStartCookies(),
