@@ -7,7 +7,10 @@ import { z } from "zod";
 import { ScoreBadge } from "../../components/score";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
-import { Select } from "../../components/ui/input";
+import { Select, Textarea } from "../../components/ui/input";
+import { DialogTitle, Sheet, SheetContent } from "../../components/ui/dialog";
+import { DataList, type ColumnDef } from "../../components/patterns/data-list";
+import { Kanban, List } from "lucide-react";
 import { useLiveInvalidation } from "../../lib/live";
 import { cn } from "../../lib/utils";
 import { followUpMessages as m } from "../../messages/follow-ups";
@@ -21,7 +24,11 @@ export const Route = createFileRoute("/_app/follow-ups")({
   beforeLoad: ({ context }) => {
     if (!context.shell.features.follow_ups || !canAny(context.shell, ["follow_ups:read", "follow_ups:read_assigned"])) throw notFound();
   },
-  validateSearch: z.object({ open: z.string().uuid().optional().catch(undefined) }),
+  validateSearch: z.object({
+    open: z.string().uuid().optional().catch(undefined),
+    layout: z.enum(["board", "list"]).optional().catch(undefined),
+    assigned: z.enum(["me", "nobody"]).optional().catch(undefined),
+  }),
   component: Board,
 });
 
@@ -40,7 +47,9 @@ function age(iso: string) {
 function Board() {
   useLiveInvalidation();
   const { shell } = Route.useRouteContext();
-  const { open } = Route.useSearch();
+  const search = Route.useSearch();
+  const { open } = search;
+  const layout = search.layout ?? "board";
   const navigate = useNavigate({ from: Route.fullPath });
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["follow-ups", shell.active?.tenantId], queryFn: () => getFollowUps() });
@@ -57,22 +66,75 @@ function Board() {
     await queryClient.invalidateQueries({ queryKey: ["call", callId] });
   };
 
+  const lc = m.listColumns;
+  const listColumns: ColumnDef<Card>[] = [
+    { id: "caller", label: lc.caller, width: "minmax(7rem,1fr)", phone: "title", locked: true, cell: (c) => c.callerMasked ?? "—" },
+    { id: "why", label: lc.why, width: "minmax(0,2.5fr)", phone: "sub", cell: (c) => c.topic ?? c.reason ?? "—" },
+    { id: "status", label: lc.status, width: "8rem", phone: "end", cell: (c) => <Badge tone={c.status === "done" ? "ok" : c.status === "in_progress" ? "info" : "warn"}>{m.columns[c.status]}</Badge> },
+    { id: "score", label: lc.score, width: "4.5rem", cell: (c) => (c.score !== null ? <ScoreBadge score={c.score} /> : "—") },
+    { id: "assignee", label: lc.assignee, width: "minmax(0,1.3fr)", cell: (c) => c.assignedTo ?? <span className="text-muted-foreground">{m.unassigned}</span> },
+    { id: "age", label: lc.age, width: "5rem", align: "right", cell: (c) => <span className="tabular-nums">{age(c.startedAt)}</span> },
+  ];
+
   if (!data) return <p className="text-muted-foreground">…</p>;
   const openCard = data.cards.find((c) => c.id === open);
+  const shown = data.cards.filter((c) => (search.assigned === "me" ? c.assignedTo === shell.email : search.assigned === "nobody" ? !c.assignedTo : true));
+  const openCount = data.cards.filter((c) => c.status !== "done").length;
+  const setSearch = (patch: Partial<typeof search>) => void navigate({ search: (s) => ({ ...s, ...patch }) });
 
   return (
     <section className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold">{m.title}</h1>
-        <p className="text-sm text-muted-foreground">{data.onlyMine ? m.onlyMine : data.canEdit ? `${m.intro} ${m.dragHint}` : m.readOnly}</p>
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-3">
+            <h1 className="text-xl font-semibold">{m.title}</h1>
+            <span className="text-sm text-muted-foreground">{m.count(openCount)}</span>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">{data.onlyMine ? m.onlyMine : data.canEdit ? `${m.intro} ${m.dragHint}` : m.readOnly}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {!data.onlyMine && (
+            <Select value={search.assigned ?? ""} onChange={(e) => setSearch({ assigned: (e.target.value || undefined) as typeof search.assigned })} aria-label={m.assigned.label} className="h-8" data-testid="filter-assigned">
+              <option value="">{`${m.assigned.label}: ${m.assigned.anyone}`}</option>
+              <option value="me">{m.assigned.me}</option>
+              <option value="nobody">{m.assigned.nobody}</option>
+            </Select>
+          )}
+          <div className="flex rounded-md border border-input bg-muted p-0.5" role="group" aria-label={m.layout.label}>
+            {(["board", "list"] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                aria-pressed={layout === l}
+                onClick={() => setSearch({ layout: l === "board" ? undefined : l })}
+                className={cn("flex items-center gap-1.5 rounded px-2.5 py-1 text-sm", layout === l ? "bg-surface font-medium shadow-sm" : "text-muted-foreground hover:text-foreground")}
+              >
+                {l === "board" ? <Kanban className="size-4" aria-hidden /> : <List className="size-4" aria-hidden />}
+                {m.layout[l]}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
+      {layout === "list" ? (
+        <DataList
+          columns={listColumns}
+          rows={shown}
+          rowKey={(c) => c.id}
+          rowLink={(c) => ({ to: "/follow-ups", search: { ...search, open: c.id } })}
+          empty={m.emptyFiltered}
+          loading="…"
+          rowTestId="follow-up-row"
+          label={m.title}
+        />
+      ) : (
       <div className="grid gap-4 md:grid-cols-3">
         {COLUMNS.map((col) => {
-          const cards = data.cards.filter((c) => c.status === col);
+          const cards = shown.filter((c) => c.status === col);
           return (
             <div
               key={col}
-              className={cn("min-h-24 rounded-lg border border-border bg-muted/40 p-2", dragging && data.canEdit && "outline-dashed outline-1 outline-primary")}
+              className={cn("min-h-32 rounded-lg border border-border bg-canvas p-2", dragging && data.canEdit && "outline-dashed outline-2 outline-primary/50")}
               onDragOver={(e) => data.canEdit && e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
@@ -83,12 +145,13 @@ function Board() {
               data-testid={`column-${col}`}
               aria-label={m.columns[col]}
             >
-              <h2 className="mb-2 flex items-center justify-between px-1 text-sm font-medium">
+              <h2 className="mb-2 flex items-center gap-2 px-1 pt-1 text-sm font-semibold">
+                <span className={cn("size-2 rounded-full", col === "to_call_back" ? "bg-warn" : col === "in_progress" ? "bg-primary" : "bg-ok")} aria-hidden />
                 {m.columns[col]}
-                <span className="text-xs text-muted-foreground">{cards.length}</span>
+                <span className="ml-auto rounded bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground">{cards.length}</span>
               </h2>
               <ul className="space-y-2">
-                {cards.length === 0 && <li className="px-1 text-xs text-muted-foreground">{m.empty}</li>}
+                {cards.length === 0 && <li className="rounded-md border border-dashed border-border px-2 py-6 text-center text-xs text-muted-foreground">{m.empty}</li>}
                 {cards.map((c) => (
                   <li
                     key={c.id}
@@ -98,7 +161,7 @@ function Board() {
                       setDragging(c.id);
                     }}
                     onDragEnd={() => setDragging(null)}
-                    className="rounded-md border border-input bg-surface p-2 shadow-sm placeholder:text-muted-foreground text-sm shadow-sm"
+                    className={cn("rounded-md border border-border bg-surface p-3 text-sm shadow-sm transition-shadow hover:shadow-md", data.canEdit && "cursor-grab active:cursor-grabbing", c.id === open && "ring-2 ring-primary/40")}
                     data-testid="follow-up-card"
                     data-call-id={c.id}
                   >
@@ -111,17 +174,17 @@ function Board() {
                         </span>
                       </div>
                       <div className="mt-0.5 truncate text-xs text-muted-foreground">{c.topic ?? c.reason ?? "—"}</div>
-                      <div className="mt-1 text-xs">{c.assignedTo ? <Badge>{c.assignedTo}</Badge> : <span className="text-muted-foreground">{m.unassigned}</span>}</div>
+                      <div className="mt-2 text-xs">{c.assignedTo ? <Badge tone="neutral">{c.assignedTo}</Badge> : <span className="text-muted-foreground">{m.unassigned}</span>}</div>
                     </button>
                     {data.canEdit && (
-                      <div className="mt-2 flex gap-1">
+                      <div className="mt-3 flex gap-1.5">
                         {col === "to_call_back" && (
-                          <Button size="sm" variant="outline" onClick={() => void move(c.id, "in_progress")}>
+                          <Button size="sm" variant="secondary" onClick={() => void move(c.id, "in_progress")}>
                             {m.actions.start}
                           </Button>
                         )}
                         {col !== "done" && (
-                          <Button size="sm" variant="outline" onClick={() => void move(c.id, "done")}>
+                          <Button size="sm" variant="secondary" onClick={() => void move(c.id, "done")}>
                             {m.actions.done}
                           </Button>
                         )}
@@ -139,13 +202,14 @@ function Board() {
           );
         })}
       </div>
+      )}
       {openCard && (
         <Drawer
           card={openCard}
           canEdit={data.canEdit}
           canAssign={data.canAssign}
           assignees={data.assignees}
-          onClose={() => void navigate({ search: {} })}
+          onClose={() => setSearch({ open: undefined })}
           onChanged={() => queryClient.invalidateQueries({ queryKey: ["follow-ups"] })}
           onMove={move}
         />
@@ -184,18 +248,12 @@ function Drawer({
   };
   const weakest = RUBRIC_V1.find((r) => r.key === card.weakest)?.label;
   return (
-    <div className="fixed inset-0 z-20" role="dialog" aria-modal="true" aria-label={d.title}>
-      <button className="absolute inset-0 bg-overlay" aria-label={d.close} onClick={onClose} />
-      <aside className="absolute inset-y-0 right-0 w-full max-w-md space-y-4 overflow-y-auto border-l border-border bg-surface p-4 shadow-lg" data-testid="follow-up-drawer">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold">
-            {d.title}: {card.callerMasked ?? "—"} {card.score !== null && <ScoreBadge score={card.score} />}
-          </h2>
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            {d.close}
-          </Button>
-        </div>
-        <Badge>{m.columns[card.status]}</Badge>
+    <Sheet open onOpenChange={(o) => !o && onClose()}>
+      <SheetContent side="right" className="gap-5" data-testid="follow-up-drawer" aria-describedby={undefined} closeLabel={d.close}>
+        <DialogTitle className="flex items-center gap-2 pr-8">
+          {d.title}: {card.callerMasked ?? "—"} {card.score !== null && <ScoreBadge score={card.score} />}
+        </DialogTitle>
+        <Badge tone={card.status === "done" ? "ok" : card.status === "in_progress" ? "info" : "warn"} className="self-start">{m.columns[card.status]}</Badge>
         <div>
           <h3 className="text-xs font-medium text-muted-foreground">{d.reason}</h3>
           <p className="text-sm">{card.reason ?? d.noReason}</p>
@@ -231,8 +289,8 @@ function Drawer({
         </label>
         <label className="block space-y-1">
           <span className="text-xs font-medium text-muted-foreground">{d.note}</span>
-          <textarea
-            className="w-full rounded-md border border-input bg-surface p-2 shadow-sm placeholder:text-muted-foreground text-sm"
+          <Textarea
+            className="w-full"
             rows={3}
             disabled={!canEdit}
             value={note}
@@ -278,7 +336,7 @@ function Drawer({
             ))}
           </ul>
         </div>
-      </aside>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }

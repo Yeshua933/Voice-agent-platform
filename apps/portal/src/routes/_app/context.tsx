@@ -5,8 +5,10 @@ import { canAny } from "../../components/shell/nav";
 import { TOOL_CATALOG, buildInstructions, type BusinessProfile } from "@vap/context";
 import { useMemo, useState } from "react";
 import { Badge } from "../../components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { Checkbox } from "../../components/ui/switch";
 import { Button } from "../../components/ui/button";
-import { Input } from "../../components/ui/input";
+import { Input, Textarea } from "../../components/ui/input";
 import { approxTokens, diffLines } from "../../lib/diff";
 import { cn } from "../../lib/utils";
 import { contextMessages as m } from "../../messages/context";
@@ -177,11 +179,11 @@ function Editor({
       }}
     >
       {(f) => (
-        <label className="block space-y-1">
-          <span className="text-sm">{label}</span>
+        <label className="block space-y-1.5">
+          <span className="text-sm font-medium">{label}</span>
           {opts.multiline ? (
-            <textarea
-              className="w-full rounded-md border border-input bg-surface p-2 shadow-sm placeholder:text-muted-foreground text-sm"
+            <Textarea
+              className="w-full"
               rows={opts.rows ?? 3}
               value={f.state.value}
               disabled={!canEdit}
@@ -198,14 +200,30 @@ function Editor({
     </form.Field>
   );
 
+  const section = (key: keyof typeof m.sections, children: React.ReactNode, testId?: string) => (
+    <Card data-testid={testId}>
+      <CardHeader>
+        <CardTitle>{m.sections[key]}</CardTitle>
+        <CardDescription>{m.sectionHelp[key]}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">{children}</CardContent>
+    </Card>
+  );
+
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold">{m.title}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{canEdit ? (canPublish ? m.intro : `${m.intro} ${m.draftOnly}`) : m.readOnly}</p>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl font-semibold">{m.title}</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{canEdit ? (canPublish ? m.intro : `${m.intro} ${m.draftOnly}`) : m.readOnly}</p>
+        </div>
+        <div className="flex gap-2">
+          {live && <Badge tone="ok">{m.liveBadge(live.version)}</Badge>}
+          {draft && <Badge tone="warn">{m.draftBadge(draft.version)}</Badge>}
+        </div>
       </div>
       {message && (
-        <p role="status" className="rounded-md border border-border bg-muted p-2 text-sm" data-testid="context-message">
+        <p role="status" className="rounded-md border border-primary/25 bg-primary-soft p-3 text-sm" data-testid="context-message">
           {message}
         </p>
       )}
@@ -221,118 +239,120 @@ function Editor({
           )}
         </form.Subscribe>
       )}
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr_1fr]">
-        <Versions versions={versions} canEdit={canEdit} onRestored={refresh} />
-
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <form
-          className="space-y-5"
+          className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
             void form.handleSubmit();
           }}
           data-testid="context-form"
         >
-          <fieldset className="space-y-3">
-            <legend className="mb-1 font-medium">{m.sections.profile}</legend>
-            {field("name", m.fields.name)}
-            {field("location", m.fields.location)}
-            {field("website", m.fields.website)}
-            {field("publicPhone", m.fields.publicPhone)}
-          </fieldset>
-          <fieldset className="space-y-3">
-            <legend className="mb-1 font-medium">{m.sections.hours}</legend>
-            {field("publishedHours", m.fields.publishedHours, { multiline: true, rows: 2 })}
-          </fieldset>
-          <fieldset className="space-y-3">
-            <legend className="mb-1 font-medium">{m.sections.services}</legend>
-            {field("services", m.fields.services, { multiline: true, rows: 4 })}
-            {field("sectors", m.fields.sectors, { multiline: true, rows: 4 })}
-          </fieldset>
+          {section(
+            "profile",
+            <div className="grid gap-4 sm:grid-cols-2">
+              {field("name", m.fields.name)}
+              {field("publicPhone", m.fields.publicPhone)}
+              <div className="sm:col-span-2">{field("location", m.fields.location)}</div>
+              <div className="sm:col-span-2">{field("website", m.fields.website)}</div>
+            </div>,
+          )}
+          {section("hours", field("publishedHours", m.fields.publishedHours, { multiline: true, rows: 2 }))}
+          {section(
+            "services",
+            <div className="grid gap-4 sm:grid-cols-2">
+              {field("services", m.fields.services, { multiline: true, rows: 5 })}
+              {field("sectors", m.fields.sectors, { multiline: true, rows: 5 })}
+            </div>,
+          )}
           <form.Field name="faqs">
-            {(f) => (
-              <fieldset className="space-y-3" data-testid="faqs">
-                <legend className="mb-1 font-medium">{m.sections.faqs}</legend>
-                <p className="text-xs text-muted-foreground">{m.faqs.intro}</p>
-                {f.state.value.map((faq, i) => (
-                  <div key={i} className="space-y-1 rounded-md border border-border p-2" data-testid="faq-row">
-                    {faq.gapIds && <span className="text-xs text-primary">{m.faqs.fromGap}</span>}
-                    <Input
-                      aria-label={m.faqs.question}
-                      placeholder={m.faqs.question}
-                      className="w-full"
-                      disabled={!canEdit}
-                      value={faq.question}
-                      onChange={(e) => f.handleChange(f.state.value.map((x, j) => (j === i ? { ...x, question: e.target.value } : x)))}
-                    />
-                    <textarea
-                      aria-label={m.faqs.answer}
-                      placeholder={m.faqs.answer}
-                      className="w-full rounded-md border border-input bg-surface p-2 shadow-sm placeholder:text-muted-foreground text-sm"
-                      rows={2}
-                      disabled={!canEdit}
-                      value={faq.answer}
-                      onChange={(e) => f.handleChange(f.state.value.map((x, j) => (j === i ? { ...x, answer: e.target.value } : x)))}
-                      data-testid="faq-answer"
-                    />
-                    {canEdit && (
-                      <Button type="button" size="sm" variant="ghost" onClick={() => f.handleChange(f.state.value.filter((_, j) => j !== i))}>
-                        {m.faqs.remove}
-                      </Button>
-                    )}
-                  </div>
-                ))}
-                {canEdit && (
-                  <Button type="button" size="sm" variant="outline" onClick={() => f.handleChange([...f.state.value, { question: "", answer: "" }])}>
-                    {m.faqs.add}
-                  </Button>
-                )}
-              </fieldset>
-            )}
+            {(f) =>
+              section(
+                "faqs",
+                <>
+                  <p className="text-xs text-muted-foreground">{m.faqs.intro}</p>
+                  {f.state.value.map((faq, i) => (
+                    <div key={i} className="space-y-2 rounded-md border border-border bg-canvas p-3" data-testid="faq-row">
+                      {faq.gapIds && <Badge tone="info">{m.faqs.fromGap}</Badge>}
+                      <Input
+                        aria-label={m.faqs.question}
+                        placeholder={m.faqs.question}
+                        className="w-full"
+                        disabled={!canEdit}
+                        value={faq.question}
+                        onChange={(e) => f.handleChange(f.state.value.map((x, j) => (j === i ? { ...x, question: e.target.value } : x)))}
+                      />
+                      <Textarea
+                        aria-label={m.faqs.answer}
+                        placeholder={m.faqs.answer}
+                        className="w-full"
+                        rows={2}
+                        disabled={!canEdit}
+                        value={faq.answer}
+                        onChange={(e) => f.handleChange(f.state.value.map((x, j) => (j === i ? { ...x, answer: e.target.value } : x)))}
+                        data-testid="faq-answer"
+                      />
+                      {canEdit && (
+                        <Button type="button" size="sm" variant="ghost" onClick={() => f.handleChange(f.state.value.filter((_, j) => j !== i))}>
+                          {m.faqs.remove}
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                  {canEdit && (
+                    <Button type="button" size="sm" variant="secondary" onClick={() => f.handleChange([...f.state.value, { question: "", answer: "" }])}>
+                      {m.faqs.add}
+                    </Button>
+                  )}
+                </>,
+                "faqs",
+              )
+            }
           </form.Field>
-          <fieldset className="space-y-2" data-testid="privacy">
-            <legend className="mb-1 font-medium">{m.sections.privacy}</legend>
-            {field("greetingDisclosure", m.fields.greetingDisclosure, { multiline: true, rows: 2 })}
-            <p className="text-xs text-muted-foreground">{m.privacy.hint}</p>
-          </fieldset>
+          {section(
+            "privacy",
+            <>
+              {field("greetingDisclosure", m.fields.greetingDisclosure, { multiline: true, rows: 2 })}
+              <p className="text-xs text-muted-foreground">{m.privacy.hint}</p>
+            </>,
+            "privacy",
+          )}
           {availableTools.length > 0 && (
             <form.Field name="enabledTools">
-              {(f) => (
-                <fieldset className="space-y-2" data-testid="tools">
-                  <legend className="mb-1 font-medium">{m.sections.tools}</legend>
-                  <p className="text-xs text-muted-foreground">{m.tools.intro}</p>
-                  {TOOL_CATALOG.filter((t) => availableTools.includes(t.name)).map((t) => (
-                    <label key={t.name} className="flex items-start gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        className="mt-1"
-                        disabled={!canEdit}
-                        checked={f.state.value.includes(t.name)}
-                        onChange={(e) => f.handleChange(e.target.checked ? [...f.state.value, t.name] : f.state.value.filter((n) => n !== t.name))}
-                        name={`tool-${t.name}`}
-                      />
-                      <span>
-                        <span className="font-mono text-xs">{t.name}</span> — {t.label}
-                      </span>
-                    </label>
-                  ))}
-                </fieldset>
-              )}
+              {(f) =>
+                section(
+                  "tools",
+                  <>
+                    <p className="text-xs text-muted-foreground">{m.tools.intro}</p>
+                    {TOOL_CATALOG.filter((t) => availableTools.includes(t.name)).map((t) => (
+                      <label key={t.name} className="flex items-start gap-3 text-sm">
+                        <Checkbox
+                          className="mt-0.5"
+                          disabled={!canEdit}
+                          checked={f.state.value.includes(t.name)}
+                          onCheckedChange={(on) => f.handleChange(on ? [...f.state.value, t.name] : f.state.value.filter((n) => n !== t.name))}
+                          name={`tool-${t.name}`}
+                        />
+                        <span>
+                          <span className="font-mono text-xs">{t.name}</span> — {t.label}
+                        </span>
+                      </label>
+                    ))}
+                  </>,
+                  "tools",
+                )
+              }
             </form.Field>
           )}
           {canEdit && (
-            <>
-              {field("note", m.fields.note)}
-              <form.Subscribe selector={(s) => [s.canSubmit, s.isDirty] as const}>
-                {([canSubmit, isDirty]) => (
+            <form.Subscribe selector={(s) => [s.canSubmit, s.isDirty] as const}>
+              {([canSubmit, isDirty]) => (
+                <div className={cn("z-10 space-y-3 rounded-lg border border-border bg-surface p-3", (isDirty || draft) && "sticky bottom-3 shadow-lg")} data-testid="publish-bar">
+                  {field("note", m.fields.note)}
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button type="submit" disabled={!canSubmit || !!busy || (!isDirty && !!draft)}>
-                      {busy === "save" ? m.actions.saving : m.actions.save}
-                    </Button>
-                    {draft && canPublish && (
-                      <Button type="button" variant="outline" disabled={!!busy || isDirty} onClick={() => void publish()} data-testid="publish">
-                        {busy === "publish" ? m.actions.publishing : m.actions.publish}
-                      </Button>
-                    )}
+                    <span className={cn("mr-auto text-sm", isDirty ? "text-warn" : "text-muted-foreground")} data-testid="publish-state">
+                      {isDirty ? m.bar.unsaved : draft ? m.bar.draft(draft.version) : live ? m.bar.live(live.version) : ""}
+                    </span>
                     {draft && (
                       <Button
                         type="button"
@@ -346,17 +366,27 @@ function Editor({
                         {m.actions.discard}
                       </Button>
                     )}
-                    {isDirty && <span className="text-xs text-warn">{m.unsaved}</span>}
+                    <Button type="submit" variant={draft && canPublish ? "secondary" : "default"} disabled={!canSubmit || !!busy || (!isDirty && !!draft)}>
+                      {busy === "save" ? m.actions.saving : m.actions.save}
+                    </Button>
+                    {draft && canPublish && (
+                      <Button type="button" disabled={!!busy || isDirty} onClick={() => void publish()} data-testid="publish">
+                        {busy === "publish" ? m.actions.publishing : m.actions.publish}
+                      </Button>
+                    )}
                   </div>
-                )}
-              </form.Subscribe>
-            </>
+                </div>
+              )}
+            </form.Subscribe>
           )}
         </form>
 
-        <form.Subscribe selector={(s) => s.values}>
-          {(values) => <Preview profile={toProfile(values, start.profile.businessId)} liveInstructions={live?.instructions ?? ""} />}
-        </form.Subscribe>
+        <div className="space-y-4 lg:sticky lg:top-18">
+          <form.Subscribe selector={(s) => s.values}>
+            {(values) => <Preview profile={toProfile(values, start.profile.businessId)} liveInstructions={live?.instructions ?? ""} />}
+          </form.Subscribe>
+          <Versions versions={versions} canEdit={canEdit} onRestored={refresh} />
+        </div>
       </div>
     </div>
   );
@@ -369,48 +399,56 @@ function Preview({ profile, liveInstructions }: { profile: BusinessProfile; live
   const changed = diff.some((d) => d.kind !== "same");
   return (
     <section className="min-w-0 space-y-4" aria-label={m.preview}>
-      <div>
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-medium">{m.preview}</h2>
+      <Card>
+        <CardHeader className="flex-row items-baseline justify-between">
+          <CardTitle>{m.preview}</CardTitle>
           <span className="text-xs text-muted-foreground" title={m.tokensHelp} data-testid="tokens">
             {m.tokens(approxTokens(instructions))}
           </span>
-        </div>
-        <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-md border border-border bg-muted p-2 text-xs" data-testid="preview">
-          {instructions}
-        </pre>
-      </div>
-      <div>
-        <h2 className="font-medium">{m.changes}</h2>
-        {!changed ? (
-          <p className="text-sm text-muted-foreground">{m.noChanges}</p>
-        ) : (
-          <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-md border border-border p-2 text-xs" data-testid="diff">
-            {diff
-              .filter((d) => d.kind !== "same")
-              .map((d, i) => (
-                <div key={i} className={cn(d.kind === "added" ? "text-ok" : "text-live line-through")}>
-                  {d.kind === "added" ? "+ " : "− "}
-                  {d.text}
-                </div>
-              ))}
+        </CardHeader>
+        <CardContent>
+          <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 font-mono text-xs leading-relaxed" data-testid="preview">
+            {instructions}
           </pre>
-        )}
-      </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>{m.changes}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {!changed ? (
+            <p className="text-sm text-muted-foreground">{m.noChanges}</p>
+          ) : (
+            <pre className="max-h-72 overflow-auto whitespace-pre-wrap font-mono text-xs leading-relaxed" data-testid="diff">
+              {diff
+                .filter((d) => d.kind !== "same")
+                .map((d, i) => (
+                  <div key={i} className={cn("rounded-sm px-1", d.kind === "added" ? "bg-ok/10 text-ok" : "bg-live/10 text-live line-through")}>
+                    {d.kind === "added" ? "+ " : "− "}
+                    {d.text}
+                  </div>
+                ))}
+            </pre>
+          )}
+        </CardContent>
+      </Card>
     </section>
   );
 }
 
 function Versions({ versions, canEdit, onRestored }: { versions: Version[]; canEdit: boolean; onRestored: () => Promise<void> }) {
   return (
-    <section aria-label={m.versions} className="order-last lg:order-first">
-      <h2 className="mb-2 font-medium">{m.versions}</h2>
-      <ol className="space-y-2 text-sm" data-testid="versions">
+    <Card aria-label={m.versions}>
+      <CardHeader>
+        <CardTitle>{m.versions}</CardTitle>
+      </CardHeader>
+      <ol className="max-h-96 divide-y divide-border overflow-y-auto text-sm" data-testid="versions">
         {versions.map((v) => (
-          <li key={v.id} className="rounded-md border border-border p-2">
+          <li key={v.id} className="px-4 py-3">
             <div className="flex items-center justify-between">
               <span className="font-medium">v{v.version}</span>
-              <Badge className={cn(v.status === "published" && "border-ok text-ok", v.status === "draft" && "border-warn text-warn")}>{m.status[v.status]}</Badge>
+              <Badge tone={v.status === "published" ? "ok" : v.status === "draft" ? "warn" : "neutral"}>{m.status[v.status]}</Badge>
             </div>
             <div className="mt-1 text-xs text-muted-foreground">
               {v.status === "published" && v.publishedAt ? m.by(v.publishedBy, v.publishedAt) : m.by(v.createdBy, v.createdAt)}
@@ -418,9 +456,9 @@ function Versions({ versions, canEdit, onRestored }: { versions: Version[]; canE
             {v.note && <div className="mt-1 text-xs">{v.note}</div>}
             {canEdit && v.status === "archived" && (
               <Button
-                variant="ghost"
+                variant="link"
                 size="sm"
-                className="mt-1 px-0 text-primary"
+                className="mt-1"
                 onClick={async () => {
                   await restoreContextVersion({ data: { versionId: v.id } });
                   await onRestored();
@@ -432,7 +470,7 @@ function Versions({ versions, canEdit, onRestored }: { versions: Version[]; canE
           </li>
         ))}
       </ol>
-    </section>
+    </Card>
   );
 }
 
@@ -440,8 +478,8 @@ function Versions({ versions, canEdit, onRestored }: { versions: Version[]; canE
 function GapsPanel({ gaps, canEdit, addedIds, onAnswer }: { gaps: Gap[]; canEdit: boolean; addedIds: Set<string>; onAnswer: (gap: Gap) => void }) {
   const g = m.gaps;
   return (
-    <section className="rounded-lg border border-border p-3" aria-label={g.title} data-testid="gaps-panel">
-      <h2 className="font-medium">{g.title}</h2>
+    <section className="rounded-lg border border-warn/30 bg-warn/5 p-4" aria-label={g.title} data-testid="gaps-panel">
+      <h2 className="text-sm font-semibold">{g.title}</h2>
       <p className="mb-2 text-xs text-muted-foreground">{gaps.length ? g.intro : g.none}</p>
       <ul className="space-y-2">
         {gaps.map((gap) => {
@@ -459,7 +497,7 @@ function GapsPanel({ gaps, canEdit, addedIds, onAnswer }: { gaps: Gap[]; canEdit
                 (added ? (
                   <span className="text-xs text-ok">{g.added}</span>
                 ) : (
-                  <Button type="button" size="sm" variant="outline" onClick={() => onAnswer(gap)} data-testid="gap-answer">
+                  <Button type="button" size="sm" variant="secondary" onClick={() => onAnswer(gap)} data-testid="gap-answer">
                     {g.add}
                   </Button>
                 ))}

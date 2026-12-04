@@ -9,7 +9,7 @@ reviewed: 2026-12-03
 
 **Up:** [Call portal progress](PROGRESS.md). The build loop (I0–I19) is done; this loop changes the look, the layout and who may do what. Owner gates H1 (real test call), D4 (review model) and H2 (privacy sign-off) from the build loop still apply and are not blocked by this work.
 
-**Status (2026-12-03):** `plan`, P1–P5 done. Direction approved by the owner on 2026-12-03 ("that all looks good"), including the admin/developer console. Nothing below is built yet.
+**Status (2026-12-03):** `plan`, P1–P6 done. Direction approved by the owner on 2026-12-03 ("that all looks good"), including the admin/developer console. Nothing below is built yet.
 
 ## What changes, in short
 
@@ -230,7 +230,7 @@ Statuses: `todo`, `in_progress`, `done`, `blocked`.
 | P3 | Roles and permissions | P2 | done | [PR 27](https://github.com/Yeshua933/Voice-agent-platform/pull/27) | 2026-12-03 | Catalog and roles in `apps/portal/src/lib/access.ts` (not `packages/auth`: only the portal uses it yet). `platform_staff` table (migration 0011); `member.role` 'member' → 'viewer'. Every server function and both live streams check a permission; pages hide and 404. View-as is now read-only (was owner-level). `npm run db:seed-roles` adds one test user per role. Smoke: 9 roles checked by sign-in |
 | P4 | Feature switches | P3 | done | [PR 28](https://github.com/Yeshua933/Voice-agent-platform/pull/28) | 2026-12-03 | `features` + `tenant_features` (migration 0012, RLS on tenant_features), catalog seeded in the migration; `featureStates`/`isEnabled`/`setTenantFeature` in `@vap/db`. Gated: follow_ups, knowledge_gaps, scoring (portal + worker), tools.test_lookup; scoring.ai_reviewer and branding are catalogued for D4/P11. `setBusinessFeature` server function (features:manage, audited) ready for the P8 console. Deviation: live_transcript and retention not made switchable (see PR) |
 | P5 | List and record patterns: Calls | P2 | done | [PR 29](https://github.com/Yeshua933/Voice-agent-platform/pull/29) | 2026-12-03 | `components/patterns/data-list.tsx` (view tabs, filter chips, columns menu with hide/reorder, responsive table) and `record-page.tsx` (header, tabs, side panel, phone sheet). Calls list is full width with views All / Live now / Today / Needs follow-up / Low score plus saved views; the call is a record page (Transcript, Score, Tools, Cost, Activity tabs). Deviation: columns and saved views are kept per user in the browser (localStorage), not the database |
-| P6 | Follow-ups and Knowledge | P5 | todo | | | |
+| P6 | Follow-ups and Knowledge | P5 | done | [PR 30](https://github.com/Yeshua933/Voice-agent-platform/pull/30) | 2026-12-03 | Follow-ups: Board/List switch (list uses the P5 DataList), assignee filter, restyled columns, drawer on the shared Sheet. Knowledge: renamed, sections as cards with help text, sticky draft/publish bar with state, preview + changes + version history in a side column, gaps as a callout. Roles and switches unchanged from P3/P4 |
 | P7 | Business setup area | P4, P6 | todo | | | |
 | P8 | Console: businesses | P4 | todo | | | |
 | P9 | Console: access and audit | P8 | todo | | | |
