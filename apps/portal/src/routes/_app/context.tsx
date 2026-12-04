@@ -168,7 +168,7 @@ function Editor({
           <span className="text-sm">{label}</span>
           {opts.multiline ? (
             <textarea
-              className="w-full rounded-md border border-border bg-background p-2 text-sm"
+              className="w-full rounded-md border border-input bg-surface p-2 shadow-sm placeholder:text-muted-foreground text-sm"
               rows={opts.rows ?? 3}
               value={f.state.value}
               disabled={!canEdit}
@@ -252,7 +252,7 @@ function Editor({
                     <textarea
                       aria-label={m.faqs.answer}
                       placeholder={m.faqs.answer}
-                      className="w-full rounded-md border border-border bg-background p-2 text-sm"
+                      className="w-full rounded-md border border-input bg-surface p-2 shadow-sm placeholder:text-muted-foreground text-sm"
                       rows={2}
                       disabled={!canEdit}
                       value={faq.answer}
