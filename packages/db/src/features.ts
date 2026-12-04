@@ -1,5 +1,6 @@
 // Feature switches (P4): is a feature on for a business? Used by the portal and the worker.
-// Decision order: platform kill switch → off; else the business's own setting; else the default.
+// Decision order: platform kill switch → off; else the business's own setting (set by staff);
+// else the business's plan (B1); else the catalog default.
 import { sql } from "drizzle-orm";
 import type pg from "pg";
 import { withAdmin } from "./client.js";
@@ -11,8 +12,11 @@ export type FeatureKey = "follow_ups" | "knowledge_gaps" | "scoring" | "scoring.
 export async function featureStates(pool: pg.Pool, tenantId: string): Promise<Record<string, boolean>> {
   return withAdmin(pool, async (db) => {
     const res = await db.execute<{ key: string; on: boolean }>(sql`
-      SELECT f.key, (NOT f.killed AND coalesce(tf.enabled, f.default_enabled)) AS on
-        FROM features f LEFT JOIN tenant_features tf ON tf.key = f.key AND tf.tenant_id = ${tenantId}`);
+      SELECT f.key, (NOT f.killed AND coalesce(tf.enabled, pf.enabled, f.default_enabled)) AS on
+        FROM features f
+        LEFT JOIN tenant_features tf ON tf.key = f.key AND tf.tenant_id = ${tenantId}
+        LEFT JOIN subscriptions s ON s.tenant_id = ${tenantId}
+        LEFT JOIN plan_features pf ON pf.plan_key = s.plan_key AND pf.feature_key = f.key`);
     return Object.fromEntries(res.rows.map((r) => [r.key, r.on]));
   });
 }

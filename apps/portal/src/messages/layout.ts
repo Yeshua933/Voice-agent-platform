@@ -39,8 +39,8 @@ export const layoutMessages = {
     title: "Platform console",
     back: "Back to the business",
     business: "Business",
-    groups: { businesses: "Businesses", access: "Access", operations: "Operations", developer: "Developer" },
-    nav: { businesses: "All businesses", new: "Add a business", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call" },
+    groups: { businesses: "Businesses", billing: "Billing", access: "Access", operations: "Operations", developer: "Developer" },
+    nav: { businesses: "All businesses", new: "Add a business", plans: "Plans", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call" },
   },
   comingSoon: (what: string, iteration: string) => `${what} is planned (iteration ${iteration}).`,
 };

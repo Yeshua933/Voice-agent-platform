@@ -16,13 +16,18 @@ import { toast } from "../../components/ui/toaster";
 import { ROLE_LABELS } from "../../lib/access";
 import { formatUsd } from "../../lib/money";
 import { cn } from "../../lib/utils";
-import { consoleMessages as m } from "../../messages/console";
+import { consoleMessages as m, planMessages as pm } from "../../messages/console";
+import { Select } from "../../components/ui/input";
+import { formatMxn } from "../../lib/money";
 import {
   getConsoleAudit,
   getConsoleBusiness,
   getConsoleFeatures,
   getConsoleMembers,
   getConsoleUsage,
+  getBusinessPlan,
+  getPlans,
+  compBusinessPlan,
   setActiveBusiness,
   setBusinessFeature,
   setBusinessSuspended,
@@ -96,7 +101,12 @@ function BusinessPage() {
       closeLabel={m.features.cancel}
     >
       <div className="h-full overflow-y-auto py-4">
-        {current === "overview" && <Overview b={b} />}
+        {current === "overview" && (
+          <div className="space-y-4">
+            <PlanCard tenantId={tenantId} />
+            <Overview b={b} />
+          </div>
+        )}
         {current === "features" && <Features tenantId={tenantId} canManage={b.can.manageFeatures} />}
         {current === "users" && <Users tenantId={tenantId} />}
         {current === "usage" && <Usage tenantId={tenantId} />}
@@ -172,7 +182,7 @@ function Features({ tenantId, canManage }: { tenantId: string; canManage: boolea
       <p className="text-sm text-muted-foreground">{canManage ? f.intro : `${f.intro} ${f.readOnly}`}</p>
       <ul className="divide-y divide-border rounded-lg border border-border bg-surface" data-testid="feature-list">
         {query.data?.map((x) => {
-          const source = x.killed ? f.source.killed : x.override === null ? f.source.default : f.source.business;
+          const source = x.killed ? f.source.killed : x.override !== null ? f.source.business : x.planEnabled !== null ? f.source.plan : f.source.default;
           return (
             <li key={x.key} className="flex items-start gap-4 p-4" data-testid="feature-row" data-key={x.key}>
               <div className="min-w-0 flex-1 space-y-1">
@@ -392,5 +402,76 @@ function Danger({ b, onDone }: { b: Business; onDone: () => Promise<void> }) {
         </Button>
       </form>
     </div>
+  );
+}
+
+/** The business's plan (B1): what it pays and includes; staff can move it to a plan at no charge. */
+function PlanCard({ tenantId }: { tenantId: string }) {
+  const p = pm.business;
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["console", "business-plan", tenantId], queryFn: () => getBusinessPlan({ data: { tenantId } }) });
+  const plans = useQuery({ queryKey: ["console", "plans"], queryFn: () => getPlans() });
+  const [open, setOpen] = useState(false);
+  const [planKey, setPlanKey] = useState("");
+  const [reason, setReason] = useState("");
+  const s = query.data?.subscription;
+  return (
+    <Card className="flex flex-wrap items-center gap-4 p-4" data-testid="business-plan">
+      <div className="min-w-0 flex-1">
+        <div className="text-xs text-muted-foreground">{p.title}</div>
+        {s ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-lg font-semibold">{s.planName}</span>
+            <Badge tone={s.status === "active" || s.status === "comped" ? "ok" : s.status === "trial" || s.status === "onboarding" ? "info" : "live"}>{p.status[s.status] ?? s.status}</Badge>
+            <span className="text-sm text-muted-foreground">
+              {Number(s.priceMxn) > 0 ? p.price(formatMxn(s.priceMxn)) : p.noCharge} · {p.included(s.includedMinutes)}
+            </span>
+          </div>
+        ) : (
+          <span className="text-sm text-muted-foreground">{p.none}</span>
+        )}
+      </div>
+      {query.data?.canEdit && (
+        <Button size="sm" variant="secondary" onClick={() => (setPlanKey(s?.planKey ?? ""), setReason(""), setOpen(true))}>
+          {p.change}
+        </Button>
+      )}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogTitle>{p.changeTitle}</DialogTitle>
+          <DialogDescription>{p.changeHelp}</DialogDescription>
+          <div className="space-y-1.5">
+            <Label htmlFor="comp-plan">{p.plan}</Label>
+            <Select id="comp-plan" className="w-full" value={planKey} onChange={(e) => setPlanKey(e.target.value)}>
+              {plans.data?.plans.map((x) => (
+                <option key={x.key} value={x.key}>
+                  {x.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="comp-reason">{p.reason}</Label>
+            <Input id="comp-reason" className="w-full" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </div>
+          <DialogFooter>
+            <Button
+              disabled={!planKey || reason.trim().length < 3}
+              onClick={async () => {
+                try {
+                  await compBusinessPlan({ data: { tenantId, planKey, reason } });
+                  setOpen(false);
+                  await queryClient.invalidateQueries({ queryKey: ["console"] });
+                } catch (e) {
+                  toast.error((e as Error).message);
+                }
+              }}
+            >
+              {p.confirm}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
   );
 }

@@ -85,6 +85,9 @@ export async function seed(db: Db): Promise<void> {
   await db.execute(sql`INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES ('seed-platform-admin', 'Platform admin', ${SEED_ADMIN_EMAIL}, true)`);
 
   await db.execute(sql`INSERT INTO platform_staff (email, role, added_by) VALUES (${SEED_ADMIN_EMAIL}, 'platform_owner', 'seed')`);
+  // Billing (B1): seeded businesses are pilots, like every business that existed before plans.
+  await db.execute(sql`INSERT INTO subscriptions (tenant_id, plan_key, status, price_mxn, overage_mxn_per_minute, included_minutes, extra_minutes_limit, updated_by)
+    SELECT id, 'piloto', 'comped', 0, 0, 1000, 0, 'seed' FROM tenants ON CONFLICT DO NOTHING`);
 
   // Optional local password for the seeded users (development sign-in only), from .env.
   const devPassword = process.env.SEED_OWNER_PASSWORD;

@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Billing B1: plans as data (MXN with tax, included minutes, price per extra minute, features per plan) with a Plans page in the console. A business's plan now decides its features, after the kill switch and its own setting; each business keeps a copy of its price. Existing businesses are on the free Piloto plan; Básico and Profesional have placeholder prices marked not for sale.
+
 - Billing B0: cost guard. A daily and monthly platform budget with alerts (in the console's Cost guard page and the bell), an optional stop on new calls at the budget, a 15-minute call limit (the agent says goodbye and hangs up), a limit on repeated calls from one number, a per-business monthly cost alert, and a checklist for the limits set at OpenAI, Twilio and Stripe.
 
 - Portal P12: test batch for the platform UI loop. `npm run verify` now runs 107 tests (was 62): role and colour rules, feature switches and suspension in the database, and browser tests for every role's page access, the shell, the console and branding. Staff can now open the calls assigned to them (the page guard was stricter than the server).

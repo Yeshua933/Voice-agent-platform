@@ -259,7 +259,7 @@ Gates: `open`, `use default`, `cleared` (with the decision). Statuses: `todo`, `
 | ID | Iteration | Depends on | Gate | Status | PR | Updated | Notes |
 |---|---|---|---|---|---|---|---|
 | B0 | Cost guard | — | G8 | done | [PR 43](https://github.com/Yeshua933/Voice-agent-platform/pull/43) | 2026-12-04 | Migration 0015 (`platform_settings`, `cost_alerts`, `guard_events`); `@vap/db` cost-guard module; agent refuses repeat callers (in-memory keyed hash, no number stored) and over-budget calls when the stop is on, and ends calls at the maximum length (goodbye then `calls.hangup`); worker checks budgets every 5 min, each alert once; console Cost guard page (usage:read; new `budget:manage` for Platform owner and Billing) and alerts in the bell. Days and months are UTC |
-| B1 | Plans and entitlements | — | G1 | todo | | | |
+| B1 | Plans and entitlements | B0 | G1 | done | PR_LINK | 2026-12-04 | Migration 0016: `plans` (MXN numeric(12,2), tax included), `plan_features`, `subscriptions` (one per business, RLS, a copy of its price). Seeded Piloto (private, no charge; every existing business, `comped`) and placeholder Básico MXN 799 / 150 min and Profesional MXN 1,499 / 400 min (G1 default, "not for sale"). Feature order: kill switch → business setting → plan → default. Console Plans page and "change plan (no charge)" per business; new `billing:manage` (Platform owner, Billing). Paid plans start only at checkout (B5) |
 | B2 | Usage metering and limits | B1 | — | todo | | | |
 | B3 | Billing layer and fake Stripe | B1 | — | todo | | | |
 | B4 | Stripe test mode | B3 | G3 | todo | | | |

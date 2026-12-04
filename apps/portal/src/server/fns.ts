@@ -12,12 +12,13 @@ import { discardDraft, listGaps, listVersions, publishDraft, restoreAsDraft, sav
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
 import { BUSINESS_ROLES, PLATFORM_ROLES, type BusinessPermission, type PlatformPermission } from "../lib/access";
 import { readableCallTenant } from "./guard";
+import { compPlan, listPlans, savePlan, subscriptionFor } from "./plans";
 import { PROVIDER_CHECKS, acknowledge, costGuardView, openAlerts, saveSettings, setProviderCheck } from "./cost-guard";
 import { callTimeline, configView, jobs, recentCalls, replay, replayAvailable, retryJob } from "./developer";
 import { auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
 import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
 import { featureStates, schema, setTenantFeature, withAdmin, type FeatureKey } from "@vap/db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";
 import { pool } from "./db";
 import { VIEW_AS_COOKIE, can, canPlatform, currentUser, featureOn, tenantsWhere } from "./session";
@@ -730,3 +731,57 @@ export const getNotifications = createServerFn({ method: "GET" }).handler(async 
   if (!me || !canPlatform(me, "usage:read")) return { alerts: [] };
   return { alerts: await openAlerts() };
 });
+
+// ---- Plans (billing plan B1). tenants:read sees them; billing:manage changes them. Audited.
+
+export const getPlans = createServerFn({ method: "GET" }).handler(async () => {
+  const me = await requireAdmin("tenants:read");
+  const catalog = await withAdmin(pool, (db) => db.execute<{ key: string; name: string }>(sql`SELECT key, name FROM features ORDER BY key`));
+  return { plans: await listPlans(), features: catalog.rows, canEdit: canPlatform(me, "billing:manage") };
+});
+
+const mxnAmount = z.string().trim().regex(/^\d{1,7}(\.\d{1,2})?$/, "An amount like 799 or 3.50");
+export const savePlanFn = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      key: z.string().trim().regex(/^[a-z][a-z0-9_-]{1,39}$/, "Lowercase letters, numbers, - and _"),
+      name: z.string().trim().min(2).max(60),
+      description: z.string().trim().max(300),
+      priceMxn: mxnAmount,
+      includedMinutes: z.coerce.number().int().min(0).max(100_000),
+      overageMxnPerMinute: mxnAmount,
+      defaultExtraMinutesLimit: z.coerce.number().int().min(0).max(100_000),
+      maxNumbers: z.coerce.number().int().min(0).max(100),
+      maxSeats: z.coerce.number().int().min(1).max(1000),
+      trialDays: z.coerce.number().int().min(0).max(90),
+      trialMinutes: z.coerce.number().int().min(0).max(10_000),
+      active: z.boolean(),
+      public: z.boolean(),
+      placeholder: z.boolean(),
+      sort: z.coerce.number().int().min(0).max(1000),
+      features: z.record(z.string(), z.boolean()),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("billing:manage");
+    await savePlan(data);
+    await audit(me.email, `plan_saved:${data.key} ${data.priceMxn} MXN, ${data.includedMinutes} min, ${data.overageMxnPerMinute}/min`, null);
+    return { ok: true };
+  });
+
+export const getBusinessPlan = createServerFn({ method: "GET" })
+  .validator(tenantIdSchema)
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("tenants:read");
+    return { subscription: await subscriptionFor(data.tenantId), canEdit: canPlatform(me, "billing:manage") };
+  });
+
+export const compBusinessPlan = createServerFn({ method: "POST" })
+  .validator(z.object({ tenantId: z.string().min(1), planKey: z.string().min(1), reason: z.string().trim().min(3, "Give a reason").max(300) }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("billing:manage");
+    if (!(await allTenants()).some((t) => t.id === data.tenantId)) throw new Error("Not found");
+    await compPlan(data.tenantId, data.planKey, me.email);
+    await audit(me.email, `plan_comped:${data.planKey} (${data.reason})`, data.tenantId);
+    return { ok: true };
+  });
