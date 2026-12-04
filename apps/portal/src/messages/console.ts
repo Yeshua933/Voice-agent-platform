@@ -102,3 +102,50 @@ export const accessMessages = {
     shown: (n: number) => (n === 500 ? "Showing the latest 500" : `${n} entries`),
   },
 };
+
+// P10: developer tools.
+export const devMessages = {
+  jobs: {
+    title: "Background jobs",
+    intro: "The scoring queue. The worker takes queued jobs one at a time; a job that keeps failing stops and can be retried here.",
+    all: "All",
+    status: { queued: "Queued", running: "Running", done: "Done", failed: "Failed" } as Record<string, string>,
+    columns: { id: "Job", call: "Call", business: "Business", status: "Status", attempts: "Tries", error: "Last error", when: "Created" },
+    retry: "Retry",
+    retried: "Queued again.",
+    none: "No jobs.",
+  },
+  events: {
+    title: "Live-update events",
+    intro: "Everything a call's live updates are built from, in order: events, when each line was saved (never the words), tools, costs and the score. Use it when the inbox did not update.",
+    pick: "Pick a call",
+    columns: { when: "When", kind: "Kind", what: "What", detail: "Detail" },
+    kinds: { event: "Event", line: "Line", tool: "Tool", cost: "Cost", score: "Score" } as Record<string, string>,
+    none: "Pick a call to see its timeline.",
+    status: (s: string) => `Status: ${s}`,
+  },
+  config: {
+    title: "Configuration",
+    intro: "Which settings are set on this server. Secret values are never shown, only whether they are set.",
+    environment: (e: string) => `Environment: ${e}`,
+    columns: { name: "Setting", value: "Value", default: "Default when empty" },
+    notSet: "Not set",
+    secret: "Secret",
+    versions: "Versions",
+    migrations: "Database migrations",
+    applied: (n: number | null, at: string | null) => (n === null ? "Unknown" : `${n} applied${at ? `, latest ${new Date(at).toLocaleString()}` : ""}`),
+  },
+  replay: {
+    title: "Replay a test call",
+    intro: "Plays a recorded-style call through a private copy of the agent and a fake OpenAI server. Nothing reaches OpenAI or a phone line, and it costs nothing. The call is saved in the business like a real one.",
+    unavailable: "Replay runs only in development, or when REPLAY_ENABLED=true is set on the server.",
+    fixture: "Call script",
+    business: "Business",
+    noNumber: "no active number",
+    run: "Run replay",
+    running: "Running… (about 10 seconds)",
+    done: "Replay finished.",
+    open: "Open the call →",
+    fixtures: { qa: "Questions and a price the agent can't answer", "tool-call": "The agent uses a tool, then is refused one", "hangup-mid-answer": "The caller hangs up mid-answer" } as Record<string, string>,
+  },
+};

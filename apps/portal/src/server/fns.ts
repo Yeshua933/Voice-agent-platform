@@ -12,6 +12,7 @@ import { discardDraft, listGaps, listVersions, publishDraft, restoreAsDraft, sav
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
 import { BUSINESS_ROLES, PLATFORM_ROLES, type BusinessPermission, type PlatformPermission } from "../lib/access";
 import { readableCallTenant } from "./guard";
+import { callTimeline, configView, jobs, recentCalls, replay, replayAvailable, retryJob } from "./developer";
 import { auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
 import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
 import { featureStates, setTenantFeature, type FeatureKey } from "@vap/db";
@@ -589,4 +590,57 @@ export const getAuditLog = createServerFn({ method: "GET" })
     await requireAdmin("audit:read");
     const [rows, businesses] = await Promise.all([auditLog({ ...data, who: data.who || undefined, action: data.action || undefined, tenantId: data.tenantId || undefined }), allTenants()]);
     return { rows, businesses };
+  });
+
+// ---- Admin console: developer tools (P10).
+
+export const getJobs = createServerFn({ method: "GET" })
+  .validator(z.object({ status: z.enum(["queued", "running", "done", "failed"]).optional().catch(undefined) }))
+  .handler(async ({ data }) => {
+    await requireAdmin("jobs:manage");
+    return jobs(data.status);
+  });
+
+export const retryScoreJob = createServerFn({ method: "POST" })
+  .validator(z.object({ id: z.coerce.number().int().positive() }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("jobs:manage");
+    const done = await retryJob(data.id);
+    if (!done) throw new Error("Only a failed job can be retried");
+    await audit(me.email, `retry_score_job:${data.id}`, done.tenantId);
+    return { ok: true };
+  });
+
+export const getEvents = createServerFn({ method: "GET" })
+  .validator(z.object({ callId: z.string().uuid().optional().catch(undefined) }))
+  .handler(async ({ data }) => {
+    await requireAdmin("events:read");
+    const [calls, timeline] = await Promise.all([recentCalls(), data.callId ? callTimeline(data.callId) : Promise.resolve(null)]);
+    return { calls, timeline };
+  });
+
+export const getConfig = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin("config:read");
+  return configView();
+});
+
+export const getReplayOptions = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin("replay:run");
+  const { fixtureNames } = await import("@vap/fake-realtime");
+  const businesses = await Promise.all((await allTenants()).map(async (t) => ({ ...t, number: (await businessRecord(t.id))?.numbers.find((n) => n.active)?.e164 ?? null })));
+  return { available: replayAvailable(), fixtures: fixtureNames(), businesses };
+});
+
+export const runReplay = createServerFn({ method: "POST" })
+  .validator(z.object({ fixture: z.string().min(1).max(60), tenantId: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("replay:run");
+    if (!replayAvailable()) throw new Error("Replay runs only in development (or with REPLAY_ENABLED=true)");
+    const record = await businessRecord(data.tenantId);
+    const number = record?.numbers.find((n) => n.active)?.e164;
+    if (!record || !number) throw new Error("That business has no active number");
+    if (record.suspendedAt) throw new Error("That business is suspended, so its calls are refused");
+    const result = await replay(data.fixture, number);
+    await audit(me.email, `replay:${data.fixture}`, data.tenantId, result.callId);
+    return result;
   });
