@@ -2,12 +2,12 @@ import { cn } from "../lib/utils";
 
 /** Score colour: 80+ good, 60–79 middling, below 60 poor. Always paired with the number. */
 export function scoreClass(score: number) {
-  return score >= 80 ? "border-ok text-ok" : score >= 60 ? "border-warn text-warn" : "border-live text-live";
+  return score >= 80 ? "border-ok/25 bg-ok/10 text-ok" : score >= 60 ? "border-warn/25 bg-warn/10 text-warn" : "border-live/25 bg-live/10 text-live";
 }
 
 export function ScoreBadge({ score, className }: { score: number; className?: string }) {
   return (
-    <span className={cn("inline-flex min-w-8 items-center justify-center rounded-full border px-1.5 text-xs font-semibold tabular-nums", scoreClass(score), className)} data-testid="score-badge">
+    <span className={cn("inline-flex min-w-8 items-center justify-center rounded-md border px-1.5 py-0.5 text-xs font-semibold tabular-nums", scoreClass(score), className)} data-testid="score-badge">
       {score}
     </span>
   );

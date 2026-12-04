@@ -94,7 +94,7 @@ function Board() {
                       setDragging(c.id);
                     }}
                     onDragEnd={() => setDragging(null)}
-                    className="rounded-md border border-border bg-background p-2 text-sm shadow-sm"
+                    className="rounded-md border border-input bg-surface p-2 shadow-sm placeholder:text-muted-foreground text-sm shadow-sm"
                     data-testid="follow-up-card"
                     data-call-id={c.id}
                   >
@@ -178,8 +178,8 @@ function Drawer({
   const weakest = RUBRIC_V1.find((r) => r.key === card.weakest)?.label;
   return (
     <div className="fixed inset-0 z-20" role="dialog" aria-modal="true" aria-label={d.title}>
-      <button className="absolute inset-0 bg-black/30" aria-label={d.close} onClick={onClose} />
-      <aside className="absolute inset-y-0 right-0 w-full max-w-md space-y-4 overflow-y-auto border-l border-border bg-background p-4 shadow-xl" data-testid="follow-up-drawer">
+      <button className="absolute inset-0 bg-overlay" aria-label={d.close} onClick={onClose} />
+      <aside className="absolute inset-y-0 right-0 w-full max-w-md space-y-4 overflow-y-auto border-l border-border bg-surface p-4 shadow-lg" data-testid="follow-up-drawer">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">
             {d.title}: {card.callerMasked ?? "—"} {card.score !== null && <ScoreBadge score={card.score} />}
@@ -225,7 +225,7 @@ function Drawer({
         <label className="block space-y-1">
           <span className="text-xs font-medium text-muted-foreground">{d.note}</span>
           <textarea
-            className="w-full rounded-md border border-border bg-background p-2 text-sm"
+            className="w-full rounded-md border border-input bg-surface p-2 shadow-sm placeholder:text-muted-foreground text-sm"
             rows={3}
             disabled={!canEdit}
             value={note}

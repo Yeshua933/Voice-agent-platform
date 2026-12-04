@@ -119,8 +119,8 @@ function CallView() {
 
       {sheetOpen && call && (
         <div className="fixed inset-0 z-20 lg:hidden" role="dialog" aria-modal="true" aria-label={m.details.title}>
-          <button className="absolute inset-0 bg-black/40" aria-label={m.details.close} onClick={() => setSheetOpen(false)} />
-          <div className="absolute inset-x-0 bottom-0 max-h-[80dvh] overflow-y-auto rounded-t-xl border-t border-border bg-background p-4 shadow-xl">
+          <button className="absolute inset-0 bg-overlay" aria-label={m.details.close} onClick={() => setSheetOpen(false)} />
+          <div className="absolute inset-x-0 bottom-0 max-h-[80dvh] overflow-y-auto rounded-t-xl border-t border-border bg-surface p-4 shadow-lg">
             <div className="mb-2 flex items-center justify-between">
               <h2 className="font-semibold">{m.details.title}</h2>
               <Button variant="ghost" size="sm" onClick={() => setSheetOpen(false)}>
@@ -408,7 +408,7 @@ function RatingForm({ call }: { call: CallData }) {
         ))}
       </div>
       <textarea
-        className="w-full rounded-md border border-border bg-background p-2 text-xs"
+        className="w-full rounded-md border border-input bg-surface p-2 shadow-sm placeholder:text-muted-foreground text-xs"
         rows={2}
         placeholder={r.note}
         aria-label={r.note}
