@@ -51,7 +51,7 @@ test("a gap shows in the panel; answering it and publishing marks it resolved by
 test("the admin sees every business with cost and score, and viewing one is audited", async ({ page }) => {
   await signIn(page, ADMIN);
   await page.goto("/calls");
-  await expect(page).toHaveURL(/\/admin\/tenants$/);
+  await expect(page).toHaveURL(/\/console\/businesses$/);
   const rows = page.getByTestId("admin-tenant-row");
   await expect(rows).toHaveCount(2);
   await expect(rows.filter({ hasText: "Fumifaster" }).getByTestId("cost-today")).toContainText("$");
@@ -67,7 +67,7 @@ test("the admin sees every business with cost and score, and viewing one is audi
 
 test("an owner gets 'not found' on every admin page", async ({ page }) => {
   await signIn(page, OWNER);
-  for (const path of ["/admin", "/admin/tenants", "/admin/rates", "/admin/health", "/admin/new"]) {
+  for (const path of ["/admin", "/admin/tenants", "/console", "/console/businesses", "/console/businesses/fumifaster", "/console/rates", "/console/health", "/console/new"]) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(404);
     await expect(page.getByText("Not found.")).toBeVisible();

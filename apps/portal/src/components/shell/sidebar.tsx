@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronsUpDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ArrowLeft, Check, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, ShieldCheck } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { layoutMessages as m } from "../../messages/layout";
 import type { Shell } from "./types";
-import { visibleGroups } from "./nav";
+import { visibleConsoleGroups, visibleGroups } from "./nav";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Tooltip } from "../ui/tooltip";
 
@@ -71,17 +71,34 @@ export function SidebarContent({
   onSwitch,
   onNavigate,
   onToggle,
+  console: inConsole = false,
 }: {
   shell: Shell;
+  /** Show the admin console's navigation instead of the business's. */
+  console?: boolean;
   collapsed?: boolean;
   onSwitch: (tenantId: string) => void;
   onNavigate?: () => void;
   onToggle?: () => void;
 }) {
-  const groups = visibleGroups(shell);
+  const groups = inConsole ? visibleConsoleGroups(shell) : visibleGroups(shell);
   return (
     <div className="flex h-full flex-col gap-2 p-2">
-      <BusinessSwitcher shell={shell} collapsed={collapsed} onSwitch={onSwitch} />
+      {inConsole ? (
+        <div className="flex items-center gap-2 rounded-md p-1.5" data-testid="console-header">
+          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-foreground text-background" aria-hidden>
+            <ShieldCheck className="size-4" />
+          </span>
+          {!collapsed && (
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-sm font-medium">{m.console.title}</span>
+              <span className="truncate text-xs text-muted-foreground">{shell.platformRole ? m.roles[shell.platformRole] : ""}</span>
+            </span>
+          )}
+        </div>
+      ) : (
+        <BusinessSwitcher shell={shell} collapsed={collapsed} onSwitch={onSwitch} />
+      )}
       <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto pt-2">
         {groups.map((g) => (
           <div key={g.label} className="flex flex-col gap-0.5">
@@ -114,6 +131,17 @@ export function SidebarContent({
           </div>
         ))}
       </nav>
+      {inConsole && shell.active && (
+        <Link
+          to="/calls"
+          onClick={onNavigate}
+          className={cn("flex h-8 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground", collapsed && "justify-center px-0")}
+          aria-label={collapsed ? m.console.back : undefined}
+        >
+          <ArrowLeft className="size-4" />
+          {!collapsed && <span className="truncate">{m.console.back}</span>}
+        </Link>
+      )}
       {onToggle && (
         <button
           type="button"

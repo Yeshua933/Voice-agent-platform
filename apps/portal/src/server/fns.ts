@@ -12,6 +12,7 @@ import { discardDraft, listGaps, listVersions, publishDraft, restoreAsDraft, sav
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
 import { BUSINESS_ROLES, type BusinessPermission, type PlatformPermission } from "../lib/access";
 import { readableCallTenant } from "./guard";
+import { businessAudit, businessFeatures, businessRecord, businessUsage, setSuspended } from "./console";
 import { addMember, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
 import { featureStates, setTenantFeature, type FeatureKey } from "@vap/db";
 import { pool } from "./db";
@@ -362,7 +363,7 @@ export const setBusinessFeature = createServerFn({ method: "POST" })
     if (!(await allTenants()).some((t) => t.id === data.tenantId)) throw new Error("Not found");
     if (!(data.key in (await featureStates(pool, data.tenantId)))) throw new Error("Unknown feature");
     await setTenantFeature(pool, { tenantId: data.tenantId, key: data.key as FeatureKey, enabled: data.enabled, reason: data.reason || null, by: me.email });
-    await audit(me.email, `feature_${data.enabled ? "on" : "off"}:${data.key}`, data.tenantId);
+    await audit(me.email, `feature_${data.enabled ? "on" : "off"}:${data.key}${data.reason ? ` (${data.reason})` : ""}`, data.tenantId);
     return { ok: true };
   });
 
@@ -438,5 +439,73 @@ export const saveBusinessSettings = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { tenantId } = await requireActive("settings:edit");
     await updateBusiness(tenantId, data);
+    return { ok: true };
+  });
+
+// ---- Admin console: one business (P8). tenants:read opens the page; each tab and action asks
+// for its own permission, so Support can look but not change.
+
+const tenantIdSchema = z.object({ tenantId: z.string().min(1).max(60) });
+
+export const getConsoleBusiness = createServerFn({ method: "GET" })
+  .validator(tenantIdSchema)
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("tenants:read");
+    const record = await businessRecord(data.tenantId);
+    if (!record) throw new Error("Not found");
+    const row = (await overview()).find((r) => r.id === data.tenantId);
+    const seeCost = canPlatform(me, "usage:read");
+    return {
+      ...record,
+      today: row ? { ...row, cost_today: seeCost ? row.cost_today : null, costPerCall: seeCost ? row.costPerCall : null } : null,
+      can: {
+        manageFeatures: canPlatform(me, "features:manage"),
+        suspend: canPlatform(me, "tenants:suspend"),
+        viewAs: canPlatform(me, "tenants:view_as"),
+        usage: seeCost,
+        audit: canPlatform(me, "audit:read"),
+      },
+    };
+  });
+
+export const getConsoleFeatures = createServerFn({ method: "GET" })
+  .validator(tenantIdSchema)
+  .handler(async ({ data }) => {
+    await requireAdmin("tenants:read");
+    return businessFeatures(data.tenantId);
+  });
+
+export const getConsoleMembers = createServerFn({ method: "GET" })
+  .validator(tenantIdSchema)
+  .handler(async ({ data }) => {
+    await requireAdmin("tenants:read");
+    return listTeam(data.tenantId);
+  });
+
+export const getConsoleUsage = createServerFn({ method: "GET" })
+  .validator(tenantIdSchema)
+  .handler(async ({ data }) => {
+    await requireAdmin("usage:read");
+    return businessUsage(data.tenantId);
+  });
+
+export const getConsoleAudit = createServerFn({ method: "GET" })
+  .validator(tenantIdSchema)
+  .handler(async ({ data }) => {
+    await requireAdmin("audit:read");
+    return businessAudit(data.tenantId);
+  });
+
+export const setBusinessSuspended = createServerFn({ method: "POST" })
+  .validator(z.object({ tenantId: z.string().min(1), suspend: z.boolean(), confirmName: z.string(), reason: z.string().trim().max(300).optional() }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("tenants:suspend");
+    const record = await businessRecord(data.tenantId);
+    if (!record) throw new Error("Not found");
+    // Typed confirmation: the business's exact name.
+    if (data.confirmName.trim() !== record.name) throw new Error(`Type the business name exactly: ${record.name}`);
+    if (data.suspend && !data.reason) throw new Error("Give a reason; it is kept with the suspension");
+    await setSuspended(data.tenantId, data.suspend, data.reason ?? null);
+    await audit(me.email, data.suspend ? `suspend: ${data.reason}` : "unsuspend", data.tenantId);
     return { ok: true };
   });

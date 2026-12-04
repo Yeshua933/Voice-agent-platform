@@ -26,5 +26,12 @@ export const layoutMessages = {
   notifications: { button: "Notifications", empty: "You're all caught up.", soon: "Alerts for new follow-ups and failed calls will show here." },
   account: "Account",
   theme: { label: "Theme", system: "System", light: "Light", dark: "Dark" },
+  console: {
+    title: "Platform console",
+    back: "Back to the business",
+    business: "Business",
+    groups: { businesses: "Businesses", operations: "Operations" },
+    nav: { businesses: "All businesses", new: "Add a business", rates: "Pricing and rates", health: "Health" },
+  },
   comingSoon: (what: string, iteration: string) => `${what} is planned (iteration ${iteration}).`,
 };

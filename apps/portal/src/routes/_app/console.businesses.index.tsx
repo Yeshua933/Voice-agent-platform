@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { ScoreBadge } from "../../components/score";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
@@ -8,7 +8,7 @@ import { formatUsd } from "../../lib/money";
 import { adminMessages as m } from "../../messages/admin";
 import { getAdminOverview, setActiveBusiness } from "../../server/fns";
 
-export const Route = createFileRoute("/_app/admin/tenants")({
+export const Route = createFileRoute("/_app/console/businesses/")({
   component: Tenants,
 });
 
@@ -30,6 +30,7 @@ function Tenants() {
 
   return (
     <div className="space-y-3">
+      <h1 className="text-xl font-semibold">{m.tabs.tenants}</h1>
       <p className="text-sm text-muted-foreground">{t.intro}</p>
       <Table data-testid="admin-tenants">
         <THead>
@@ -42,8 +43,17 @@ function Tenants() {
         <TBody>
           {rows.data?.map((r) => (
             <Tr key={r.id} data-testid="admin-tenant-row">
-              <Td className="font-medium">{r.name}</Td>
-              <Td className="tabular-nums">{r.live > 0 ? <Badge className="border-live text-live">{r.live}</Badge> : 0}</Td>
+              <Td className="font-medium">
+                <Link to="/console/businesses/$tenantId" params={{ tenantId: r.id }} className="hover:text-primary hover:underline" data-testid="business-link">
+                  {r.name}
+                </Link>
+                {r.suspended && (
+                  <Badge tone="live" className="ml-2">
+                    {t.suspended}
+                  </Badge>
+                )}
+              </Td>
+              <Td className="tabular-nums">{r.live > 0 ? <Badge tone="live">{r.live}</Badge> : 0}</Td>
               <Td className="tabular-nums">{r.calls_today}</Td>
               <Td className="tabular-nums">{r.minutes_today}</Td>
               <Td className="tabular-nums" data-testid="cost-today">{r.cost_today === null ? "—" : formatUsd(r.cost_today)}</Td>

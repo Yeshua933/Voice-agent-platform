@@ -1,8 +1,8 @@
 // Sidebar navigation, grouped by what people do. Add a page here and it appears in the sidebar,
 // the phone menu and the Ctrl+K search for everyone whose role allows it. Sections with no
 // visible items are not shown.
-import { BookOpen, LayoutDashboard, ListChecks, Phone, Settings, Users, type LucideIcon } from "lucide-react";
-import type { BusinessPermission } from "../../lib/access";
+import { Activity, BookOpen, Building2, CircleDollarSign, LayoutDashboard, ListChecks, Phone, Plus, Settings, Users, type LucideIcon } from "lucide-react";
+import type { BusinessPermission, PlatformPermission } from "../../lib/access";
 import { layoutMessages as m } from "../../messages/layout";
 import type { Shell } from "./types";
 
@@ -14,6 +14,8 @@ export type NavItem = {
   anyOf?: BusinessPermission[];
   /** Shown to platform staff only. */
   platform?: boolean;
+  /** Console pages: shown when the platform role grants any of these. */
+  platformAnyOf?: PlatformPermission[];
   /** Shown only when this feature is switched on for the active business (P4). */
   feature?: string;
 };
@@ -35,8 +37,34 @@ export const navGroups: NavGroup[] = [
       { to: "/settings/business", label: m.nav.settings, icon: Settings, anyOf: ["settings:edit", "numbers:manage", "tools:configure"] },
     ],
   },
-  { label: m.groups.platform, items: [{ to: "/admin/tenants", label: m.nav.admin, icon: LayoutDashboard, platform: true }] },
+  { label: m.groups.platform, items: [{ to: "/console/businesses", label: m.nav.admin, icon: LayoutDashboard, platform: true }] },
 ];
+
+/** The admin console's own navigation (P8; P9 and P10 add Access and Developer). */
+export const consoleGroups: NavGroup[] = [
+  {
+    label: m.console.groups.businesses,
+    items: [
+      { to: "/console/businesses", label: m.console.nav.businesses, icon: Building2, platformAnyOf: ["tenants:read"] },
+      { to: "/console/new", label: m.console.nav.new, icon: Plus, platformAnyOf: ["tenants:create"] },
+    ],
+  },
+  {
+    label: m.console.groups.operations,
+    items: [
+      { to: "/console/rates", label: m.console.nav.rates, icon: CircleDollarSign, platformAnyOf: ["rates:manage", "usage:read"] },
+      { to: "/console/health", label: m.console.nav.health, icon: Activity, platformAnyOf: ["health:read"] },
+    ],
+  },
+];
+
+export function consoleItemAllowed(shell: Shell, item: NavItem): boolean {
+  return (item.platformAnyOf ?? []).some((p) => shell.platformPermissions.includes(p));
+}
+
+export function visibleConsoleGroups(shell: Shell): NavGroup[] {
+  return consoleGroups.map((g) => ({ ...g, items: g.items.filter((i) => consoleItemAllowed(shell, i)) })).filter((g) => g.items.length > 0);
+}
 
 /** Does the active business grant any of these permissions? */
 export function canAny(shell: Shell, permissions: readonly BusinessPermission[]): boolean {
@@ -61,7 +89,13 @@ export function homeFor(shell: Shell): string | null {
 /** Label for the top bar: the section you are in and, on a record page, the record. */
 export function crumbsFor(pathname: string): Array<{ label: string; to?: string }> {
   const all = navGroups.flatMap((g) => g.items);
-  if (pathname.startsWith("/admin")) return [{ label: m.nav.admin }];
+  if (pathname.startsWith("/console")) {
+    const item = consoleGroups.flatMap((g) => g.items).find((i) => pathname.startsWith(i.to));
+    const crumbs: Array<{ label: string; to?: string }> = [{ label: m.nav.admin, to: "/console/businesses" }];
+    if (item) crumbs.push({ label: item.label, to: pathname === item.to ? undefined : item.to });
+    if (item?.to === "/console/businesses" && pathname.length > item.to.length + 1) crumbs.push({ label: m.console.business });
+    return crumbs;
+  }
   if (pathname.startsWith("/settings")) return [{ label: m.settingsCrumb }];
   const section = all.find((i) => pathname === i.to || pathname.startsWith(i.to + "/"));
   if (!section) return [];

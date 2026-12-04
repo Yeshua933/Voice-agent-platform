@@ -1,7 +1,7 @@
 // Visible text for the platform admin pages (gate D2).
 export const adminMessages = {
   title: "Platform admin",
-  tabs: { tenants: "Businesses", rates: "Costs & rates", health: "Health", new: "Add a business" },
+  tabs: { tenants: "All businesses", rates: "Pricing and rates", health: "Health", new: "Add a business" },
   tenants: {
     intro: "Every business at a glance. Today is each business's own day (its time zone). Opening one shows its portal as admin; that is logged.",
     columns: {
@@ -15,7 +15,10 @@ export const adminMessages = {
       followUps: "Open follow-ups",
       context: "Context",
       numbers: "Numbers",
+      status: "Status",
     },
+    suspended: "Suspended",
+    active: "Active",
     published: (v: number) => `v${v} live`,
     noPublished: "Not published",
     draft: "draft",

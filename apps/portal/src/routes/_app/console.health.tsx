@@ -5,7 +5,7 @@ import { Button } from "../../components/ui/button";
 import { adminMessages as m } from "../../messages/admin";
 import { getAdminHealth } from "../../server/fns";
 
-export const Route = createFileRoute("/_app/admin/health")({
+export const Route = createFileRoute("/_app/console/health")({
   component: Health,
 });
 
@@ -23,6 +23,7 @@ function Health() {
   ];
   return (
     <div className="max-w-xl space-y-3" data-testid="admin-health">
+      <h1 className="text-xl font-semibold">{m.tabs.health}</h1>
       <p className="text-sm text-muted-foreground">{h.intro}</p>
       <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
         <dt>{h.agent}</dt>
