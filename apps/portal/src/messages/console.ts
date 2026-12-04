@@ -256,5 +256,6 @@ export const planMessages = {
     reason: "Reason",
     confirm: "Change plan",
     none: "No plan yet.",
+    usedThisPeriod: (used: number, included: number, extra: number) => `${used.toLocaleString()} of ${included.toLocaleString()} minutes used this period${extra > 0 ? `, ${extra.toLocaleString()} extra` : ""}`,
   },
 };

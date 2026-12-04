@@ -17,7 +17,7 @@ import { PROVIDER_CHECKS, acknowledge, costGuardView, openAlerts, saveSettings, 
 import { callTimeline, configView, jobs, recentCalls, replay, replayAvailable, retryJob } from "./developer";
 import { auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
 import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
-import { featureStates, schema, setTenantFeature, withAdmin, type FeatureKey } from "@vap/db";
+import { featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
 import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";
 import { pool } from "./db";
@@ -725,11 +725,39 @@ export const acknowledgeCostAlert = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** The bell: open cost alerts for staff who can see usage; nothing for everyone else. */
+/** This period's usage notices for a business, read under its own row-level security. */
+async function periodNotices(tenantId: string, periodStart: string) {
+  return withTenant(pool, tenantId, (db) =>
+    db
+      .select({ id: schema.usageNotices.id, kind: schema.usageNotices.kind, createdAt: schema.usageNotices.createdAt })
+      .from(schema.usageNotices)
+      .where(eq(schema.usageNotices.period, periodStart.slice(0, 10))),
+  ).then((rows) => rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })));
+}
+
+/**
+ * The bell: open cost alerts for staff who can see usage (B0), and this period's usage notices
+ * for people in a business who can see its reports (B2).
+ */
 export const getNotifications = createServerFn({ method: "GET" }).handler(async () => {
   const me = await currentUser(getRequest());
-  if (!me || !canPlatform(me, "usage:read")) return { alerts: [] };
-  return { alerts: await openAlerts() };
+  if (!me) return { alerts: [], usage: [] };
+  const alerts = canPlatform(me, "usage:read") ? await openAlerts() : [];
+  let usage: Array<{ id: number; kind: string; createdAt: string }> = [];
+  if (me.active && can(me, "insights:read")) {
+    const u = await usageSummary(pool, me.active.tenantId);
+    if (u) usage = await periodNotices(me.active.tenantId, u.periodStart);
+  }
+  return { alerts, usage };
+});
+
+// ---- Usage (billing plan B2): minutes this period, never money (gate D3).
+
+export const getUsage = createServerFn({ method: "GET" }).handler(async () => {
+  const { tenantId } = await requireActive("insights:read");
+  const u = await usageSummary(pool, tenantId);
+  if (!u) return null;
+  return { ...u, notices: await periodNotices(tenantId, u.periodStart) };
 });
 
 // ---- Plans (billing plan B1). tenants:read sees them; billing:manage changes them. Audited.
@@ -773,7 +801,7 @@ export const getBusinessPlan = createServerFn({ method: "GET" })
   .validator(tenantIdSchema)
   .handler(async ({ data }) => {
     const me = await requireAdmin("tenants:read");
-    return { subscription: await subscriptionFor(data.tenantId), canEdit: canPlatform(me, "billing:manage") };
+    return { subscription: await subscriptionFor(data.tenantId), usage: await usageSummary(pool, data.tenantId), canEdit: canPlatform(me, "billing:manage") };
   });
 
 export const compBusinessPlan = createServerFn({ method: "POST" })

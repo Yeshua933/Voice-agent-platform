@@ -18,6 +18,7 @@ import { Route as AppConsoleRouteImport } from './routes/_app/console'
 import { Route as AppContextRouteImport } from './routes/_app/context'
 import { Route as AppFollowUpsRouteImport } from './routes/_app/follow-ups'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppUsageRouteImport } from './routes/_app/usage'
 import { Route as ApiLiveRouteImport } from './routes/api/live'
 import { Route as AppAdminSplatRouteImport } from './routes/_app/admin.$'
 import { Route as AppCallsIndexRouteImport } from './routes/_app/calls.index'
@@ -90,6 +91,11 @@ const AppFollowUpsRoute = AppFollowUpsRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUsageRoute = AppUsageRouteImport.update({
+  id: '/usage',
+  path: '/usage',
   getParentRoute: () => AppRoute,
 } as any)
 const ApiLiveRoute = ApiLiveRouteImport.update({
@@ -249,6 +255,7 @@ export interface FileRoutesByFullPath {
   '/context': typeof AppContextRoute
   '/follow-ups': typeof AppFollowUpsRoute
   '/settings': typeof AppSettingsRouteWithChildren
+  '/usage': typeof AppUsageRoute
   '/api/live': typeof ApiLiveRoute
   '/admin/$': typeof AppAdminSplatRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
@@ -285,6 +292,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AppAdminRouteWithChildren
   '/context': typeof AppContextRoute
   '/follow-ups': typeof AppFollowUpsRoute
+  '/usage': typeof AppUsageRoute
   '/api/live': typeof ApiLiveRoute
   '/admin/$': typeof AppAdminSplatRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
@@ -326,6 +334,7 @@ export interface FileRoutesById {
   '/_app/context': typeof AppContextRoute
   '/_app/follow-ups': typeof AppFollowUpsRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
+  '/_app/usage': typeof AppUsageRoute
   '/api/live': typeof ApiLiveRoute
   '/_app/admin/$': typeof AppAdminSplatRoute
   '/_app/calls/$callId': typeof AppCallsCallIdRoute
@@ -367,6 +376,7 @@ export interface FileRouteTypes {
     | '/context'
     | '/follow-ups'
     | '/settings'
+    | '/usage'
     | '/api/live'
     | '/admin/$'
     | '/calls/$callId'
@@ -403,6 +413,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/context'
     | '/follow-ups'
+    | '/usage'
     | '/api/live'
     | '/admin/$'
     | '/calls/$callId'
@@ -443,6 +454,7 @@ export interface FileRouteTypes {
     | '/_app/context'
     | '/_app/follow-ups'
     | '/_app/settings'
+    | '/_app/usage'
     | '/api/live'
     | '/_app/admin/$'
     | '/_app/calls/$callId'
@@ -547,6 +559,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/usage': {
+      id: '/_app/usage'
+      path: '/usage'
+      fullPath: '/usage'
+      preLoaderRoute: typeof AppUsageRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/live': {
@@ -852,6 +871,7 @@ interface AppRouteChildren {
   AppContextRoute: typeof AppContextRoute
   AppFollowUpsRoute: typeof AppFollowUpsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
+  AppUsageRoute: typeof AppUsageRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -861,6 +881,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppContextRoute: AppContextRoute,
   AppFollowUpsRoute: AppFollowUpsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
+  AppUsageRoute: AppUsageRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
