@@ -1,7 +1,7 @@
 // Sidebar navigation, grouped by what people do. Add a page here and it appears in the sidebar,
 // the phone menu and the Ctrl+K search for everyone whose role allows it. Sections with no
 // visible items are not shown.
-import { BookOpen, LayoutDashboard, ListChecks, Phone, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, LayoutDashboard, ListChecks, Phone, Settings, Users, type LucideIcon } from "lucide-react";
 import type { BusinessPermission } from "../../lib/access";
 import { layoutMessages as m } from "../../messages/layout";
 import type { Shell } from "./types";
@@ -28,7 +28,13 @@ export const navGroups: NavGroup[] = [
     ],
   },
   { label: m.groups.agent, items: [{ to: "/context", label: m.nav.context, icon: BookOpen, anyOf: ["context:read"] }] },
-  { label: m.groups.setup, items: [{ to: "/settings/team", label: m.nav.team, icon: Users, anyOf: ["team:read"] }] },
+  {
+    label: m.groups.setup,
+    items: [
+      { to: "/settings/team", label: m.nav.team, icon: Users, anyOf: ["team:manage"] },
+      { to: "/settings/business", label: m.nav.settings, icon: Settings, anyOf: ["settings:edit", "numbers:manage", "tools:configure"] },
+    ],
+  },
   { label: m.groups.platform, items: [{ to: "/admin/tenants", label: m.nav.admin, icon: LayoutDashboard, platform: true }] },
 ];
 
@@ -56,6 +62,7 @@ export function homeFor(shell: Shell): string | null {
 export function crumbsFor(pathname: string): Array<{ label: string; to?: string }> {
   const all = navGroups.flatMap((g) => g.items);
   if (pathname.startsWith("/admin")) return [{ label: m.nav.admin }];
+  if (pathname.startsWith("/settings")) return [{ label: m.settingsCrumb }];
   const section = all.find((i) => pathname === i.to || pathname.startsWith(i.to + "/"));
   if (!section) return [];
   if (section.to === "/calls" && pathname.length > "/calls/".length) return [{ label: section.label, to: "/calls" }, { label: m.call }];

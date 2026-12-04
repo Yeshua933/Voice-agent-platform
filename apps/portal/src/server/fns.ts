@@ -10,8 +10,9 @@ import { auth } from "./auth";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { discardDraft, listGaps, listVersions, publishDraft, restoreAsDraft, saveDraft } from "./context";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
-import type { BusinessPermission, PlatformPermission } from "../lib/access";
+import { BUSINESS_ROLES, type BusinessPermission, type PlatformPermission } from "../lib/access";
 import { readableCallTenant } from "./guard";
+import { addMember, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
 import { featureStates, setTenantFeature, type FeatureKey } from "@vap/db";
 import { pool } from "./db";
 import { VIEW_AS_COOKIE, can, canPlatform, currentUser, featureOn, tenantsWhere } from "./session";
@@ -362,5 +363,80 @@ export const setBusinessFeature = createServerFn({ method: "POST" })
     if (!(data.key in (await featureStates(pool, data.tenantId)))) throw new Error("Unknown feature");
     await setTenantFeature(pool, { tenantId: data.tenantId, key: data.key as FeatureKey, enabled: data.enabled, reason: data.reason || null, by: me.email });
     await audit(me.email, `feature_${data.enabled ? "on" : "off"}:${data.key}`, data.tenantId);
+    return { ok: true };
+  });
+
+// ---- Business setup (P7). team:manage for people, settings:edit for the business,
+// numbers:manage to see numbers. Owners stay in control: only an owner can make or change an
+// owner, nobody changes or removes themselves, and a business always keeps one owner.
+
+const roleSchema = z.enum(BUSINESS_ROLES);
+
+export const getTeam = createServerFn({ method: "GET" }).handler(async () => {
+  const { me, tenantId } = await requireActive("team:manage");
+  return { members: await listTeam(tenantId), me: me.email, iAmOwner: me.active!.role === "owner" };
+});
+
+export const inviteMember = createServerFn({ method: "POST" })
+  .validator(z.object({ email: z.string().trim().toLowerCase().email("Enter an email address"), role: roleSchema }))
+  .handler(async ({ data }) => {
+    const { me, tenantId } = await requireActive("team:manage");
+    if (data.role === "owner" && me.active!.role !== "owner") throw new Error("Only an owner can add another owner");
+    const result = await addMember(tenantId, data.email, data.role);
+    if (result === "already_member") throw new Error("That person is already on the team");
+    return { ok: true };
+  });
+
+async function guardMemberChange(memberId: string) {
+  const { me, tenantId } = await requireActive("team:manage");
+  const team = await listTeam(tenantId);
+  const target = team.find((t) => t.memberId === memberId);
+  if (!target) throw new Error("Not found");
+  if (target.email.toLowerCase() === me.email.toLowerCase()) throw new Error("You can't change your own access. Ask another owner or admin.");
+  if (target.role === "owner" && me.active!.role !== "owner") throw new Error("Only an owner can change an owner");
+  return { me, tenantId, team, target };
+}
+
+export const changeMemberRole = createServerFn({ method: "POST" })
+  .validator(z.object({ memberId: z.string().min(1), role: roleSchema }))
+  .handler(async ({ data }) => {
+    const { me, tenantId, team, target } = await guardMemberChange(data.memberId);
+    if (data.role === "owner" && me.active!.role !== "owner") throw new Error("Only an owner can make someone an owner");
+    if (target.role === "owner" && data.role !== "owner" && team.filter((t) => t.role === "owner").length === 1) throw new Error("A business needs at least one owner");
+    await setMemberRole(tenantId, data.memberId, data.role);
+    return { ok: true };
+  });
+
+export const removeTeamMember = createServerFn({ method: "POST" })
+  .validator(z.object({ memberId: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const { tenantId, team, target } = await guardMemberChange(data.memberId);
+    if (target.role === "owner" && team.filter((t) => t.role === "owner").length === 1) throw new Error("A business needs at least one owner");
+    await removeMember(tenantId, data.memberId);
+    return { ok: true };
+  });
+
+export const getBusinessSettings = createServerFn({ method: "GET" }).handler(async () => {
+  const { me, tenantId } = await requireActive();
+  if (!(["settings:edit", "numbers:manage", "tools:configure"] as const).some((p) => can(me, p))) throw new Error("You don't have permission to see this business's settings");
+  const business = await getBusiness(tenantId);
+  return {
+    ...business,
+    canEdit: can(me, "settings:edit"),
+    numbers: can(me, "numbers:manage") ? business.numbers : [],
+    tools: TOOL_CATALOG.map((t) => ({ name: t.name, label: t.label, available: featureOn(me, `tools.${t.name}`) })),
+  };
+});
+
+export const saveBusinessSettings = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      name: z.string().trim().min(2, "At least 2 characters").max(120),
+      timezone: z.string().refine((tz) => Intl.supportedValuesOf("timeZone").includes(tz), "Pick a time zone from the list"),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { tenantId } = await requireActive("settings:edit");
+    await updateBusiness(tenantId, data);
     return { ok: true };
   });

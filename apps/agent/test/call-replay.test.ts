@@ -124,6 +124,8 @@ describe("whole calls through the agent (fake OpenAI)", () => {
 
     const events = await q<{ type: string }>(`SELECT type FROM call_events WHERE call_id = $1 ORDER BY id`, [row.id]);
     assert.deepEqual(events.map((e) => e.type), ["accepted", "greeting_sent", "hang_up"]);
+    // The agent marks the call ended, then queues scoring: wait for the job rather than racing it.
+    await waitFor(async () => (await q(`SELECT 1 FROM score_jobs WHERE call_id = $1`, [row.id])).length > 0, "the scoring job");
     const jobs = await q<{ status: string }>(`SELECT status FROM score_jobs WHERE call_id = $1`, [row.id]);
     assert.deepEqual(jobs.map((j) => j.status), ["queued"]);
 

@@ -2,7 +2,8 @@
 import { ROLE_LABELS } from "../lib/access";
 export const layoutMessages = {
   appName: "Call portal",
-  nav: { calls: "Calls", followUps: "Follow-ups", context: "Knowledge", team: "Team", admin: "Admin console" },
+  settingsCrumb: "Settings",
+  nav: { calls: "Calls", followUps: "Follow-ups", context: "Knowledge", team: "Team", settings: "Business settings", admin: "Admin console" },
   groups: { work: "Work", agent: "Agent", setup: "Setup", platform: "Platform" },
   viewingAs: (name: string) => `You are viewing ${name} as platform admin. Every call you open is logged.`,
   stopViewing: "Stop viewing",

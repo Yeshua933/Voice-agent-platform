@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Portal P7: business settings for owners and admins: Team (add people by email with a role, change roles, remove), Business (name and time zone), Phone numbers and Tools.
+
 - Portal P6: Follow-ups gets a list view next to the board and an assignee filter; the context editor is now Knowledge, with sections as cards, a draft/publish bar and a side column with the preview, changes and version history.
 
 - Portal P5: the calls list is a full-width table with views (All, Live now, Today, Needs follow-up, Low score), your own saved views, filter chips and a columns menu; a call opens as its own page with Transcript, Score, Tools, Cost and Activity tabs and a details panel.
