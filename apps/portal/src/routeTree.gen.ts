@@ -35,6 +35,7 @@ import { Route as AppConsoleJobsRouteImport } from './routes/_app/console.jobs'
 import { Route as AppConsoleLanguagesRouteImport } from './routes/_app/console.languages'
 import { Route as AppConsoleMarginRouteImport } from './routes/_app/console.margin'
 import { Route as AppConsoleNewRouteImport } from './routes/_app/console.new'
+import { Route as AppConsoleOnboardingRouteImport } from './routes/_app/console.onboarding'
 import { Route as AppConsoleOutboxRouteImport } from './routes/_app/console.outbox'
 import { Route as AppConsolePlansRouteImport } from './routes/_app/console.plans'
 import { Route as AppConsoleRatesRouteImport } from './routes/_app/console.rates'
@@ -184,6 +185,11 @@ const AppConsoleNewRoute = AppConsoleNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AppConsoleRoute,
 } as any)
+const AppConsoleOnboardingRoute = AppConsoleOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => AppConsoleRoute,
+} as any)
 const AppConsoleOutboxRoute = AppConsoleOutboxRouteImport.update({
   id: '/outbox',
   path: '/outbox',
@@ -306,6 +312,7 @@ export interface FileRoutesByFullPath {
   '/console/languages': typeof AppConsoleLanguagesRoute
   '/console/margin': typeof AppConsoleMarginRoute
   '/console/new': typeof AppConsoleNewRoute
+  '/console/onboarding': typeof AppConsoleOnboardingRoute
   '/console/outbox': typeof AppConsoleOutboxRoute
   '/console/plans': typeof AppConsolePlansRoute
   '/console/rates': typeof AppConsoleRatesRoute
@@ -349,6 +356,7 @@ export interface FileRoutesByTo {
   '/console/languages': typeof AppConsoleLanguagesRoute
   '/console/margin': typeof AppConsoleMarginRoute
   '/console/new': typeof AppConsoleNewRoute
+  '/console/onboarding': typeof AppConsoleOnboardingRoute
   '/console/outbox': typeof AppConsoleOutboxRoute
   '/console/plans': typeof AppConsolePlansRoute
   '/console/rates': typeof AppConsoleRatesRoute
@@ -397,6 +405,7 @@ export interface FileRoutesById {
   '/_app/console/languages': typeof AppConsoleLanguagesRoute
   '/_app/console/margin': typeof AppConsoleMarginRoute
   '/_app/console/new': typeof AppConsoleNewRoute
+  '/_app/console/onboarding': typeof AppConsoleOnboardingRoute
   '/_app/console/outbox': typeof AppConsoleOutboxRoute
   '/_app/console/plans': typeof AppConsolePlansRoute
   '/_app/console/rates': typeof AppConsoleRatesRoute
@@ -445,6 +454,7 @@ export interface FileRouteTypes {
     | '/console/languages'
     | '/console/margin'
     | '/console/new'
+    | '/console/onboarding'
     | '/console/outbox'
     | '/console/plans'
     | '/console/rates'
@@ -488,6 +498,7 @@ export interface FileRouteTypes {
     | '/console/languages'
     | '/console/margin'
     | '/console/new'
+    | '/console/onboarding'
     | '/console/outbox'
     | '/console/plans'
     | '/console/rates'
@@ -535,6 +546,7 @@ export interface FileRouteTypes {
     | '/_app/console/languages'
     | '/_app/console/margin'
     | '/_app/console/new'
+    | '/_app/console/onboarding'
     | '/_app/console/outbox'
     | '/_app/console/plans'
     | '/_app/console/rates'
@@ -753,6 +765,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConsoleNewRouteImport
       parentRoute: typeof AppConsoleRoute
     }
+    '/_app/console/onboarding': {
+      id: '/_app/console/onboarding'
+      path: '/onboarding'
+      fullPath: '/console/onboarding'
+      preLoaderRoute: typeof AppConsoleOnboardingRouteImport
+      parentRoute: typeof AppConsoleRoute
+    }
     '/_app/console/outbox': {
       id: '/_app/console/outbox'
       path: '/outbox'
@@ -927,6 +946,7 @@ interface AppConsoleRouteChildren {
   AppConsoleLanguagesRoute: typeof AppConsoleLanguagesRoute
   AppConsoleMarginRoute: typeof AppConsoleMarginRoute
   AppConsoleNewRoute: typeof AppConsoleNewRoute
+  AppConsoleOnboardingRoute: typeof AppConsoleOnboardingRoute
   AppConsoleOutboxRoute: typeof AppConsoleOutboxRoute
   AppConsolePlansRoute: typeof AppConsolePlansRoute
   AppConsoleRatesRoute: typeof AppConsoleRatesRoute
@@ -950,6 +970,7 @@ const AppConsoleRouteChildren: AppConsoleRouteChildren = {
   AppConsoleLanguagesRoute: AppConsoleLanguagesRoute,
   AppConsoleMarginRoute: AppConsoleMarginRoute,
   AppConsoleNewRoute: AppConsoleNewRoute,
+  AppConsoleOnboardingRoute: AppConsoleOnboardingRoute,
   AppConsoleOutboxRoute: AppConsoleOutboxRoute,
   AppConsolePlansRoute: AppConsolePlansRoute,
   AppConsoleRatesRoute: AppConsoleRatesRoute,

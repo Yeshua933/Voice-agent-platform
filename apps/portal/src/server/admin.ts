@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { schema, withAdmin, suggestCountry } from "@vap/db";
+const { onboarding } = schema;
 import { authPool } from "./auth";
 import { pool } from "./db";
 
@@ -98,13 +99,19 @@ export async function health() {
  * calls until the owner publishes it), the Better Auth organization, and the owner's account
  * and membership. The owner then signs in with an email link.
  */
-export async function createBusiness(input: { id: string; name: string; timezone: string; phone: string; ownerEmail: string }, by: string) {
+export async function createBusiness(input: { id: string; name: string; timezone: string; phone: string; ownerEmail: string; planKey?: string }, by: string) {
   await withAdmin(pool, async (db) => {
     await db.insert(tenants).values({ id: input.id, name: input.name, slug: input.id, timezone: input.timezone, country: suggestCountry(input.phone, input.timezone) });
     await db.insert(phoneNumbers).values({ e164: input.phone, tenantId: input.id, label: "Added from the admin overview" });
-    // Billing (B1): staff-created businesses start as pilots until onboarding chooses a plan (B10).
-    await db.execute(sql`INSERT INTO subscriptions (tenant_id, plan_key, status, price_mxn, overage_mxn_per_minute, included_minutes, extra_minutes_limit, updated_by)
-      SELECT ${input.id}, key, 'comped', price_mxn, overage_mxn_per_minute, included_minutes, 0, ${by} FROM plans WHERE key = 'piloto'`);
+    // Billing (B1, B10): a pilot (no charge) is comped by staff now; any other plan waits for the
+    // owner to start it on the Billing page (free trial, then their card), so nothing is charged here.
+    const planKey = input.planKey ?? "piloto";
+    const status = planKey === "piloto" ? "comped" : "onboarding";
+    const inserted = await db.execute(sql`INSERT INTO subscriptions (tenant_id, plan_key, status, price_mxn, overage_mxn_per_minute, included_minutes, extra_minutes_limit, updated_by)
+      SELECT ${input.id}, key, ${status}::subscription_status, price_mxn, overage_mxn_per_minute, included_minutes, 0, ${by} FROM plans WHERE key = ${planKey} AND active`);
+    if (!inserted.rowCount) throw new Error(`Plan ${planKey} is not offered`);
+    // Onboarding (B10): the business starts in setup; its checklist shows until it goes live.
+    await db.insert(onboarding).values({ subjectTenantId: input.id, stage: "setup", createdBy: by });
     const profile = {
       businessId: input.id,
       name: input.name,

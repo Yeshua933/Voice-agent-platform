@@ -17,7 +17,7 @@ import { PROVIDER_CHECKS, acknowledge, costGuardView, openAlerts, saveSettings, 
 import { callTimeline, configView, jobs, recentCalls, replay, replayAvailable, retryJob } from "./developer";
 import { auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
 import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
-import { countryLocales, isLocale, resolveLocale, saveCountryLocales, suggestCountry, featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
+import { onboardingStatus, setWorkingAlone, countryLocales, isLocale, resolveLocale, saveCountryLocales, suggestCountry, featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
 import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";
 import { pool } from "./db";
@@ -379,6 +379,7 @@ export const createAdminBusiness = createServerFn({ method: "POST" })
       timezone: z.string().trim().min(3).max(60),
       phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/, "E.164, e.g. +5299840008805"),
       ownerEmail: z.string().trim().email(),
+      planKey: z.string().trim().max(40).optional(),
     }),
   )
   .handler(async ({ data }) => {
@@ -1176,3 +1177,37 @@ export const saveCountryLanguages = createServerFn({ method: "POST" })
     await audit(me.email, `country_languages: ${JSON.stringify(data.map)}`, null);
     return { ok: true };
   });
+
+// ---- Onboarding (billing plan B10)
+
+/** The business's Getting started checklist; null once it is live. */
+export const getOnboarding = createServerFn({ method: "GET" }).handler(async () => {
+  const { me, tenantId } = await requireActive();
+  const status = await onboardingStatus(pool, tenantId);
+  if (status.stage === "live") return null;
+  return {
+    ...status,
+    can: {
+      knowledge: can(me, "context:edit"),
+      billing: can(me, "billing:change"),
+      team: can(me, "team:manage"),
+      numbers: can(me, "numbers:manage"),
+    },
+  };
+});
+
+export const setOnboardingAlone = createServerFn({ method: "POST" })
+  .validator(z.object({ alone: z.boolean() }))
+  .handler(async ({ data }) => {
+    const { tenantId } = await requireActive("team:manage");
+    await setWorkingAlone(pool, tenantId, data.alone);
+    return { ok: true };
+  });
+
+/** Console: every business by onboarding stage, with the ones stuck for three days or more. */
+export const getOnboardingBoard = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin("tenants:read");
+  const tenants = await allTenants();
+  const rows = await Promise.all(tenants.map(async (t) => ({ name: t.name, ...(await onboardingStatus(pool, t.id)) })));
+  return rows.sort((a, b) => Number(b.stuck) - Number(a.stuck) || a.stage.localeCompare(b.stage) || a.done - b.done);
+});
