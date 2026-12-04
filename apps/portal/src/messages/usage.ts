@@ -21,4 +21,15 @@ export const usageMessages = {
     included_100: "All included minutes used",
     extra_80: "80% of your extra-minutes limit used",
   } as Record<string, string>,
+  /** A notice's text, including a held day ("usage_held:2026-12-04", billing plan B6). */
+  notice(kind: string): string {
+    const held = kind.match(/^usage_held:(.+)$/);
+    if (held) return `Usage on ${held[1]} was much higher than usual, so it is on hold for review and not charged. We'll let you know what we decide.`;
+    return usageMessages.notices[kind] ?? kind;
+  },
+  bellText(kind: string): string {
+    const held = kind.match(/^usage_held:(.+)$/);
+    if (held) return `Unusual usage on ${held[1]} held for review (not charged)`;
+    return usageMessages.bell[kind] ?? kind;
+  },
 };

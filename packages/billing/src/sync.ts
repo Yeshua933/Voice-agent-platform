@@ -24,6 +24,7 @@ export interface PlanSync {
   action: "created" | "new_price" | "renamed" | "unchanged" | "skipped";
   reason?: string;
   priceId?: string;
+  overagePriceId?: string;
 }
 
 type Plan = typeof plans.$inferSelect;
@@ -37,10 +38,11 @@ export function notForSale(plan: Plan): string | null {
   return null;
 }
 
-async function syncOne(db: Db, stripe: Stripe, provider: string, plan: Plan): Promise<PlanSync> {
+async function syncOne(db: Db, stripe: Stripe, provider: string, plan: Plan, meterId: string): Promise<PlanSync> {
   const reason = notForSale(plan);
   if (reason) return { planKey: plan.key, action: "skipped", reason };
-  const [row] = await db.select().from(planProviderPrices).where(and(eq(planProviderPrices.planKey, plan.key), eq(planProviderPrices.provider, provider)));
+  const where = and(eq(planProviderPrices.planKey, plan.key), eq(planProviderPrices.provider, provider));
+  let [row] = await db.select().from(planProviderPrices).where(where);
   const newPrice = (product: string) =>
     stripe.prices.create({
       product,
@@ -52,46 +54,68 @@ async function syncOne(db: Db, stripe: Stripe, provider: string, plan: Plan): Pr
       metadata: { plan_key: plan.key },
     });
 
+  let action: PlanSync["action"] = "unchanged";
   if (!row) {
     const product = await stripe.products.create({ name: plan.name, metadata: { plan_key: plan.key } });
     const price = await newPrice(product.id);
-    await db.insert(planProviderPrices).values({ planKey: plan.key, provider, productId: product.id, priceId: price.id, amountMxn: plan.priceMxn });
-    return { planKey: plan.key, action: "created", priceId: price.id };
-  }
-  if (toCentavos(row.amountMxn) !== toCentavos(plan.priceMxn)) {
+    [row] = await db.insert(planProviderPrices).values({ planKey: plan.key, provider, productId: product.id, priceId: price.id, amountMxn: plan.priceMxn }).returning();
+    action = "created";
+  } else if (toCentavos(row.amountMxn) !== toCentavos(plan.priceMxn)) {
     const price = await newPrice(row.productId);
     await stripe.prices.update(row.priceId, { active: false });
-    await db
-      .update(planProviderPrices)
-      .set({ priceId: price.id, amountMxn: plan.priceMxn, syncedAt: new Date() })
-      .where(and(eq(planProviderPrices.planKey, plan.key), eq(planProviderPrices.provider, provider)));
-    return { planKey: plan.key, action: "new_price", priceId: price.id };
+    [row] = await db.update(planProviderPrices).set({ priceId: price.id, amountMxn: plan.priceMxn, syncedAt: new Date() }).where(where).returning();
+    action = "new_price";
+  } else {
+    const product = await stripe.products.retrieve(row.productId);
+    if (product.name !== plan.name) {
+      await stripe.products.update(row.productId, { name: plan.name });
+      action = "renamed";
+    }
   }
-  const product = await stripe.products.retrieve(row.productId);
-  if (product.name !== plan.name) {
-    await stripe.products.update(row.productId, { name: plan.name });
-    return { planKey: plan.key, action: "renamed", priceId: row.priceId };
+  row = row!;
+
+  // Extra minutes (B6): a metered price on the same product, billed from the meter at month end.
+  const overage = toCentavos(plan.overageMxnPerMinute);
+  if (overage > 0 && (!row.overagePriceId || toCentavos(row.overageAmountMxn ?? "0") !== overage)) {
+    const metered = await stripe.prices.create({
+      product: row.productId,
+      currency: "mxn",
+      unit_amount: overage,
+      recurring: { interval: "month", usage_type: "metered", meter: meterId },
+      tax_behavior: "inclusive",
+      nickname: "Extra minutes",
+      metadata: { plan_key: plan.key, kind: "extra_minutes" },
+    });
+    if (row.overagePriceId) await stripe.prices.update(row.overagePriceId, { active: false });
+    [row] = await db.update(planProviderPrices).set({ overagePriceId: metered.id, overageAmountMxn: plan.overageMxnPerMinute, syncedAt: new Date() }).where(where).returning();
+    if (action === "unchanged") action = "new_price";
   }
-  return { planKey: plan.key, action: "unchanged", priceId: row.priceId };
+  return { planKey: plan.key, action, priceId: row!.priceId, overagePriceId: row!.overagePriceId ?? undefined };
 }
 
 /** Sync every plan (or one) to the provider. Safe to run again: unchanged plans make no calls that create anything. */
 export async function syncPlans(pool: pg.Pool, stripe: Stripe, config: BillingConfig, onlyPlanKey?: string): Promise<PlanSync[]> {
   const provider = providerKey(config);
+  const meter = await ensureMeter(pool, stripe, config);
   return withAdmin(pool, async (db) => {
     const rows = onlyPlanKey ? await db.select().from(plans).where(eq(plans.key, onlyPlanKey)) : await db.select().from(plans);
     const out: PlanSync[] = [];
-    for (const plan of rows) out.push(await syncOne(db, stripe, provider, plan));
+    for (const plan of rows) out.push(await syncOne(db, stripe, provider, plan, meter.id));
     return out;
   });
 }
 
-/** The provider price a new subscription to this plan uses, syncing the plan first when needed. */
-export async function priceFor(pool: pg.Pool, stripe: Stripe, config: BillingConfig, planKey: string): Promise<string> {
+/** The provider prices a subscription to this plan uses (monthly, and extra minutes when the plan has them). */
+export async function pricesFor(pool: pg.Pool, stripe: Stripe, config: BillingConfig, planKey: string): Promise<{ priceId: string; overagePriceId: string | null }> {
   const [result] = await syncPlans(pool, stripe, config, planKey);
   if (!result) throw new Error(`Plan ${planKey} does not exist`);
   if (!result.priceId) throw new Error(`Plan ${planKey} is not for sale: ${result.reason}`);
-  return result.priceId;
+  return { priceId: result.priceId, overagePriceId: result.overagePriceId ?? null };
+}
+
+/** The provider's monthly price for this plan, syncing the plan first when needed. */
+export async function priceFor(pool: pg.Pool, stripe: Stripe, config: BillingConfig, planKey: string): Promise<string> {
+  return (await pricesFor(pool, stripe, config, planKey)).priceId;
 }
 
 /** The meter extra minutes are reported to (B6). Found by its event name, or created once. */

@@ -44,7 +44,7 @@ function Usage() {
       {u.notices.map((n) => (
         <div key={n.id} className="flex gap-2 rounded-lg border border-warn/30 bg-warn/10 p-3 text-sm text-warn" role="status" data-testid="usage-notice">
           <AlertTriangle className="size-4 shrink-0" aria-hidden />
-          {m.notices[n.kind] ?? n.kind}
+          {m.notice(n.kind)}
         </div>
       ))}
       <div className="grid gap-3 sm:grid-cols-2">

@@ -13,6 +13,7 @@
     "test": "node --env-file-if-exists=../../.env --import tsx --test --test-concurrency=1 \"test/*.test.ts\""
   },
   "dependencies": {
+    "@vap/billing": "*",
     "@vap/db": "*",
     "@vap/scoring": "*",
     "drizzle-orm": "0.45.4",

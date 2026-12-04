@@ -78,7 +78,7 @@ export function NotificationsMenu() {
         {usage.map((u) => (
           <DropdownMenuItem key={`u${u.id}`} asChild>
             <Link to="/usage" className="flex flex-col items-start gap-0.5" data-testid="usage-bell-item">
-              <span className="text-sm">{usageMessages.bell[u.kind] ?? u.kind}</span>
+              <span className="text-sm">{usageMessages.bellText(u.kind)}</span>
             </Link>
           </DropdownMenuItem>
         ))}

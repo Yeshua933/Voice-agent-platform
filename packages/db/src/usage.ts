@@ -18,6 +18,9 @@ export interface UsageSummary {
   includedMinutes: number;
   /** Minutes over the included ones, and the part of them that can be charged (up to the limit). */
   extraMinutes: number;
+  /** Minutes on days held for review (or waived) by staff: not charged (B6). */
+  heldMinutes: number;
+  heldDays: string[];
   chargeableExtraMinutes: number;
   extraLimit: number;
   calls: number;
@@ -38,6 +41,11 @@ export async function usageSummary(pool: pg.Pool, tenantId: string): Promise<Usa
         FROM calls c
        WHERE c.tenant_id = ${tenantId} AND c.started_at >= ${s.start}::timestamptz AND c.started_at < ${s.end_}::timestamptz
        GROUP BY 1 ORDER BY 1`);
+    const holds = await db.execute<{ day: string }>(sql`
+      SELECT to_char(day, 'YYYY-MM-DD') AS day FROM usage_holds
+       WHERE subject_tenant_id = ${tenantId} AND status IN ('held', 'waived')`);
+    const heldDays = holds.rows.map((h) => h.day).filter((d) => days.rows.some((r) => r.day === d));
+    const held = days.rows.filter((d) => heldDays.includes(d.day)).reduce((n, d) => n + d.minutes, 0);
     const used = days.rows.reduce((n, d) => n + d.minutes, 0);
     const extra = Math.max(0, used - s.included);
     return {
@@ -47,7 +55,10 @@ export async function usageSummary(pool: pg.Pool, tenantId: string): Promise<Usa
       usedMinutes: used,
       includedMinutes: s.included,
       extraMinutes: extra,
-      chargeableExtraMinutes: Math.min(extra, s.extra_limit),
+      heldMinutes: held,
+      heldDays,
+      // Held minutes come off the top: they are the unusual ones, never charged until released.
+      chargeableExtraMinutes: Math.min(Math.max(0, used - held - s.included), s.extra_limit),
       extraLimit: s.extra_limit,
       calls: days.rows.reduce((n, d) => n + d.calls, 0),
       days: days.rows,

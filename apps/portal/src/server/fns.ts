@@ -22,7 +22,7 @@ import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";
 import { pool } from "./db";
 import { billing } from "./billing";
-import { checkProvider, confirmPlanChange, ensureMeter, listInvoices, notForSale, portalSession, providerKey, quotePlanChange, setCancelAtPeriodEnd, syncPlans, toCentavos } from "@vap/billing";
+import { applyAdjustment, checkProvider, confirmPlanChange, creditBalance, decideHold, margin, reconciliation, ensureMeter, listInvoices, notForSale, portalSession, providerKey, quotePlanChange, setCancelAtPeriodEnd, syncPlans, toCentavos } from "@vap/billing";
 import { VIEW_AS_COOKIE, can, canPlatform, currentUser, featureOn, tenantsWhere } from "./session";
 
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
@@ -903,6 +903,9 @@ export const getBilling = createServerFn({ method: "GET" }).handler(async () => 
       .map((p) => ({ key: p.key, name: p.name, description: p.description, priceCentavos: toCentavos(p.priceMxn), includedMinutes: p.includedMinutes, overageCentavos: toCentavos(p.overageMxnPerMinute), trialDays: p.trialDays, trialMinutes: p.trialMinutes, notForSale: p.key === sub.planKey ? null : notForSale(p) })),
     invoices,
     hasBillingAccount: Boolean(sub.providerCustomerId),
+    // Staff credits (B6) pay the next bill first.
+    creditCentavos: sub.providerCustomerId ? await creditBalance(pool, stripe, tenantId).catch(() => 0) : 0,
+    heldDays: usage?.heldDays ?? [],
     canChange: can(me, "billing:change"),
   };
 });
@@ -964,4 +967,56 @@ export const saveExtraLimit = createServerFn({ method: "POST" })
 export const openBillingPortal = createServerFn({ method: "POST" }).handler(async () => {
   const { tenantId } = await requireActive("billing:change");
   return { url: await portalSession(pool, billing().stripe, tenantId, `${portalBase()}/settings/billing`) };
+});
+
+// ---- Overage, holds and corrections (billing plan B6). usage:read sees them; billing:manage acts,
+// always with a reason, written to the audit log.
+
+export const getBusinessBilling = createServerFn({ method: "GET" })
+  .validator(tenantIdSchema)
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("usage:read");
+    return { ...(await reconciliation(pool, billing().stripe, data.tenantId)), canManage: canPlatform(me, "billing:manage") };
+  });
+
+export const decideUsageHold = createServerFn({ method: "POST" })
+  .validator(z.object({ holdId: z.number().int().positive(), decision: z.enum(["released", "waived"]), reason: z.string().trim().min(3, "Give a reason").max(300) }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("billing:manage");
+    const hold = await decideHold(pool, data.holdId, data.decision, me.email, data.reason);
+    await audit(me.email, `usage_hold_${data.decision}:${hold.day} (${data.reason})`, hold.tenantId);
+    return { ok: true };
+  });
+
+export const adjustBilling = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      tenantId: z.string().min(1),
+      kind: z.enum(["credit", "refund", "discount"]),
+      amountMxn: z.string().trim().regex(/^\d{1,6}(\.\d{1,2})?$/, "An amount like 150 or 99.50").optional(),
+      percentOff: z.number().int().min(1).max(100).optional(),
+      invoiceId: z.string().trim().max(100).optional(),
+      reason: z.string().trim().min(3, "Give a reason").max(300),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("billing:manage");
+    const adj =
+      data.kind === "discount"
+        ? { kind: "discount" as const, percentOff: data.percentOff ?? 0 }
+        : data.kind === "refund"
+          ? { kind: "refund" as const, amountMxn: data.amountMxn ?? "0", invoiceId: data.invoiceId ?? "" }
+          : { kind: "credit" as const, amountMxn: data.amountMxn ?? "0" };
+    const ref = await applyAdjustment(pool, billing().stripe, data.tenantId, adj, data.reason, me.email);
+    const what = adj.kind === "discount" ? `${adj.percentOff}%` : `${adj.amountMxn} MXN${adj.kind === "refund" ? ` on ${adj.invoiceId}` : ""}`;
+    await audit(me.email, `billing_${adj.kind}:${what} ${ref} (${data.reason})`, data.tenantId);
+    return { ok: true, ref };
+  });
+
+/** Assumed USD→MXN rate for the margin view; an estimate, shown on the page. */
+const USD_MXN = Number(process.env.USD_MXN_RATE || 17.5);
+
+export const getMargin = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin("usage:read");
+  return { rate: USD_MXN, rows: await margin(pool, USD_MXN) };
 });

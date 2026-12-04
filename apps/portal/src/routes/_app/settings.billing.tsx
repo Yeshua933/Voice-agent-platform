@@ -85,6 +85,7 @@ function PlanSummary({ data }: { data: Data }) {
           {data.status === "trial" && <p className="text-sm text-muted-foreground">{m.trialEnds(date(data.trialEndsAt))}</p>}
           {data.status === "active" && !data.cancelAtPeriodEnd && <p className="text-sm text-muted-foreground">{m.renews(date(data.periodEnd))}</p>}
           {data.cancelAtPeriodEnd && <p className="text-sm text-warn">{m.endsOn(date(data.periodEnd))}</p>}
+          {data.heldDays.length > 0 && <p className="text-sm text-warn" data-testid="held-days">{m.held(data.heldDays)}</p>}
           {data.scheduled && <p className="text-sm text-warn" data-testid="scheduled-change">{m.scheduled(data.scheduled.name, date(data.scheduled.at))}</p>}
           {data.usage && (
             <p className="text-sm text-muted-foreground">
@@ -107,9 +108,15 @@ function PlanSummary({ data }: { data: Data }) {
                   <dt>{m.nextBill.extra(data.usage?.chargeableExtra ?? 0)}</dt>
                   <dd>{pesos(bill.extraCentavos)}</dd>
                 </div>
+                {data.creditCentavos > 0 && (
+                  <div className="flex justify-between gap-4 text-ok">
+                    <dt>{m.nextBill.credit}</dt>
+                    <dd data-testid="next-bill-credit">−{pesos(Math.min(data.creditCentavos, bill.planCentavos + bill.extraCentavos))}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between gap-4 border-t border-border pt-1 font-semibold">
                   <dt>{m.nextBill.total}</dt>
-                  <dd data-testid="next-bill-total">{pesos(bill.planCentavos + bill.extraCentavos)}</dd>
+                  <dd data-testid="next-bill-total">{pesos(Math.max(0, bill.planCentavos + bill.extraCentavos - data.creditCentavos))}</dd>
                 </div>
               </dl>
               <p className="text-xs text-muted-foreground">{m.nextBill.note}</p>
