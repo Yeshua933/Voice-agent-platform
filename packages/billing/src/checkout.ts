@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import type pg from "pg";
 import { schema, withAdmin } from "@vap/db";
 import type { BillingConfig, Stripe } from "./provider.js";
-import { notForSale, priceFor } from "./sync.js";
+import { notForSale, pricesFor } from "./sync.js";
 
 const { plans, subscriptions } = schema;
 
@@ -27,7 +27,7 @@ export async function startCheckout(pool: pg.Pool, stripe: Stripe, config: Billi
   const reason = notForSale(plan);
   if (reason) throw new Error(`Plan ${input.planKey} is not for sale: ${reason}`);
   // The plan's synced provider price (B4), so receipts and the provider's dashboard name the plan.
-  const price = await priceFor(pool, stripe, config, plan.key);
+  const { priceId: price, overagePriceId } = await pricesFor(pool, stripe, config, plan.key);
 
   let customerId = sub?.providerCustomerId ?? null;
   if (!customerId) {
@@ -46,7 +46,8 @@ export async function startCheckout(pool: pg.Pool, stripe: Stripe, config: Billi
     success_url: input.successUrl,
     cancel_url: input.cancelUrl,
     metadata,
-    line_items: [{ price, quantity: 1 }],
+    // Extra minutes (B6) are a metered line: charged from the meter, never more than the owner's limit.
+    line_items: [{ price, quantity: 1 }, ...(overagePriceId ? [{ price: overagePriceId }] : [])],
     subscription_data: { metadata, ...(plan.trialDays > 0 && !sub?.providerSubscriptionId ? { trial_period_days: plan.trialDays } : {}) },
   });
   if (!session.url) throw new Error("The provider returned no checkout page");

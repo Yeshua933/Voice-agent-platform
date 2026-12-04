@@ -1,7 +1,7 @@
 // Sidebar navigation, grouped by what people do. Add a page here and it appears in the sidebar,
 // the phone menu and the Ctrl+K search for everyone whose role allows it. Sections with no
 // visible items are not shown.
-import { Activity, BookOpen, Gauge, Building2, CircleDollarSign, CreditCard, KeyRound, LayoutDashboard, ListChecks, ListRestart, Phone, PlayCircle, Plus, Radio, ScrollText, Settings, ShieldAlert, SlidersHorizontal, ToggleRight, Users, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, Gauge, Building2, CircleDollarSign, CreditCard, TrendingUp, KeyRound, LayoutDashboard, ListChecks, ListRestart, Phone, PlayCircle, Plus, Radio, ScrollText, Settings, ShieldAlert, SlidersHorizontal, ToggleRight, Users, type LucideIcon } from "lucide-react";
 import type { BusinessPermission, PlatformPermission } from "../../lib/access";
 import { layoutMessages as m } from "../../messages/layout";
 import type { Shell } from "./types";
@@ -52,7 +52,10 @@ export const consoleGroups: NavGroup[] = [
   },
   {
     label: m.console.groups.billing,
-    items: [{ to: "/console/plans", label: m.console.nav.plans, icon: CreditCard, platformAnyOf: ["tenants:read"] }],
+    items: [
+      { to: "/console/plans", label: m.console.nav.plans, icon: CreditCard, platformAnyOf: ["tenants:read"] },
+      { to: "/console/margin", label: m.console.nav.margin, icon: TrendingUp, platformAnyOf: ["usage:read"] },
+    ],
   },
   {
     label: m.console.groups.access,

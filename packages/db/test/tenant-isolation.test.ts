@@ -209,7 +209,7 @@ describe("seed", () => {
     );
     assert.ok(result.rowCount! >= 5);
     // Billing (B1): what a business pays is in pesos with two decimals; everything else is a cost.
-    const pesos = new Set(["plans.price_mxn", "plans.overage_mxn_per_minute", "subscriptions.price_mxn", "subscriptions.overage_mxn_per_minute", "plan_provider_prices.amount_mxn"]);
+    const pesos = new Set(["plans.price_mxn", "plans.overage_mxn_per_minute", "subscriptions.price_mxn", "subscriptions.overage_mxn_per_minute", "plan_provider_prices.amount_mxn", "plan_provider_prices.overage_amount_mxn", "billing_adjustments.amount_mxn"]);
     for (const row of result.rows) {
       const column = `${row.table_name}.${row.column_name}`;
       assert.deepEqual([row.numeric_precision, row.numeric_scale], pesos.has(column) ? [12, 2] : [12, 6], column);

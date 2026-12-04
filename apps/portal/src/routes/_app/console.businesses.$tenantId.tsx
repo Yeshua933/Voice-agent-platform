@@ -3,6 +3,7 @@ import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { AsideSection, RecordHeader, RecordLayout, type RecordTab } from "../../components/patterns/record-page";
+import { BusinessBilling } from "../../components/console/business-billing";
 import { ScoreBadge } from "../../components/score";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
@@ -57,6 +58,7 @@ function BusinessPage() {
     { value: "features", label: m.tabs.features },
     { value: "users", label: m.tabs.users },
     ...(b.can.usage ? [{ value: "usage", label: m.tabs.usage }] : []),
+    ...(b.can.usage ? [{ value: "billing", label: m.tabs.billing }] : []),
     ...(b.can.audit ? [{ value: "audit", label: m.tabs.audit }] : []),
     ...(b.can.suspend ? [{ value: "danger", label: m.tabs.danger }] : []),
   ];
@@ -110,6 +112,7 @@ function BusinessPage() {
         {current === "features" && <Features tenantId={tenantId} canManage={b.can.manageFeatures} />}
         {current === "users" && <Users tenantId={tenantId} />}
         {current === "usage" && <Usage tenantId={tenantId} />}
+        {current === "billing" && <BusinessBilling tenantId={tenantId} />}
         {current === "audit" && <Audit tenantId={tenantId} />}
         {current === "danger" && <Danger b={b} onDone={() => queryClient.invalidateQueries({ queryKey: ["console"] })} />}
       </div>

@@ -23,6 +23,7 @@ export interface FakeStripe {
   prices: Map<string, Obj>;
   meters: Map<string, Obj>;
   invoices: Obj[];
+  creditNotes: Obj[];
 }
 
 const id = (prefix: string) => `${prefix}_${randomBytes(12).toString("hex")}`;
@@ -57,6 +58,8 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
   const prices = new Map<string, Obj>();
   const meters = new Map<string, Obj>();
   const invoices: Obj[] = [];
+  const coupons = new Map<string, Obj>();
+  const creditNotes: Obj[] = [];
   const events: Obj[] = [];
   const meterEvents: Obj[] = [];
   let base = "";
@@ -90,13 +93,26 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
     // subscription itself. Both are filled so either reading works.
     return {
       ...s,
-      items: { object: "list", data: [{ id: `si_${(s.id as string).slice(4)}`, object: "subscription_item", price: s.price, quantity: 1, current_period_start: s.current_period_start, current_period_end: s.current_period_end }] },
+      items: {
+        object: "list",
+        data: [
+          { id: `si_${(s.id as string).slice(4)}`, object: "subscription_item", price: s.price, quantity: 1, current_period_start: s.current_period_start, current_period_end: s.current_period_end },
+          ...(s.overage_price ? [{ id: `si_x${(s.id as string).slice(4)}`, object: "subscription_item", price: s.overage_price, current_period_start: s.current_period_start, current_period_end: s.current_period_end }] : []),
+        ],
+      },
     };
   }
 
-  async function invoice(type: "invoice.paid" | "invoice.payment_failed", s: Obj, amount?: number, description = "Plan") {
+  async function invoice(type: "invoice.paid" | "invoice.payment_failed", s: Obj, amount?: number, description = "Plan", lineItems?: Obj[]) {
     const price = s.price as { unit_amount: number; currency: string };
-    const due = amount ?? price.unit_amount;
+    const total = amount ?? price.unit_amount;
+    // A credit on the customer's balance (negative) pays part of the invoice first.
+    const customer = customers.get(String(s.customer));
+    const balance = Number(customer?.balance ?? 0);
+    const applied = balance < 0 ? Math.min(-balance, total) : 0;
+    if (customer && applied > 0) customer.balance = balance + applied;
+    const due = total - applied;
+    const lines = lineItems ?? [{ description, amount: total }];
     const inv = {
       id: id("in"),
       object: "invoice",
@@ -105,7 +121,11 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
       parent: { subscription_details: { subscription: s.id, metadata: s.metadata } },
       amount_due: due,
       amount_paid: type === "invoice.paid" ? due : 0,
-      total: due,
+      total,
+      starting_balance: balance,
+      ending_balance: balance + applied,
+      amount_refunded: 0,
+      lines: { object: "list", data: lines.map((l, i) => ({ id: `il_${i}`, object: "line_item", ...l })) },
       currency: price.currency,
       status: type === "invoice.paid" ? "paid" : "open",
       description,
@@ -116,6 +136,26 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
     };
     invoices.push(inv);
     await emit(type, inv);
+  }
+
+  /** The bill at renewal: the plan for the new month, plus extra minutes metered in the month that ended. */
+  async function renewalInvoice(s: Obj, endedStart: number, endedEnd: number) {
+    const price = s.price as { unit_amount: number; name?: string };
+    const lines: Obj[] = [{ description: `${price.name ?? "Plan"} (included minutes)`, amount: price.unit_amount, quantity: 1 }];
+    const coupon = s.discount_coupon ? coupons.get(String(s.discount_coupon)) : null;
+    if (coupon) {
+      lines.push({ description: `Discount (${coupon.percent_off}% off)`, amount: -Math.round((price.unit_amount * Number(coupon.percent_off)) / 100) });
+      s.discount_coupon = null; // duration "once"
+    }
+    const overage = s.overage_price as { unit_amount: number } | null;
+    if (overage) {
+      const qty = meterEvents
+        .filter((e) => (e.payload as Obj)?.stripe_customer_id === s.customer && Number(e.timestamp) >= endedStart && Number(e.timestamp) < endedEnd)
+        .reduce((n, e) => n + Number((e.payload as Obj).value ?? 0), 0);
+      if (qty > 0) lines.push({ description: `Extra minutes × ${qty}`, amount: qty * overage.unit_amount, quantity: qty, unit_amount: overage.unit_amount });
+    }
+    const total = Math.max(0, lines.reduce((n, l) => n + Number(l.amount), 0));
+    await invoice("invoice.paid", s, total, "Monthly bill", lines);
   }
 
   /** What changing a subscription's price today costs: the unused part of the period, at the difference. */
@@ -150,6 +190,7 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
     const subData = (session.subscription_data ?? {}) as Obj;
     const trialDays = Number(subData.trial_period_days ?? 0);
     const price = checkoutPrice(session);
+    const overageId = (((session.line_items as Obj)?.["1"] as Obj | undefined)?.price ?? null) as string | null;
     const start = now();
     const s: Obj = {
       id: id("sub"),
@@ -158,6 +199,8 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
       status: trialDays > 0 ? "trialing" : "active",
       metadata: { ...((subData.metadata as Obj) ?? {}) },
       price,
+      overage_price: overageId ? prices.get(overageId) ?? null : null,
+      discount_coupon: null,
       cancel_at_period_end: false,
       trial_end: trialDays > 0 ? start + trialDays * 86400 : null,
       current_period_start: start,
@@ -197,7 +240,7 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
 
     // ---- The Stripe API subset
     if (req.method === "POST" && path === "/v1/customers") {
-      const c = { id: id("cus"), object: "customer", email: form.email ?? null, name: form.name ?? null, metadata: form.metadata ?? {}, created: now() };
+      const c = { id: id("cus"), object: "customer", email: form.email ?? null, name: form.name ?? null, metadata: form.metadata ?? {}, balance: 0, currency: "mxn", created: now() };
       customers.set(c.id, c);
       return send(res, 200, c);
     }
@@ -221,6 +264,10 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
         const changes: Obj = {};
         if ("cancel_at_period_end" in form) changes.cancel_at_period_end = form.cancel_at_period_end === "true" || form.cancel_at_period_end === true;
         if (form.metadata) changes.metadata = { ...(s.metadata as Obj), ...(form.metadata as Obj) };
+        const overageId = ((form.items as Obj | undefined)?.["1"] as Obj | undefined)?.price;
+        if (typeof overageId === "string") changes.overage_price = prices.get(overageId) ?? s.overage_price;
+        const coupon = ((form.discounts as Obj | undefined)?.["0"] as Obj | undefined)?.coupon;
+        if (typeof coupon === "string") changes.discount_coupon = coupon;
         const newPriceId = ((form.items as Obj | undefined)?.["0"] as Obj | undefined)?.price;
         if (typeof newPriceId === "string") {
           const p = prices.get(newPriceId);
@@ -274,6 +321,31 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
       if (!p) return notFound(res);
       if (req.method === "POST" && "active" in form) p.active = String(form.active) === "true";
       return send(res, 200, p);
+    }
+    if ((m = path.match(/^\/v1\/customers\/([^/]+)\/balance_transactions$/)) && req.method === "POST") {
+      const c = customers.get(m[1]!);
+      if (!c) return notFound(res);
+      c.balance = Number(c.balance ?? 0) + Number(form.amount);
+      return send(res, 200, { id: id("cbtxn"), object: "customer_balance_transaction", customer: c.id, amount: Number(form.amount), currency: form.currency, description: form.description ?? null, ending_balance: c.balance, created: now() });
+    }
+    if (path === "/v1/coupons" && req.method === "POST") {
+      const c = { id: id("coupon"), object: "coupon", percent_off: Number(form.percent_off), duration: form.duration ?? "once", name: form.name ?? null, created: now() };
+      coupons.set(c.id, c);
+      return send(res, 200, c);
+    }
+    if (path === "/v1/credit_notes" && req.method === "POST") {
+      const inv = invoices.find((i) => i.id === form.invoice);
+      if (!inv) return notFound(res);
+      const amount = Number(form.refund_amount ?? form.amount ?? 0);
+      if (amount <= 0 || amount > Number(inv.amount_paid) - Number(inv.amount_refunded ?? 0)) return send(res, 400, { error: { type: "invalid_request_error", message: "Refund is more than what is left on this invoice (fake Stripe)" } });
+      inv.amount_refunded = Number(inv.amount_refunded ?? 0) + amount;
+      const cn = { id: id("cn"), object: "credit_note", invoice: inv.id, amount, refund_amount: amount, memo: form.memo ?? null, reason: form.reason ?? null, created: now() };
+      creditNotes.push(cn);
+      return send(res, 200, cn);
+    }
+    if ((m = path.match(/^\/v1\/invoices\/(in_[^/]+)$/)) && req.method === "GET") {
+      const inv = invoices.find((i) => i.id === m![1]);
+      return inv ? send(res, 200, inv) : notFound(res);
     }
     if (path === "/v1/invoices" && req.method === "GET") {
       const customer = url.searchParams.get("customer");
@@ -330,9 +402,10 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
       if (!s) return notFound(res);
       const action = m[2];
       if (action === "renew" || action === "end_trial") {
+        const endedStart = s.current_period_start as number;
         const start = s.current_period_end as number;
         await updateSubscription(s, { status: "active", trial_end: action === "end_trial" ? start : s.trial_end, current_period_start: start, current_period_end: start + MONTH });
-        await invoice("invoice.paid", s);
+        await renewalInvoice(s, endedStart, start);
       } else if (action === "fail") {
         await invoice("invoice.payment_failed", s);
         await updateSubscription(s, { status: "past_due" });
@@ -378,6 +451,7 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
     prices,
     meters,
     invoices,
+    creditNotes,
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
 }

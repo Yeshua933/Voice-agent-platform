@@ -10,7 +10,7 @@ import { schema, withAdmin } from "@vap/db";
 import { toCentavos } from "./money.js";
 import type { BillingConfig, Stripe } from "./provider.js";
 import { startCheckout } from "./checkout.js";
-import { notForSale, priceFor } from "./sync.js";
+import { notForSale, priceFor, pricesFor } from "./sync.js";
 
 const { plans, subscriptions } = schema;
 
@@ -111,17 +111,20 @@ export async function confirmPlanChange(pool: pg.Pool, stripe: Stripe, config: B
 
   const current = await stripe.subscriptions.retrieve(sub.providerSubscriptionId!);
   const itemId = current.items.data[0]!.id;
-  const price = await priceFor(pool, stripe, config, input.planKey);
+  const { priceId: price, overagePriceId } = await pricesFor(pool, stripe, config, input.planKey);
+  // The extra-minutes line follows the plan (B6); added when the subscription did not have one.
+  const meteredItem = current.items.data[1];
+  const items = [{ id: itemId, price }, ...(overagePriceId ? [meteredItem ? { id: meteredItem.id, price: overagePriceId } : { price: overagePriceId }] : [])];
   if (quote.kind === "upgrade") {
     await stripe.subscriptions.update(sub.providerSubscriptionId!, {
-      items: [{ id: itemId, price }],
+      items,
       proration_behavior: "always_invoice",
       proration_date: input.prorationDate,
       metadata: { plan_key: input.planKey, scheduled_plan_key: "", scheduled_at: "" },
     });
   } else if (quote.kind === "trial_switch" || quote.kind === "keep") {
     await stripe.subscriptions.update(sub.providerSubscriptionId!, {
-      items: [{ id: itemId, price }],
+      items,
       proration_behavior: "none",
       metadata: { plan_key: input.planKey, scheduled_plan_key: "", scheduled_at: "" },
     });
@@ -130,6 +133,8 @@ export async function confirmPlanChange(pool: pg.Pool, stripe: Stripe, config: B
     // features) stays until the paid month ends.
     const at = Math.floor((sub.currentPeriodEnd ?? new Date()).getTime() / 1000);
     await stripe.subscriptions.update(sub.providerSubscriptionId!, {
+      // Only the monthly price changes now; this month's extra minutes keep this month's rate.
+      // The extra-minutes line is moved to the new plan once the change applies (reportOverage).
       items: [{ id: itemId, price }],
       proration_behavior: "none",
       metadata: { scheduled_plan_key: input.planKey, scheduled_at: String(at) },

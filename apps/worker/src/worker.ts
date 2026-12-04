@@ -3,6 +3,7 @@
 // 30 s as a backstop. It never runs during a call, so it cannot slow the agent down.
 import pg from "pg";
 import { checkBudgets, checkUsageNotices, isEnabled, SCORE_JOBS_CHANNEL, connectionString, createPool, loadConfig } from "@vap/db";
+import { billingConfig, detectUnusualDays, reportOverage, stripeClient } from "@vap/billing";
 import { reviewerFromEnv } from "@vap/scoring";
 import { claim, fail, finish } from "./queue.js";
 import { runRetention } from "./retention.js";
@@ -81,6 +82,30 @@ const budgets = () =>
   ]).catch((error: Error) => console.error(`Cost guard or usage check failed: ${error.message}`));
 setInterval(() => void budgets(), 5 * 60 * 1000);
 void budgets();
+
+// Extra minutes (billing plan B6): hold unusual days, then report what may be charged so far to the
+// provider's meter, never more than each business's extra-minutes limit. Every 5 minutes.
+let billing: { config: ReturnType<typeof billingConfig>; stripe: ReturnType<typeof stripeClient> } | null = null;
+try {
+  const config = billingConfig();
+  billing = { config, stripe: stripeClient(config) };
+} catch (error) {
+  console.error(`Billing reports off: ${(error as Error).message}`);
+}
+const overage = async () => {
+  if (!billing) return;
+  try {
+    const held = await detectUnusualDays(pool);
+    if (held > 0) console.warn(`Billing: held ${held} unusual day(s) for review`);
+    const reports = await reportOverage(pool, billing.stripe, billing.config);
+    const sent = reports.filter((r) => r.reportedNow > 0);
+    if (sent.length > 0) console.info(`Billing: reported extra minutes for ${sent.map((r) => `${r.tenantId} +${r.reportedNow}`).join(", ")}`);
+  } catch (error) {
+    console.error(`Billing report failed: ${(error as Error).message}`);
+  }
+};
+setInterval(() => void overage(), 5 * 60 * 1000);
+void overage();
 
 console.info(`Scoring worker started (reviewer: ${reviewer.model})`);
 await listen();

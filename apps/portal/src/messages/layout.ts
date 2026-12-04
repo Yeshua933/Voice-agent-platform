@@ -31,7 +31,13 @@ export const layoutMessages = {
     soon: "Alerts for new follow-ups and failed calls will show here.",
     costAlerts: "Cost alerts",
     alert: (kind: string, pct: number) =>
-      kind === "platform_day" ? `Daily budget at ${pct}%` : kind === "platform_month" ? `Monthly budget at ${pct}%` : kind === "business_month" ? "A business passed its monthly cost alert" : kind,
+      kind === "platform_day" ? `Daily budget at ${pct}%` : kind === "platform_month" ? `Monthly budget at ${pct}%` : kind === "business_month"
+              ? "A business passed its monthly cost alert"
+              : kind === "extra_limit"
+                ? "A business reached its extra-minutes limit"
+                : kind === "usage_held"
+                  ? "Unusual usage held for review"
+                  : kind,
   },
   account: "Account",
   theme: { label: "Theme", system: "System", light: "Light", dark: "Dark" },
@@ -40,7 +46,7 @@ export const layoutMessages = {
     back: "Back to the business",
     business: "Business",
     groups: { businesses: "Businesses", billing: "Billing", access: "Access", operations: "Operations", developer: "Developer" },
-    nav: { businesses: "All businesses", new: "Add a business", plans: "Plans", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call" },
+    nav: { businesses: "All businesses", new: "Add a business", plans: "Plans", margin: "Margin", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call" },
   },
   comingSoon: (what: string, iteration: string) => `${what} is planned (iteration ${iteration}).`,
 };

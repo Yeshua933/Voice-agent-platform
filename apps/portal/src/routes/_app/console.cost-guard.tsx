@@ -15,6 +15,8 @@ import { costGuardMessages as m } from "../../messages/console";
 import { acknowledgeCostAlert, getCostGuard, saveCostGuardSettings, setProviderLimitCheck } from "../../server/fns";
 
 /** Cost guard (billing plan B0): the platform's own spend against budget, and the limits that stop surprises. */
+const MINUTE_ALERTS = new Set(["extra_limit", "usage_held"]);
+
 export const Route = createFileRoute("/_app/console/cost-guard")({
   component: CostGuard,
 });
@@ -104,7 +106,13 @@ function Alerts({ data, onChanged }: { data: Data; onChanged: () => Promise<void
           {data.alerts.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-3 py-2" data-testid="cost-alert">
               <Badge tone={a.thresholdPct >= 100 ? "live" : a.thresholdPct >= 80 ? "warn" : "info"}>{a.thresholdPct}%</Badge>
-              <span className="min-w-0 flex-1">{(m.alertText[a.kind] ?? (() => a.kind))(a.thresholdPct, formatUsd(a.spentUsd), formatUsd(a.limitUsd), a.period)}</span>
+              <span className="min-w-0 flex-1">{(m.alertText[a.kind] ?? (() => a.kind))(
+                  a.thresholdPct,
+                  // Minute alerts (B6) carry minutes, not dollars, in the amount columns.
+                  MINUTE_ALERTS.has(a.kind) ? String(Number(a.spentUsd)) : formatUsd(a.spentUsd),
+                  MINUTE_ALERTS.has(a.kind) ? String(Number(a.limitUsd)) : formatUsd(a.limitUsd),
+                  a.period,
+                )}</span>
               {a.acknowledgedBy ? (
                 <span className="text-xs text-muted-foreground">{m.seenBy(a.acknowledgedBy)}</span>
               ) : (

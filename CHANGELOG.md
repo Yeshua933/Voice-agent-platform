@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Billing B6: extra minutes are charged at the end of the month, never past the owner's limit; at the limit calls keep being answered and nothing more is charged. A day with unusual usage is held, not charged, until staff release or waive it, and the owner is told. Invoices show the plan and an extra-minutes line. In the console, each business has a Billing tab (our minutes against what was reported and billed, held days, and credits, refunds and one-time discounts with a reason), and a new Margin page compares revenue with call costs.
+
 - Billing B5: Settings → Billing for owners. See your plan, the next bill so far, minutes used and invoices; set a monthly limit on extra minutes (down to zero); change plan only after seeing the exact amount today and from next month ("Confirm and pay MXN …"); upgrades charge the difference now, downgrades wait for the end of the paid month, a trial is never charged; manage the card on Stripe's page; cancel at the end of the month with no fee, or undo it.
 
 - Billing B4: Stripe test mode, ready for keys. Plans that can be sold are copied to the billing provider as a product and monthly price (a new price when the plan's price changes; subscribed businesses keep theirs), one meter for extra minutes, and checkout uses the synced price. Console → Plans has a Billing provider card to check the keys and webhook and to sync plans. Without Stripe keys everything runs against the local fake.

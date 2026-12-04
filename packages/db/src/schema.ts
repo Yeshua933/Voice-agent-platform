@@ -467,6 +467,9 @@ export const planProviderPrices = pgTable(
     priceId: text("price_id").notNull(),
     /** The plan price this provider price charges; differs from plans.price_mxn until re-synced. */
     amountMxn: mxn("amount_mxn").notNull(),
+    /** The metered price for extra minutes (B6), tied to the extra-minutes meter. */
+    overagePriceId: text("overage_price_id"),
+    overageAmountMxn: mxn("overage_amount_mxn"),
     syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.planKey, t.provider] })],
@@ -549,3 +552,75 @@ export const billingEvents = pgTable(
   },
   (t) => [index("billing_events_received_idx").on(t.receivedAt)],
 );
+
+/**
+ * Extra minutes reported to the provider's meter (billing plan B6). Each report is the difference
+ * between what may be charged now and what was already reported this period, so the total never
+ * passes the business's extra-minutes limit. The identifier makes a retried report a no-op.
+ */
+export const usageReports = pgTable(
+  "usage_reports",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    subjectTenantId: text("subject_tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    /** Start of the billing period (YYYY-MM-DD). */
+    period: date("period").notNull(),
+    minutes: integer("minutes").notNull(),
+    /** Chargeable extra minutes in total after this report. */
+    totalAfter: integer("total_after").notNull(),
+    identifier: text("identifier").notNull(),
+    provider: text("provider").notNull(),
+    reportedAt: timestamp("reported_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("usage_reports_identifier_idx").on(t.identifier), index("usage_reports_tenant_period_idx").on(t.subjectTenantId, t.period)],
+);
+
+export const usageHoldStatus = pgEnum("usage_hold_status", ["held", "released", "waived"]);
+
+/**
+ * A day with unusual usage (B6), for example a loop of spam calls: its minutes are not charged
+ * until staff release them; waived minutes are never charged. The owner is told.
+ */
+export const usageHolds = pgTable(
+  "usage_holds",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    subjectTenantId: text("subject_tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    /** The day, in the business's time zone (YYYY-MM-DD). */
+    day: date("day").notNull(),
+    /** Minutes that day when it was held, and the usual daily minutes it was compared with. */
+    minutes: integer("minutes").notNull(),
+    usualMinutes: integer("usual_minutes").notNull(),
+    status: usageHoldStatus("status").notNull().default("held"),
+    decidedBy: text("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    reason: text("reason"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("usage_holds_tenant_day_idx").on(t.subjectTenantId, t.day)],
+);
+
+export const billingAdjustmentKind = pgEnum("billing_adjustment_kind", ["credit", "refund", "discount"]);
+
+/**
+ * Staff corrections (B6): a credit on the next bill, a refund of a paid invoice, or a one-time
+ * discount. Always with a reason, by a named person, and mirrored at the provider.
+ */
+export const billingAdjustments = pgTable("billing_adjustments", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  subjectTenantId: text("subject_tenant_id")
+    .notNull()
+    .references(() => tenants.id),
+  kind: billingAdjustmentKind("kind").notNull(),
+  amountMxn: mxn("amount_mxn"),
+  percentOff: integer("percent_off"),
+  invoiceId: text("invoice_id"),
+  reason: text("reason").notNull(),
+  providerRef: text("provider_ref"),
+  createdBy: text("created_by").notNull(),
+  createdAt: createdAt(),
+});
