@@ -59,6 +59,8 @@ test("the score appears without a reload; evidence highlights the line; a rating
   await notifyCall("fumifaster", callId, "score");
   await expect(page.getByTestId("score-overall")).toHaveText("81", { timeout: 3000 });
 
+  // The criteria and their evidence live on the Score tab; an evidence link opens the transcript.
+  await page.getByRole("tab", { name: "Score" }).click();
   await page.getByTestId("evidence-link").first().click();
   await expect(page.locator('[data-seq="3"][data-highlighted="true"]')).toBeVisible();
 

@@ -50,7 +50,7 @@ export const setActiveBusiness = createServerFn({ method: "POST" })
   });
 
 export const callFiltersSchema = z.object({
-  view: z.enum(["live", "today", "all"]).optional().catch(undefined),
+  view: z.enum(["live", "today", "follow_up", "low_score", "all"]).optional().catch(undefined),
   status: z.enum(["ringing", "live", "ended", "failed", "abandoned"]).optional().catch(undefined),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),

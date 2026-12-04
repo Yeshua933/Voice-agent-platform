@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { AsideSection, RecordHeader, RecordLayout, type RecordTab } from "../../components/patterns/record-page";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RatingBars, ScoreBadge, Sparkline, scoreClass } from "../../components/score";
 import { StatusBadge } from "../../components/status-badge";
@@ -71,67 +73,107 @@ function CallView() {
   const onStatus = useCallback(() => void refetch(), [refetch]);
   const { lines, tools, connection } = useTranscript(callId, onStatus);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [tab, setTab] = useState("transcript");
   const [highlight, setHighlight] = useState<{ seq: number; at: number } | null>(null);
   const call = details.data;
-  // Evidence link: close the phone sheet, then scroll to and highlight the line.
+  // Evidence link: close the phone sheet, open the transcript, then scroll to and highlight the line.
   const showLine = useCallback((seq: number) => {
     setSheetOpen(false);
+    setTab("transcript");
     setHighlight({ seq, at: Date.now() });
   }, []);
   const agentSeqs = lines.filter((l) => l.speaker === "agent").map((l) => l.seq);
 
   if (details.isSuccess && !call) return <p className="text-muted-foreground">Not found.</p>;
 
-  return (
-    <div className="lg:grid lg:h-full lg:grid-cols-[1fr_280px] lg:gap-4">
-      <section className="flex h-[calc(100dvh-5.5rem)] min-h-0 flex-col md:h-full" aria-label="Transcript">
-        <header className="flex items-center gap-2 border-b border-border pb-2">
-          <Link to="/calls" search={search} className="text-sm text-primary hover:underline md:hidden">
-            ← {m.back}
+  const t = m.recordTabs;
+  const tabs: RecordTab[] = [
+    { value: "transcript", label: t.transcript },
+    ...(call?.scoringOn ? [{ value: "score", label: t.score }] : []),
+    ...(tools.length > 0 ? [{ value: "tools", label: t.tools, count: tools.length }] : []),
+    ...(call?.cost ? [{ value: "cost", label: t.cost }] : []),
+    { value: "activity", label: t.activity },
+  ];
+  const current = tabs.some((x) => x.value === tab) ? tab : "transcript";
+
+  const header = (
+    <RecordHeader
+      back={
+        <Button variant="ghost" size="icon-sm" asChild>
+          <Link to="/calls" search={search} aria-label={m.back}>
+            <ArrowLeft />
           </Link>
-          <span className="font-medium">{call?.callerMasked ?? "…"}</span>
-          {call && <StatusBadge status={call.status} />}
-          {call && <LiveDuration call={call} />}
-          {call?.score && <ScoreBadge score={call.score.overall} />}
-          {call?.cost && (
-            <span className="text-sm font-medium tabular-nums" title={m.cost.title} data-testid="cost-total">
-              {formatUsd(call.cost.totalUsd, call.cost.basis === "estimated")}
-            </span>
-          )}
-          <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground" data-testid="connection" title={m.connection[connection]}>
-            <span
-              className={cn("h-2 w-2 rounded-full", connection === "live" ? "bg-ok" : "animate-pulse bg-warn")}
-              aria-hidden
-            />
-            {/* Text label from sm up; on a phone the dot carries it (and the title / screen-reader text). */}
-            <span className="sr-only sm:not-sr-only">{m.connection[connection] ?? connection}</span>
-          </span>
-          <Button variant="outline" size="sm" className="lg:hidden" onClick={() => setSheetOpen(true)}>
-            {m.details.open}
-          </Button>
-        </header>
-        <Transcript lines={lines} tools={tools} costBySeq={call?.cost?.bySeq} highlight={highlight} />
-      </section>
+        </Button>
+      }
+      title={call?.callerMasked ?? "…"}
+      facts={
+        call && (
+          <>
+            <StatusBadge status={call.status} />
+            <LiveDuration call={call} />
+            {call.score && call.scoringOn && <ScoreBadge score={call.score.overall} />}
+            {call.cost && (
+              <span className="font-medium tabular-nums text-foreground" title={m.cost.title} data-testid="cost-total">
+                {formatUsd(call.cost.totalUsd, call.cost.basis === "estimated")}
+              </span>
+            )}
+          </>
+        )
+      }
+      status={
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="connection" title={m.connection[connection]}>
+          <span className={cn("size-2 rounded-full", connection === "live" ? "bg-ok" : "animate-pulse bg-warn")} aria-hidden />
+          {/* Text label from sm up; on a phone the dot carries it (and the title / screen-reader text). */}
+          <span className="sr-only sm:not-sr-only">{m.connection[connection] ?? connection}</span>
+        </span>
+      }
+      actions={call && <FollowUpControl call={call} />}
+    />
+  );
 
-      <aside className="hidden min-h-0 overflow-y-auto border-l border-border pl-4 lg:block" aria-label={m.details.title}>
-        {call && <Details call={call} onShowLine={showLine} agentSeqs={agentSeqs} />}
-      </aside>
-
-      {sheetOpen && call && (
-        <div className="fixed inset-0 z-20 lg:hidden" role="dialog" aria-modal="true" aria-label={m.details.title}>
-          <button className="absolute inset-0 bg-overlay" aria-label={m.details.close} onClick={() => setSheetOpen(false)} />
-          <div className="absolute inset-x-0 bottom-0 max-h-[80dvh] overflow-y-auto rounded-t-xl border-t border-border bg-surface p-4 shadow-lg">
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="font-semibold">{m.details.title}</h2>
-              <Button variant="ghost" size="sm" onClick={() => setSheetOpen(false)}>
-                {m.details.close}
-              </Button>
-            </div>
-            <Details call={call} onShowLine={showLine} agentSeqs={agentSeqs} />
-          </div>
+  return (
+    <RecordLayout
+      header={header}
+      tabs={tabs}
+      tab={current}
+      onTabChange={setTab}
+      aside={call ? <Aside call={call} onShowScore={() => (setSheetOpen(false), setTab("score"))} /> : null}
+      asideTitle={m.details.title}
+      detailsOpen={sheetOpen}
+      onDetailsOpenChange={setSheetOpen}
+      detailsButton={m.details.open}
+      closeLabel={m.details.close}
+    >
+      {current === "transcript" && <Transcript lines={lines} tools={tools} costBySeq={call?.cost?.bySeq} highlight={highlight} />}
+      {current === "score" && call && (
+        <div className="h-full overflow-y-auto py-4">
+          <ScoreDetail call={call} onShowLine={showLine} />
         </div>
       )}
-    </div>
+      {current === "tools" && (
+        <ol className="h-full space-y-2 overflow-y-auto py-4" data-testid="tools-tab">
+          {tools.map((tool) => (
+            <ToolItem key={tool.id} tool={tool} />
+          ))}
+        </ol>
+      )}
+      {current === "cost" && call?.cost && (
+        <div className="h-full max-w-md overflow-y-auto py-4 text-sm">
+          <CostBreakdown cost={call.cost} agentSeqs={agentSeqs} />
+        </div>
+      )}
+      {current === "activity" && call && (
+        <ol className="h-full space-y-1 overflow-y-auto py-4 text-sm" data-testid="activity">
+          {call.events.length === 0 && <li className="text-muted-foreground">{m.details.none}</li>}
+          {call.events.map((e, i) => (
+            <li key={i} className="flex gap-3">
+              <span className="w-24 shrink-0 tabular-nums text-muted-foreground">{new Date(e.at).toLocaleTimeString(undefined, { timeStyle: "medium" })}</span>
+              {m.events[e.type] ?? e.type}
+            </li>
+          ))}
+        </ol>
+      )}
+    </RecordLayout>
   );
 }
 
@@ -238,7 +280,8 @@ function Transcript({
   );
 }
 
-function Details({ call, onShowLine, agentSeqs }: { call: CallData; onShowLine: (seq: number) => void; agentSeqs: number[] }) {
+/** Side panel: the call's facts, then its score summary and the rating form. */
+function Aside({ call, onShowScore }: { call: CallData; onShowScore: () => void }) {
   const d = m.details;
   const live = call.status === "live" || call.status === "ringing";
   const elapsed = useElapsed(call.startedAt, call.endedAt, live);
@@ -252,31 +295,25 @@ function Details({ call, onShowLine, agentSeqs }: { call: CallData; onShowLine: 
     [d.topic, call.topic ?? d.none],
     [d.summary, call.summary ?? d.none],
     [d.outcome, call.outcome ?? d.none],
-    [d.followUp, <FollowUpControl key="f" call={call} />],
+    [d.followUp, m.followUp[call.followUp] ?? call.followUp],
   ];
   return (
-    <div className="space-y-4 text-sm" data-testid="details">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
-        {rows.map(([k, v]) => (
-          <div key={k} className="contents">
-            <dt className="text-muted-foreground">{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
-      {call.scoringOn && <ScorePanel call={call} onShowLine={onShowLine} />}
-      {call.cost && <CostBreakdown cost={call.cost} agentSeqs={agentSeqs} />}
-      <div>
-        <h3 className="mb-1 font-medium">{d.events}</h3>
-        <ol className="space-y-0.5 text-xs text-muted-foreground">
-          {call.events.length === 0 && <li>{d.none}</li>}
-          {call.events.map((e, i) => (
-            <li key={i}>
-              {new Date(e.at).toLocaleTimeString(undefined, { timeStyle: "medium" })} · {m.events[e.type] ?? e.type}
-            </li>
+    <div className="text-sm" data-testid="details">
+      <AsideSection title={m.aside.details}>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
+          {rows.map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="text-muted-foreground">{k}</dt>
+              <dd className="min-w-0 break-words">{v}</dd>
+            </div>
           ))}
-        </ol>
-      </div>
+        </dl>
+      </AsideSection>
+      {call.scoringOn && (
+        <AsideSection title={m.aside.score}>
+          <ScoreSummary call={call} onShowScore={onShowScore} />
+        </AsideSection>
+      )}
     </div>
   );
 }
@@ -287,7 +324,7 @@ function CostBreakdown({ cost, agentSeqs }: { cost: NonNullable<CallData["cost"]
   const perTurn = agentSeqs.map((seq) => Number(cost.bySeq[seq] ?? 0)).filter((v) => v > 0);
   return (
     <div data-testid="cost-breakdown">
-      <h3 className="mb-1 font-medium">{c.title}</h3>
+      <h2 className="mb-2 font-medium">{c.title}</h2>
       <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 tabular-nums">
         {cost.byPart.map((p) => (
           <div key={`${p.part}-${p.basis}`} className="contents">
@@ -332,39 +369,60 @@ function EvidenceLinks({ lines, onShowLine }: { lines: number[]; onShowLine: (se
   );
 }
 
-/** The call's score: overall, hard-fail flags, and each criterion with its reason and evidence. */
-function ScorePanel({ call, onShowLine }: { call: CallData; onShowLine: (seq: number) => void }) {
+/** Side panel: the overall score (or "not scored yet"), flag count and the rating form. */
+function ScoreSummary({ call, onShowScore }: { call: CallData; onShowScore: () => void }) {
   const sc = m.score;
   const score = call.score;
   if (!score) {
-    return call.status === "live" || call.status === "ringing" ? null : <p className="text-xs text-muted-foreground">{sc.pending}</p>;
+    return call.status === "live" || call.status === "ringing" ? <p className="text-xs text-muted-foreground">—</p> : <p className="text-xs text-muted-foreground">{sc.pending}</p>;
   }
-  const order = RUBRIC_V1.map((d) => d.key as string);
-  const criteria = Object.entries(score.criteria).sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
   return (
     <div className="space-y-3" data-testid="score-panel">
       <div className="flex items-baseline gap-2">
-        <h3 className="font-medium">{sc.title}</h3>
         <span className={cn("rounded-md border px-2 text-2xl font-semibold tabular-nums", scoreClass(score.overall))} data-testid="score-overall">
           {score.overall}
         </span>
         <span className="text-xs text-muted-foreground">{sc.outOf}</span>
+        <Button variant="link" size="sm" className="ml-auto" onClick={onShowScore}>
+          {m.recordTabs.score} →
+        </Button>
+      </div>
+      {score.flags.length > 0 && (
+        <p className={cn("text-xs font-medium", score.flags.some((f) => f.hardFail) ? "text-live" : "text-warn")}>⚑ {score.flags.map((f) => sc.flagLabels[f.code] ?? f.code).join(", ")}</p>
+      )}
+      <RatingForm call={call} />
+    </div>
+  );
+}
+
+/** Score tab: hard-fail flags and each criterion with its reason and evidence links. */
+function ScoreDetail({ call, onShowLine }: { call: CallData; onShowLine: (seq: number) => void }) {
+  const sc = m.score;
+  const score = call.score;
+  if (!score) return <p className="text-sm text-muted-foreground">{sc.pending}</p>;
+  const order = RUBRIC_V1.map((d) => d.key as string);
+  const criteria = Object.entries(score.criteria).sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
+  return (
+    <div className="max-w-2xl space-y-4" data-testid="score-detail">
+      <div className="flex items-baseline gap-2">
+        <span className={cn("rounded-md border px-2 text-3xl font-semibold tabular-nums", scoreClass(score.overall))}>{score.overall}</span>
+        <span className="text-sm text-muted-foreground">{sc.outOf}</span>
       </div>
       {score.flags.length > 0 && (
         <ul className="space-y-1" aria-label={sc.flags}>
           {score.flags.map((f, i) => (
-            <li key={i} className={cn("rounded-md border p-2 text-xs", f.hardFail ? "border-live text-live" : "border-warn text-warn")} data-testid="score-flag">
+            <li key={i} className={cn("rounded-md border p-2 text-sm", f.hardFail ? "border-live/30 bg-live/10 text-live" : "border-warn/30 bg-warn/10 text-warn")} data-testid="score-flag">
               <span className="font-semibold">⚑ {sc.flagLabels[f.code] ?? f.code}</span> — {f.message}
               <EvidenceLinks lines={f.lines} onShowLine={onShowLine} />
             </li>
           ))}
         </ul>
       )}
-      <ul className="space-y-2" aria-label={sc.criteria}>
+      <ul className="divide-y divide-border rounded-lg border border-border bg-surface" aria-label={sc.criteria}>
         {criteria.map(([key, c]) => (
-          <li key={key} className="text-xs">
+          <li key={key} className="space-y-1 p-3 text-sm">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium text-foreground">{RUBRIC_V1.find((d) => d.key === key)?.label ?? key}</span>
+              <span className="font-medium">{RUBRIC_V1.find((d) => d.key === key)?.label ?? key}</span>
               <RatingBars rating={c.rating} />
             </div>
             <p className="text-muted-foreground">
@@ -375,7 +433,6 @@ function ScorePanel({ call, onShowLine }: { call: CallData; onShowLine: (seq: nu
         ))}
       </ul>
       <p className="text-xs text-muted-foreground">{sc.rubric(score.rubricVersion, score.model)}</p>
-      <RatingForm call={call} />
     </div>
   );
 }
@@ -434,7 +491,7 @@ function FollowUpControl({ call }: { call: CallData }) {
   const [busy, setBusy] = useState(false);
   if (call.followUp !== "none") {
     return (
-      <span className="flex flex-wrap items-center gap-2" data-testid="follow-up-status">
+      <span className="flex flex-wrap items-center gap-2 text-sm" data-testid="follow-up-status">
         <span>{m.followUp[call.followUp] ?? call.followUp}</span>
         {call.followUpsOn && (
           <Link to="/follow-ups" search={{ open: call.id }} className="text-primary hover:underline">
@@ -473,7 +530,7 @@ function ToolItem({ tool }: { tool: ToolLine }) {
   return (
     <li
       className={cn(
-        "mx-auto max-w-[90%] rounded-md border border-dashed px-2 py-1 text-center text-xs",
+        "mx-auto max-w-[90%] rounded-md border border-dashed px-2 py-1 text-center text-xs [[data-testid=tools-tab]_&]:mx-0 [[data-testid=tools-tab]_&]:max-w-none [[data-testid=tools-tab]_&]:text-left",
         tool.status === "error" ? "border-live text-live" : tool.status === "running" ? "border-warn text-warn" : "border-border text-muted-foreground",
       )}
       data-testid="tool-line"
