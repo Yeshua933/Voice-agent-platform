@@ -8,7 +8,9 @@ import { callFiltersSchema } from "../../server/fns";
  */
 export const Route = createFileRoute("/_app/calls")({
   beforeLoad: ({ context }) => {
-    if (!canAny(context.shell, ["calls:read"])) throw notFound();
+    // Staff may open the calls assigned to them (the server checks each call); the list itself
+    // needs calls:read (calls.index).
+    if (!canAny(context.shell, ["calls:read", "follow_ups:read_assigned"])) throw notFound();
   },
   validateSearch: callFiltersSchema,
   component: Outlet,

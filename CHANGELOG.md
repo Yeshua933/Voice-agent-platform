@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Portal P12: test batch for the platform UI loop. `npm run verify` now runs 107 tests (was 62): role and colour rules, feature switches and suspension in the database, and browser tests for every role's page access, the shell, the console and branding. Staff can now open the calls assigned to them (the page guard was stricter than the server).
+
 - Portal P11: per-business logo and accent colour (Settings → Branding, when the platform switches branding on; unreadable colours are refused), a banner for suspended businesses, a new sign-in page, and a phone, dark-mode and keyboard polish pass with a skip-to-content link.
 
 - Portal P10: developer tools in the console: the scoring queue with retry, one call's live-update timeline, the configuration with secrets masked, and replaying a fake call through a private agent (development only).

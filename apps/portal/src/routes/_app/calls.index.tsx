@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
+import { canAny } from "../../components/shell/nav";
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ColumnsMenu, DataList, FilterChips, ViewTabs, arrangeColumns, type ColumnDef, type ColumnPrefs, type FilterChip } from "../../components/patterns/data-list";
@@ -20,6 +21,9 @@ import { getCalls, type CallFiltersInput } from "../../server/fns";
 
 /** Calls list (P5 list pattern): built-in and saved views, filter chips, columns, live updates. */
 export const Route = createFileRoute("/_app/calls/")({
+  beforeLoad: ({ context }) => {
+    if (!canAny(context.shell, ["calls:read"])) throw notFound();
+  },
   component: CallsList,
 });
 
