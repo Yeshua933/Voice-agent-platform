@@ -5,11 +5,11 @@ reviewed: 2026-12-04
 
 # Billing and onboarding plan: plans, usage, payments and getting a business live
 
-**One-line:** a 14-iteration loop that adds subscription plans with included minutes and overage, usage metering, payments through Stripe in test mode, a subscription lifecycle tied to suspension, Spanish screens for businesses, and a guided onboarding from first contact to the first real call.
+**One-line:** a 14-iteration loop that adds subscription plans with included minutes and overage, usage metering, payments through Stripe in test mode, a subscription lifecycle tied to suspension, a translation layer that each business can configure (Spanish first), and a guided onboarding from first contact to the first real call.
 
 **Up:** [Platform UI plan](platform-ui-plan.md) (done 2026-12-04). This loop builds on its roles, feature switches, settings area and admin console.
 
-**Status (2026-12-04):** `plan`. Nothing below is built. Taking real money is blocked by owner gates G1 and G2 (prices, legal and tax); everything else can be built and tested in test mode.
+**Status (2026-12-04):** `plan`. Nothing below is built. B9 changed the same day at the owner's request: language is a configuration per business and per location, not a fixed Spanish default. Taking real money is blocked by owner gates G1 and G2 (prices, legal and tax); everything else can be built and tested in test mode.
 
 ## What this plan assumes from earlier decisions
 
@@ -38,6 +38,7 @@ The vault notes already settle these points, so the plan follows them:
 - **Stripe over Mercado Pago.** Stripe operates in Mexico (MXN cards; OXXO cash vouchers and bank transfers as options), and it has usage-based billing, hosted Checkout, a hosted customer portal and signed webhooks, which removes most of the payment code we would otherwise write. Mercado Pago is familiar to Mexican buyers but its subscriptions are fixed-amount, so overage would be manual. The billing code sits behind one provider interface, so Mercado Pago can be added later if buyers ask for it.
 - **CFDI invoices are separate.** Mexican businesses usually need a CFDI (factura). Stripe does not issue CFDIs; that needs a Mexican entity and an authorised provider (PAC). Who charges and who invoices is part of gate G2; the plan leaves a hook (`invoice issued` event) and does not build CFDI.
 - **A free trial with included minutes, card at the end.** Lower friction for small businesses that are unsure; the trial's minutes are capped so it cannot run up costs.
+- **Language is configuration.** Text comes from translation catalogues, and which one a person sees is decided by settings: their own choice, their business's language, then defaults the platform sets per country. Adding a language means adding a catalogue, not changing screens.
 - **Assisted onboarding first.** The same wizard works when staff fill it in with the client on a call, and when the owner does it alone. Self-serve sign-up comes last and stays behind a feature switch.
 - **Call forwarding first, new numbers second.** Mexican numbers need a regulatory bundle and none were available in the area code (`docs/costs.md`); forwarding the business's existing number to a platform number is the default. Buying numbers through Twilio's API is built but off until gate G5.
 
@@ -71,13 +72,13 @@ The loop stops at a gate until the owner records a decision in the tracker. Each
 | G3 | Stripe account and test keys in `.env` (the owner creates the account) | B4 onward against Stripe itself | Build against a local fake Stripe server, like the fake OpenAI server |
 | G4 | Email provider and sending domain (for example Resend, Postmark or Amazon SES) | Real emails | Emails go to a development outbox shown in the console |
 | G5 | Buying phone numbers through the Twilio API (costs money per number) | Automatic numbers | Staff assign numbers by hand; forwarding instructions for the business |
-| G6 | Spanish for business screens | B9 | Business screens in Mexican Spanish by default, English per user; the console stays in English |
+| G6 | Languages at launch, and the default language per country | B9 | Two catalogues, `es-MX` and `en-US`; Mexico defaults to `es-MX`, everywhere else to `en-US`; the console stays in English |
 
 ## Iterations
 
 Each iteration is one pull request, run by the loop below. The order follows the dependencies shown here.
 
-![Flowchart of iteration order: B1 plans, then usage (B2) and the billing layer (B3, B4); the business billing page (B5) leads to overage (B6) and lifecycle (B7, which also needs email, B8); Spanish (B9) and email lead to onboarding (B10–B12); self-serve sign-up (B13) needs lifecycle and phone setup; B14 tests everything.](diagrams/billing-iteration-order.svg)
+![Flowchart of iteration order: B1 plans, then usage (B2) and the billing layer (B3, B4); the business billing page (B5) leads to overage (B6) and lifecycle (B7, which also needs email, B8); the translation layer (B9) and email lead to onboarding (B10–B12); self-serve sign-up (B13) needs lifecycle and phone setup; B14 tests everything.](diagrams/billing-iteration-order.svg)
 
 *Planned. Source: [billing-iteration-order.mmd](diagrams/billing-iteration-order.mmd).*
 
@@ -125,15 +126,25 @@ Trial ending, past due with a grace period (default 7 days), automatic suspensio
 
 ### B8: Transactional email
 
-A mail provider interface with a development outbox (console **Developer → Outbox**); templates in Spanish and English: team invite, sign-in link, welcome, trial ending, payment failed, suspended, reactivated, receipt link. Real sending once G4 is set. Unsubscribe is not needed for these service emails, but every email says why it was sent.
+A mail provider interface with a development outbox (console **Developer → Outbox**); templates from the same translation catalogues (B9), in the recipient's language: team invite, sign-in link, welcome, trial ending, payment failed, suspended, reactivated, receipt link. Real sending once G4 is set. Unsubscribe is not needed for these service emails, but every email says why it was sent.
 
 **Done when:** each lifecycle event sends its email to the outbox in the recipient's language.
 
-### B9: Spanish for business screens
+### B9: Translation layer
 
-A Mexican Spanish catalogue for every business-facing screen (calls, follow-ups, knowledge, settings, sign-in, onboarding), language chosen per user with Spanish the default for business users; dates, numbers and money in `es-MX`. The console stays in English. Messages files already exist per screen, so this is translation plus a language switch.
+Every business-facing text comes from a translation catalogue, and the language is a setting at three levels, so each business can change it and the platform can set it by location.
 
-**Done when:** every business screen has no English left in Spanish mode, checked by a test that compares the catalogues' keys.
+- **Catalogues.** One catalogue per locale (`es-MX` and `en-US` first), built from the existing per-screen messages files. Keys are checked at build time, so a missing translation fails the check instead of showing English by accident. Dates, numbers, times and money are formatted for the locale.
+- **Who decides the language,** in this order: the person's own choice (account menu), then their **business's language** (Settings → Business, `settings:edit`), then the **platform default for the business's country** (console, `tenants:create`; for example Mexico → `es-MX`), then the browser's language for signed-out pages such as sign-in and sign-up, then `en-US`.
+- **Location.** Each business gets a country (asked in onboarding and in Settings → Business, suggested from its phone number and time zone). Changing the platform default for a country changes every business there that has not chosen its own language.
+- **Where it applies.** All business screens, sign-in and sign-up, the onboarding wizard, and emails (in the recipient's language, B8). The admin console stays in English for now; the agent's spoken language stays part of Knowledge, separate from the portal's language.
+- **Adding a language later** is one new catalogue file plus listing it in the console; no screen changes.
+
+![Flowchart of the language decision: the person's own choice, else the business's language, else the platform default for the business's country, else the browser language on signed-out pages, else en-US.](diagrams/language-resolution.svg)
+
+*Planned. Source: [language-resolution.mmd](diagrams/language-resolution.mmd).*
+
+**Done when:** a business switched to English shows English to its team unless a person chose otherwise; a new business in Mexico starts in Spanish with no setting made; a person's own choice wins over both; and a key-completeness check passes for every catalogue.
 
 ### B10: Onboarding foundation
 
@@ -161,7 +172,7 @@ Public sign-up behind a feature switch (or an invite code from the partner): ema
 
 ### B14: Test batch
 
-As in earlier loops, new automated tests wait until the end: plan and entitlement tests, usage rounding, webhook signature and idempotency, every lifecycle transition with the fake provider, email per event and language, Spanish catalogue completeness, onboarding resume, go-live blocking, sign-up abuse limits, and browser tests for the billing page, the wizard and the console billing pages.
+As in earlier loops, new automated tests wait until the end: plan and entitlement tests, usage rounding, webhook signature and idempotency, every lifecycle transition with the fake provider, email per event and language, catalogue completeness and the language resolution order, onboarding resume, go-live blocking, sign-up abuse limits, and browser tests for the billing page, the wizard and the console billing pages.
 
 **Done when:** `npm run verify` passes with the new tests.
 
@@ -205,7 +216,7 @@ Gates: `open`, `use default`, `cleared` (with the decision). Statuses: `todo`, `
 | B6 | Overage and invoices | B5 | — | todo | | | |
 | B7 | Subscription lifecycle | B5, B8 | — | todo | | | |
 | B8 | Transactional email | — | G4 | todo | | | |
-| B9 | Spanish for business screens | — | G6 | todo | | | |
+| B9 | Translation layer | — | G6 | todo | | | |
 | B10 | Onboarding foundation | B8, B9 | — | todo | | | |
 | B11 | Onboarding wizard | B10 | — | todo | | | |
 | B12 | Phone setup and go-live | B11 | G5 | todo | | | |

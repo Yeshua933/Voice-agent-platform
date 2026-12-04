@@ -1,0 +1,10 @@
+%% Planned: which language a person sees in the portal (B9).
+flowchart TD
+  q1{"Did the person choose a language?"} -->|yes| p["Their choice"]
+  q1 -->|no| q2{"Did their business set one?"}
+  q2 -->|yes| b["The business's language"]
+  q2 -->|no| q3{"Does the platform have a default for the business's country?"}
+  q3 -->|yes| c["The country default, e.g. Mexico → es-MX"]
+  q3 -->|no| q4{"Signed out, with a browser language we support?"}
+  q4 -->|yes| br["The browser's language"]
+  q4 -->|no| d["en-US"]
