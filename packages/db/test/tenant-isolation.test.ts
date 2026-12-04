@@ -196,7 +196,7 @@ describe("seed", () => {
     }
   });
 
-  test("money is stored as exact numeric(12,6)", async () => {
+  test("money is exact: costs as numeric(12,6), prices businesses pay as MXN numeric(12,2)", async () => {
     const result = await pool.query(
       `SELECT c.relname AS table_name, a.attname AS column_name,
               information_schema._pg_numeric_precision(a.atttypid, a.atttypmod) AS numeric_precision,
@@ -206,8 +206,11 @@ describe("seed", () => {
          AND a.atttypid = 'numeric'::regtype AND NOT a.attisdropped`,
     );
     assert.ok(result.rowCount! >= 5);
+    // Billing (B1): what a business pays is in pesos with two decimals; everything else is a cost.
+    const pesos = new Set(["plans.price_mxn", "plans.overage_mxn_per_minute", "subscriptions.price_mxn", "subscriptions.overage_mxn_per_minute"]);
     for (const row of result.rows) {
-      assert.deepEqual([row.numeric_precision, row.numeric_scale], [12, 6], `${row.table_name}.${row.column_name}`);
+      const column = `${row.table_name}.${row.column_name}`;
+      assert.deepEqual([row.numeric_precision, row.numeric_scale], pesos.has(column) ? [12, 2] : [12, 6], column);
     }
   });
 });

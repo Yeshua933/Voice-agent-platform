@@ -403,3 +403,76 @@ export const guardEvents = pgTable(
   },
   (t) => [index("guard_events_at_idx").on(t.at)],
 );
+
+/**
+ * Plans (billing plan B1): data, not code. Prices are MXN per month with tax included. A business's
+ * subscription keeps a copy of the price it signed up at, so changing a plan's price here never
+ * changes what an existing business pays; that needs 30 days' notice (B7).
+ */
+const mxn = (name: string) => numeric(name, { precision: 12, scale: 2 });
+
+export const plans = pgTable("plans", {
+  key: text("key").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  priceMxn: mxn("price_mxn").notNull(),
+  includedMinutes: integer("included_minutes").notNull(),
+  overageMxnPerMinute: mxn("overage_mxn_per_minute").notNull(),
+  /** Default monthly limit on extra minutes (gate G7); each owner can lower it. */
+  defaultExtraMinutesLimit: integer("default_extra_minutes_limit").notNull(),
+  maxNumbers: integer("max_numbers").notNull().default(1),
+  maxSeats: integer("max_seats").notNull().default(5),
+  trialDays: integer("trial_days").notNull().default(0),
+  trialMinutes: integer("trial_minutes").notNull().default(0),
+  /** Offered to new businesses. Inactive plans keep their businesses. */
+  active: boolean("active").notNull().default(true),
+  /** Shown on sign-up and the Billing page; private plans are assigned by staff (pilots, deals). */
+  public: boolean("public").notNull().default(false),
+  /** Placeholder prices (gate G1 open): the portal labels the plan "not for sale". */
+  placeholder: boolean("placeholder").notNull().default(false),
+  sort: integer("sort").notNull().default(0),
+  createdAt: createdAt(),
+});
+
+/** Which features a plan turns on (or explicitly off). Missing rows fall back to the catalog default. */
+export const planFeatures = pgTable(
+  "plan_features",
+  {
+    planKey: text("plan_key")
+      .notNull()
+      .references(() => plans.key),
+    featureKey: text("feature_key")
+      .notNull()
+      .references(() => features.key),
+    enabled: boolean("enabled").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.planKey, t.featureKey] })],
+);
+
+export const subscriptionStatus = pgEnum("subscription_status", ["onboarding", "trial", "active", "past_due", "suspended", "canceled", "comped"]);
+
+/** One subscription per business. State changes come only from the provider's signed webhooks (B3) or staff. */
+export const subscriptions = pgTable("subscriptions", {
+  tenantId: text("tenant_id")
+    .primaryKey()
+    .references(() => tenants.id),
+  planKey: text("plan_key")
+    .notNull()
+    .references(() => plans.key),
+  status: subscriptionStatus("status").notNull(),
+  /** Copied from the plan when the business subscribed (or accepted a price change). */
+  priceMxn: mxn("price_mxn").notNull(),
+  overageMxnPerMinute: mxn("overage_mxn_per_minute").notNull(),
+  includedMinutes: integer("included_minutes").notNull(),
+  /** The owner's monthly limit on extra minutes; 0 means no extra minutes are ever charged. */
+  extraMinutesLimit: integer("extra_minutes_limit").notNull(),
+  trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
+  currentPeriodStart: timestamp("current_period_start", { withTimezone: true }),
+  currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+  provider: text("provider").notNull().default("none"),
+  providerCustomerId: text("provider_customer_id"),
+  providerSubscriptionId: text("provider_subscription_id"),
+  updatedBy: text("updated_by").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: createdAt(),
+});

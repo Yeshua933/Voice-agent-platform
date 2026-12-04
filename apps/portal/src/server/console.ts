@@ -38,9 +38,13 @@ export async function businessFeatures(tenantId: string) {
       reason: string | null;
       updated_by: string | null;
       updated_at: Date | null;
+      plan_enabled: boolean | null;
     }>(sql`
-      SELECT f.key, f.name, f.description, f.stage, f.default_enabled, f.killed, tf.enabled, tf.reason, tf.updated_by, tf.updated_at
-        FROM features f LEFT JOIN tenant_features tf ON tf.key = f.key AND tf.tenant_id = ${tenantId}
+      SELECT f.key, f.name, f.description, f.stage, f.default_enabled, f.killed, tf.enabled, tf.reason, tf.updated_by, tf.updated_at, pf.enabled AS plan_enabled
+        FROM features f
+        LEFT JOIN tenant_features tf ON tf.key = f.key AND tf.tenant_id = ${tenantId}
+        LEFT JOIN subscriptions s ON s.tenant_id = ${tenantId}
+        LEFT JOIN plan_features pf ON pf.plan_key = s.plan_key AND pf.feature_key = f.key
        ORDER BY f.key`);
     return res.rows.map((r) => ({
       key: r.key,
@@ -50,7 +54,8 @@ export async function businessFeatures(tenantId: string) {
       defaultEnabled: r.default_enabled,
       killed: r.killed,
       override: r.enabled,
-      effective: !r.killed && (r.enabled ?? r.default_enabled),
+      planEnabled: r.plan_enabled,
+      effective: !r.killed && (r.enabled ?? r.plan_enabled ?? r.default_enabled),
       reason: r.reason,
       updatedBy: r.updated_by,
       updatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : null,
@@ -108,7 +113,8 @@ export async function featureCatalog() {
     const res = await db.execute<{ key: string; name: string; description: string; stage: string; default_enabled: boolean; killable: boolean; killed: boolean; on_count: number; overrides: number; businesses: number }>(sql`
       SELECT f.key, f.name, f.description, f.stage, f.default_enabled, f.killable, f.killed,
              (SELECT count(*)::int FROM tenants t LEFT JOIN tenant_features tf ON tf.tenant_id = t.id AND tf.key = f.key
-               WHERE NOT f.killed AND coalesce(tf.enabled, f.default_enabled)) AS on_count,
+               LEFT JOIN subscriptions s ON s.tenant_id = t.id LEFT JOIN plan_features pf ON pf.plan_key = s.plan_key AND pf.feature_key = f.key
+               WHERE NOT f.killed AND coalesce(tf.enabled, pf.enabled, f.default_enabled)) AS on_count,
              (SELECT count(*)::int FROM tenant_features tf WHERE tf.key = f.key) AS overrides,
              (SELECT count(*)::int FROM tenants) AS businesses
         FROM features f ORDER BY f.key`);
@@ -120,8 +126,9 @@ export async function featureCatalog() {
 export async function featureRollout(key: string) {
   return withAdmin(pool, async (db) => {
     const res = await db.execute<{ tenant_id: string; name: string; enabled: boolean | null; effective: boolean; reason: string | null }>(sql`
-      SELECT t.id AS tenant_id, t.name, tf.enabled, (NOT f.killed AND coalesce(tf.enabled, f.default_enabled)) AS effective, tf.reason
+      SELECT t.id AS tenant_id, t.name, tf.enabled, (NOT f.killed AND coalesce(tf.enabled, pf.enabled, f.default_enabled)) AS effective, tf.reason
         FROM tenants t CROSS JOIN features f LEFT JOIN tenant_features tf ON tf.tenant_id = t.id AND tf.key = f.key
+        LEFT JOIN subscriptions s ON s.tenant_id = t.id LEFT JOIN plan_features pf ON pf.plan_key = s.plan_key AND pf.feature_key = f.key
        WHERE f.key = ${key} ORDER BY t.name`);
     return res.rows;
   });
