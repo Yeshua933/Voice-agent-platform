@@ -1,18 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bell, Check, LogOut, Monitor, Moon, Sun } from "lucide-react";
-import { getNotifications } from "../../server/fns";
+import { getNotifications, setMyLanguage } from "../../server/fns";
 import { usageMessages } from "../../messages/usage";
 import { useTheme, type ThemeChoice } from "../../lib/theme";
 import { layoutMessages as m } from "../../messages/layout";
 import { Button } from "../ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import type { Shell } from "./types";
+import { LOCALES, LOCALE_NAMES, currentLocale, type Locale } from "../../lib/i18n";
 
 const themes: Array<{ value: ThemeChoice; label: string; icon: typeof Sun }> = [
-  { value: "system", label: m.theme.system, icon: Monitor },
-  { value: "light", label: m.theme.light, icon: Sun },
-  { value: "dark", label: m.theme.dark, icon: Moon },
+  { value: "system", get label() { return m.theme.system; }, icon: Monitor },
+  { value: "light", get label() { return m.theme.light; }, icon: Sun },
+  { value: "dark", get label() { return m.theme.dark; }, icon: Moon },
 ];
 
 export function UserMenu({ shell, onSignOut }: { shell: Shell; onSignOut: () => void }) {
@@ -44,6 +45,23 @@ export function UserMenu({ shell, onSignOut }: { shell: Shell; onSignOut: () => 
             <t.icon aria-hidden />
             <span className="flex-1">{t.label}</span>
             {theme.choice === t.value && <Check className="!text-primary" aria-label="selected" />}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>{m.language.label}</DropdownMenuLabel>
+        {/* B9: the person's own language; "Automatic" follows their business, then its country. */}
+        {([null, ...LOCALES] as Array<Locale | null>).map((l) => (
+          <DropdownMenuItem
+            key={l ?? "auto"}
+            data-testid={`language-${l ?? "auto"}`}
+            onSelect={async (e) => {
+              e.preventDefault();
+              await setMyLanguage({ data: { locale: l } });
+              window.location.reload();
+            }}
+          >
+            <span className="flex-1">{l ? LOCALE_NAMES[l] : m.language.auto(LOCALE_NAMES[currentLocale()])}</span>
+            {shell.personLocale === l && <Check className="!text-primary" aria-label="selected" />}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />

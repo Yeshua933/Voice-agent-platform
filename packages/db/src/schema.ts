@@ -50,6 +50,10 @@ export const tenants = pgTable("tenants", {
   /** Set by the platform (P8): calls to the business's numbers are refused while suspended. */
   suspendedAt: timestamp("suspended_at", { withTimezone: true }),
   suspendedReason: text("suspended_reason"),
+  /** ISO 3166 country, e.g. "MX" (B9): suggested from the phone number and time zone, set in Settings. */
+  country: text("country"),
+  /** The business's own portal and email language (B9), e.g. "es-MX"; null follows the country default. */
+  locale: text("locale"),
   /** Branding (P11, feature "branding"): accent colour #RRGGBB, checked for contrast when saved. */
   accentColor: text("accent_color"),
   /** Small logo as a data: URL (PNG, JPEG, WebP or SVG, at most 100 KB), shown in an <img>. */
@@ -657,3 +661,13 @@ export const emailOutbox = pgTable(
   },
   (t) => [uniqueIndex("email_outbox_dedupe_idx").on(t.dedupeKey, t.toEmail), index("email_outbox_created_idx").on(t.createdAt)],
 );
+
+/**
+ * A person's own portal language (billing plan B9), keyed by their sign-in user ID. It wins over
+ * their business's language. Not tenant data: one row per person across all their businesses.
+ */
+export const userSettings = pgTable("user_settings", {
+  userId: text("user_id").primaryKey(),
+  locale: text("locale"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

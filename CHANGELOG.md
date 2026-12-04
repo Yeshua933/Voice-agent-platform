@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Billing B9: Spanish. Every business screen, sign-in and the emails come in Mexican Spanish or English. Each person can pick their language in the account menu; otherwise the business's language (Settings → Business, with its country) applies, then the platform's default for the country (Mexico → Spanish, set in the console's new Languages page), then the browser's. Dates and numbers follow the language. The admin console stays in English.
+
 - Billing B7: subscription lifecycle. Free trials take no card and never turn into a charge on their own: owners get reminders 7 days and 1 day before, and confirm a plan with a card to keep the agent answering. A failed payment gives a 7-day grace period, then calls pause until the business pays (paying brings them back at once); 30 more days unpaid cancel the plan. Plan price changes reach existing businesses only after 30 days' notice. Banners tell the business what is coming, and the console has a Billing dashboard with monthly recurring revenue and who needs attention.
 
 - Billing B8: transactional email. Team invites, sign-in links, welcome, usage warnings, the extra-minutes limit, held days, receipts and failed payments now produce emails in the business's language (Spanish for Mexico, English elsewhere), each saying why it was sent, and platform owners get cost alerts by email. No email provider is chosen yet (gate G4), so emails are kept in the console's new Outbox page and nothing is sent.

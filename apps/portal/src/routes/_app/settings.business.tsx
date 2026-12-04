@@ -6,7 +6,12 @@ import { Button } from "../../components/ui/button";
 import { Input, Select } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { toast } from "../../components/ui/toaster";
+import { LOCALES, LOCALE_NAMES, currentLocale, type Locale } from "../../lib/i18n";
 import { setupMessages as m } from "../../messages/setup";
+
+/** Countries a business can pick (B9). Mexico first; more are added with their languages. */
+const COUNTRIES = ["MX", "US", "CO", "ES", "AR", "CL", "PE", "CA", "GT"];
+const countryName = (code: string) => new Intl.DisplayNames([currentLocale()], { type: "region" }).of(code) ?? code;
 import { getBusinessSettings, saveBusinessSettings } from "../../server/fns";
 
 export const Route = createFileRoute("/_app/settings/business")({
@@ -21,16 +26,22 @@ function Business() {
   const zones = useMemo(() => Intl.supportedValuesOf("timeZone"), []);
   const [name, setName] = useState("");
   const [timezone, setTimezone] = useState("");
+  const [country, setCountry] = useState("");
+  const [locale, setLocale] = useState("");
   const [busy, setBusy] = useState(false);
   const data = query.data;
   useEffect(() => {
     if (data) {
       setName(data.name);
       setTimezone(data.timezone);
+      setCountry(data.country ?? "");
+      setLocale(data.locale ?? "");
     }
   }, [data]);
   if (!data) return <p className="text-muted-foreground">…</p>;
-  const dirty = name !== data.name || timezone !== data.timezone;
+  const dirty = name !== data.name || timezone !== data.timezone || country !== (data.country ?? "") || locale !== (data.locale ?? "");
+  // With no country saved, the suggested one decides the default (as on the server).
+  const countryDefault = data.countryDefaults[country || (data.countrySuggestion ?? "")] ?? "en-US";
 
   return (
     <>
@@ -39,8 +50,10 @@ function Business() {
           e.preventDefault();
           setBusy(true);
           try {
-            await saveBusinessSettings({ data: { name: name.trim(), timezone } });
+            await saveBusinessSettings({ data: { name: name.trim(), timezone, country: country || null, locale: (locale || null) as "es-MX" | "en-US" | null } });
             toast.success(b.saved);
+            // A new language shows after a reload (B9): the page is rendered in it from the server.
+            if (locale !== (data.locale ?? "") || country !== (data.country ?? "")) window.location.reload();
             await queryClient.invalidateQueries({ queryKey: ["business"] });
             await queryClient.invalidateQueries();
           } catch (err) {
@@ -76,6 +89,30 @@ function Business() {
                   </option>
                 ))}
               </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="business-country">{b.country}</Label>
+              <Select id="business-country" className="w-full" value={country} disabled={!data.canEdit} onChange={(e) => setCountry(e.target.value)}>
+                <option value="">{b.countryNone}</option>
+                {COUNTRIES.map((c) => (
+                  <option key={c} value={c}>
+                    {countryName(c)}
+                  </option>
+                ))}
+              </Select>
+              <p className="text-xs text-muted-foreground">{b.countryHelp(data.countrySuggestion ? countryName(data.countrySuggestion) : null)}</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="business-locale">{b.language}</Label>
+              <Select id="business-locale" className="w-full" value={locale} disabled={!data.canEdit} onChange={(e) => setLocale(e.target.value)}>
+                <option value="">{b.languageDefault(LOCALE_NAMES[countryDefault as Locale] ?? countryDefault)}</option>
+                {LOCALES.map((l) => (
+                  <option key={l} value={l}>
+                    {LOCALE_NAMES[l]}
+                  </option>
+                ))}
+              </Select>
+              <p className="text-xs text-muted-foreground">{b.languageHelp}</p>
             </div>
           </div>
         </SettingsSection>

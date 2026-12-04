@@ -17,19 +17,45 @@ import { PROVIDER_CHECKS, acknowledge, costGuardView, openAlerts, saveSettings, 
 import { callTimeline, configView, jobs, recentCalls, replay, replayAvailable, retryJob } from "./developer";
 import { auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
 import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
-import { featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
+import { countryLocales, isLocale, resolveLocale, saveCountryLocales, suggestCountry, featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
 import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";
 import { pool } from "./db";
+import { LOCALE_COOKIE, rememberLocale } from "../lib/i18n";
 import { businessInfo, emailOwners, portalUrl, sendEmail } from "@vap/mail";
 import { billing } from "./billing";
 import { GRACE_DAYS, announcePriceChange, applyAdjustment, checkProvider, confirmPlanChange, creditBalance, decideHold, margin, reconciliation, ensureMeter, listInvoices, notForSale, portalSession, providerKey, quotePlanChange, setCancelAtPeriodEnd, syncPlans, toCentavos } from "@vap/billing";
 import { VIEW_AS_COOKIE, can, canPlatform, currentUser, featureOn, tenantsWhere } from "./session";
 
+/**
+ * The language this person sees (B9): their own choice, their business's, the country default,
+ * then the browser's. Remembered for this request's rendering and in a cookie for signed-out pages.
+ */
+async function languageFor(me: { userId: string; active: { tenantId: string } | null }) {
+  const request = getRequest();
+  const [person] = await withAdmin(pool, (db) => db.select().from(schema.userSettings).where(eq(schema.userSettings.userId, me.userId)));
+  const [t] = me.active
+    ? await withAdmin(pool, (db) => db.select({ locale: schema.tenants.locale, country: schema.tenants.country, timezone: schema.tenants.timezone }).from(schema.tenants).where(eq(schema.tenants.id, me.active!.tenantId)))
+    : [];
+  const locale = resolveLocale({
+    person: person?.locale,
+    business: t?.locale,
+    country: t ? (t.country ?? suggestCountry(null, t.timezone)) : null,
+    countryLocales: await countryLocales(pool),
+    browser: request.headers.get("accept-language"),
+  });
+  rememberLocale(request, locale);
+  setCookie(LOCALE_COOKIE, locale, { path: "/", sameSite: "lax", maxAge: 365 * 86_400 });
+  return { locale, personLocale: isLocale(person?.locale) ? person.locale : null };
+}
+
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
   const me = await currentUser(getRequest());
   if (!me) return null;
+  const language = await languageFor(me);
   return {
+    locale: language.locale,
+    personLocale: language.personLocale,
     email: me.email,
     isPlatformAdmin: me.isPlatformAdmin,
     platformRole: me.platformRole,
@@ -446,6 +472,9 @@ export const getBusinessSettings = createServerFn({ method: "GET" }).handler(asy
   const business = await getBusiness(tenantId);
   return {
     ...business,
+    // B9: where the business is, and its language (null follows the country default).
+    countrySuggestion: suggestCountry(business.numbers[0]?.e164, business.timezone),
+    countryDefaults: await countryLocales(pool),
     canEdit: can(me, "settings:edit"),
     numbers: can(me, "numbers:manage") ? business.numbers : [],
     tools: TOOL_CATALOG.map((t) => ({ name: t.name, label: t.label, available: featureOn(me, `tools.${t.name}`) })),
@@ -457,6 +486,8 @@ export const saveBusinessSettings = createServerFn({ method: "POST" })
     z.object({
       name: z.string().trim().min(2, "At least 2 characters").max(120),
       timezone: z.string().refine((tz) => Intl.supportedValuesOf("timeZone").includes(tz), "Pick a time zone from the list"),
+      country: z.string().regex(/^[A-Z]{2}$/).nullable(),
+      locale: z.enum(["es-MX", "en-US"]).nullable(),
     }),
   )
   .handler(async ({ data }) => {
@@ -1111,3 +1142,37 @@ export const getBillingDashboard = createServerFn({ method: "GET" }).handler(asy
     };
   });
 });
+
+// ---- Languages (billing plan B9)
+
+export const setMyLanguage = createServerFn({ method: "POST" })
+  .validator(z.object({ locale: z.enum(["es-MX", "en-US"]).nullable() }))
+  .handler(async ({ data }) => {
+    const me = await currentUser(getRequest());
+    if (!me) throw new Error("Sign in first");
+    await withAdmin(pool, (db) =>
+      db
+        .insert(schema.userSettings)
+        .values({ userId: me.userId, locale: data.locale })
+        .onConflictDoUpdate({ target: schema.userSettings.userId, set: { locale: data.locale, updatedAt: new Date() } }),
+    );
+    return { ok: true };
+  });
+
+export const getCountryLanguages = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin("tenants:create");
+  const map = await countryLocales(pool);
+  const used = await withAdmin(pool, (db) =>
+    db.execute<{ country: string; n: number; own: number }>(sql`SELECT coalesce(country, '—') AS country, count(*)::int AS n, count(locale)::int AS own FROM tenants GROUP BY 1 ORDER BY 2 DESC`),
+  );
+  return { map, countries: used.rows };
+});
+
+export const saveCountryLanguages = createServerFn({ method: "POST" })
+  .validator(z.object({ map: z.record(z.string().regex(/^[A-Z]{2}$/, "Two-letter country code, e.g. MX"), z.enum(["es-MX", "en-US"])) }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("tenants:create");
+    await saveCountryLocales(pool, data.map, me.email);
+    await audit(me.email, `country_languages: ${JSON.stringify(data.map)}`, null);
+    return { ok: true };
+  });

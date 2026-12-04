@@ -1,6 +1,6 @@
 // Words on the business's Billing page (billing plan B5). Amounts are pesos with tax included.
-
-export const billingMessages = {
+import { catalogue } from "../lib/i18n";
+const en = {
   title: "Billing",
   description: "Your plan, what your next bill will be so far, and your invoices. Prices are in Mexican pesos with tax included.",
   status: {
@@ -20,14 +20,14 @@ export const billingMessages = {
   pastDue: "Your last payment failed. Update your payment method to keep your agent answering.",
   graceEnds: (date: string) => `If it is still unpaid on ${date}, calls pause until you pay.`,
   priceChange: (amount: string, date: string) => `From ${date} your plan costs ${amount} a month. Until then you pay today's price.`,
-  minutes: (used: number, included: number) => `${used.toLocaleString()} of ${included.toLocaleString()} minutes used this month`,
-  extraUsed: (n: number) => `${n.toLocaleString()} extra minutes so far`,
+  minutes: (used: number, included: number) => `${used.toLocaleString("en-US")} of ${included.toLocaleString("en-US")} minutes used this month`,
+  extraUsed: (n: number) => `${n.toLocaleString("en-US")} extra minutes so far`,
 
   nextBill: {
     title: "Next bill so far",
     on: (date: string) => `On ${date}`,
     plan: "Plan",
-    extra: (n: number) => `Extra minutes (${n.toLocaleString()})`,
+    extra: (n: number) => `Extra minutes (${n.toLocaleString("en-US")})`,
     total: "Total so far",
     credit: "Credit",
     none: "No upcoming bill.",
@@ -50,7 +50,7 @@ export const billingMessages = {
     description: "Upgrades start now and you pay only the difference for the rest of the month. Downgrades start at the end of the month you already paid.",
     current: "Current plan",
     perMonth: "/month",
-    minutes: (n: number) => `${n.toLocaleString()} minutes included`,
+    minutes: (n: number) => `${n.toLocaleString("en-US")} minutes included`,
     extra: (amount: string) => `${amount} per extra minute`,
     trial: (days: number, minutes: number) => `${days}-day free trial with ${minutes} minutes`,
     choose: "Choose",
@@ -117,3 +117,123 @@ export const billingMessages = {
   checkoutDone: "Payment received. Your plan updates in a moment.",
   checkoutCanceled: "Payment canceled. Nothing was charged.",
 };
+
+const es: typeof en = {
+  title: "Facturación",
+  description: "Tu plan, cuánto va tu próxima factura y tus facturas. Los precios están en pesos mexicanos con IVA incluido.",
+  status: {
+    onboarding: "Sin empezar",
+    trial: "Prueba",
+    active: "Activo",
+    past_due: "Pago fallido",
+    suspended: "Suspendido",
+    canceled: "Cancelado",
+    comped: "Piloto (sin costo)",
+  } as Record<string, string>,
+  trialEnds: (date: string) => `La prueba termina el ${date}. No se cobra nada antes.`,
+  renews: (date: string) => `Se renueva el ${date}.`,
+  endsOn: (date: string) => `Termina el ${date}. No se te volverá a cobrar.`,
+  scheduled: (name: string, date: string) => `Cambia a ${name} el ${date}. Hasta entonces conservas tu plan actual.`,
+  held: (days: string[]) => `El uso del ${days.join(", ")} fue mucho mayor de lo normal, así que está en revisión y no se cobra.`,
+  pastDue: "No pudimos cobrar tu último pago. Actualiza tu método de pago para que tu agente siga contestando.",
+  graceEnds: (date: string) => `Si sigue sin pagarse el ${date}, las llamadas se pausan hasta que pagues.`,
+  priceChange: (amount: string, date: string) => `A partir del ${date}, tu plan cuesta ${amount} al mes. Hasta entonces pagas el precio actual.`,
+  minutes: (used: number, included: number) => `${used.toLocaleString("es-MX")} de ${included.toLocaleString("es-MX")} minutos usados este mes`,
+  extraUsed: (n: number) => `${n.toLocaleString("es-MX")} minutos extra hasta ahora`,
+
+  nextBill: {
+    title: "Próxima factura hasta ahora",
+    on: (date: string) => `El ${date}`,
+    plan: "Plan",
+    extra: (n: number) => `Minutos extra (${n.toLocaleString("es-MX")})`,
+    total: "Total hasta ahora",
+    credit: "Crédito",
+    none: "No hay factura próxima.",
+    note: "Los minutos extra se suman conforme los usas, nunca más allá de tu límite.",
+  },
+
+  limit: {
+    title: "Límite de minutos extra",
+    description: (max: number) => `Lo máximo en minutos extra que se te puede cobrar al mes. Bájalo a cero para nunca pagar minutos extra; tu plan permite hasta ${max}.`,
+    label: "Minutos extra al mes",
+    worst: (amount: string) => `Como máximo ${amount} al mes en minutos extra.`,
+    zero: "Nunca se cobrará ningún minuto extra.",
+    trial: "Una prueba nunca cobra minutos extra.",
+    save: "Guardar límite",
+    saved: "Límite guardado",
+  },
+
+  plans: {
+    title: "Planes",
+    description: "Si subes de plan, empieza ahora y solo pagas la diferencia por lo que queda del mes. Si bajas, empieza al terminar el mes que ya pagaste.",
+    current: "Plan actual",
+    perMonth: "/mes",
+    minutes: (n: number) => `${n.toLocaleString("es-MX")} minutos incluidos`,
+    extra: (amount: string) => `${amount} por minuto extra`,
+    trial: (days: number, minutes: number) => `Prueba gratis de ${days} días con ${minutes} minutos`,
+    choose: "Elegir",
+    keep: "Conservar este plan",
+    confirm: "Confirmar este plan",
+    unconfirmed: "Prueba gratis: todavía sin tarjeta. Elige un plan antes de que termine la prueba para que tu agente siga contestando.",
+    notForSale: "Todavía no disponible",
+  },
+
+  quote: {
+    title: (name: string) => `Cambiar a ${name}`,
+    today: "Hoy",
+    monthly: (date: string) => `A partir del ${date}`,
+    perMonth: "al mes",
+    explain: {
+      checkout: "Ingresarás tu tarjeta en la página segura de Stripe. Puedes cancelar cuando quieras.",
+      confirm_trial: "Agrega tu tarjeta para que tu agente siga contestando después de la prueba. No se cobra nada hoy ni antes de que termine la prueba.",
+      trial_switch: "Estás en prueba, así que hoy no se cobra nada. El nuevo plan aplica de inmediato.",
+      upgrade: "El nuevo plan empieza ahora. Hoy pagas la diferencia por lo que queda del mes.",
+      downgrade: "Tu plan actual sigue hasta el final del mes que ya pagaste. Hoy no se cobra nada.",
+      keep: "Se cancela el cambio programado y conservas tu plan actual. No se cobra nada.",
+      same: "Este ya es tu plan.",
+    } as Record<string, string>,
+    checkoutTrial: (days: number) => `Tu prueba de ${days} días empieza ahora. Hoy no pagas nada y no se cobra nada hasta que termine la prueba; te avisaremos antes.`,
+    confirmPay: (amount: string) => `Confirmar y pagar ${amount}`,
+    confirm: "Confirmar cambio",
+    cancel: "Regresar",
+    expired: "Esta cotización venció. Revisa el monto otra vez.",
+    done: {
+      checkout: "Abriendo la página de pago…",
+      confirm_trial: "Abriendo la página de pago…",
+      trial_switch: "Plan cambiado",
+      upgrade: "Plan cambiado. Tu plan se actualiza en un momento.",
+      downgrade: "Cambio programado",
+      keep: "Conservas tu plan actual",
+      same: "Sin cambios",
+    } as Record<string, string>,
+  },
+
+  payment: {
+    title: "Método de pago y facturas",
+    description: "Tu tarjeta y tus facturas las guarda Stripe, nuestro proveedor de pagos.",
+    manage: "Administrar método de pago",
+    none: "Todavía no hay facturas.",
+    noAccount: "Agregarás un método de pago cuando elijas un plan de pago.",
+    columns: { date: "Fecha", description: "Descripción", amount: "Monto", status: "Estado" },
+    status: { paid: "Pagada", open: "Abierta", void: "Anulada", uncollectible: "Sin pagar", draft: "Borrador" } as Record<string, string>,
+    view: "Ver",
+  },
+
+  cancel: {
+    title: "Cancelar plan",
+    description: (date: string) => `Si cancelas, tu plan termina el ${date}, al final del mes que ya pagaste. Sin comisión y sin más cobros.`,
+    button: "Cancelar al final del mes",
+    confirmTitle: "¿Cancelar tu plan?",
+    confirmBody: (date: string) => `Tu agente sigue contestando hasta el ${date}. Después, las llamadas se detienen y tu historial de llamadas se puede seguir leyendo.`,
+    confirm: "Sí, cancelar al final del mes",
+    keep: "Conservar mi plan",
+    resume: "Conservar mi plan",
+    canceled: "Tu plan terminará al final del mes",
+    resumed: "Tu plan continuará",
+  },
+
+  checkoutDone: "Pago recibido. Tu plan se actualiza en un momento.",
+  checkoutCanceled: "Pago cancelado. No se cobró nada.",
+};
+
+export const billingMessages = catalogue(en, es);

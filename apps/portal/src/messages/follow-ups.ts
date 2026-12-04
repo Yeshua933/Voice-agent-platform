@@ -1,5 +1,6 @@
 // Visible text for the follow-up board (gate D2).
-export const followUpMessages = {
+import { catalogue } from "../lib/i18n";
+const en = {
   title: "Follow-ups",
   intro: "Calls that need a person. Oldest first, so nothing waits too long.",
   columns: { to_call_back: "To call back", in_progress: "In progress", done: "Done this week" } as Record<string, string>,
@@ -34,3 +35,41 @@ export const followUpMessages = {
   listColumns: { caller: "Caller", why: "Why it's here", status: "Status", score: "Score", assignee: "Assigned to", age: "Waiting" },
   emptyFiltered: "No follow-ups match this filter.",
 };
+
+const es: typeof en = {
+  title: "Seguimientos",
+  intro: "Llamadas que necesitan a una persona. Las más antiguas primero, para que nada espere demasiado.",
+  columns: { to_call_back: "Por devolver la llamada", in_progress: "En proceso", done: "Hechos esta semana" } as Record<string, string>,
+  empty: "Nada por aquí.",
+  unassigned: "Sin asignar",
+  readOnly: "Tu rol puede ver los seguimientos, pero no cambiarlos.",
+  onlyMine: "Seguimientos asignados a ti. Muévelos conforme devuelvas las llamadas.",
+  actions: { start: "Empezar", done: "Hecho", reopen: "Regresar a por devolver", remove: "Quitar del tablero", open: "Abrir llamada →" },
+  drawer: {
+    title: "Seguimiento",
+    reason: "Por qué está aquí",
+    noReason: "Agregado al tablero.",
+    summary: "Resumen",
+    weakest: "Lo más débil de la llamada",
+    assignee: "Quién devuelve la llamada",
+    note: "Nota para la devolución",
+    saveNote: "Guardar nota",
+    saved: "Guardado.",
+    earlier: "Llamadas anteriores (mismos últimos 4 dígitos)",
+    noEarlier: "No hay llamadas anteriores.",
+    close: "Cerrar",
+  },
+  inbox: {
+    send: "Enviar a seguimientos",
+    onBoard: (status: string) => `Seguimiento: ${status}`,
+    open: "Abrir en seguimientos →",
+  },
+  dragHint: "Arrastra una tarjeta a otra columna o usa sus botones.",
+  count: (n: number) => (n === 1 ? "1 abierto" : `${n} abiertos`),
+  layout: { board: "Tablero", list: "Lista", label: "Vista" },
+  assigned: { label: "Asignado a", anyone: "Cualquiera", me: "Yo", nobody: "Sin asignar" },
+  listColumns: { caller: "Quién llamó", why: "Por qué está aquí", status: "Estado", score: "Calificación", assignee: "Asignado a", age: "Esperando" },
+  emptyFiltered: "Ningún seguimiento coincide con este filtro.",
+};
+
+export const followUpMessages = catalogue(en, es);

@@ -18,6 +18,7 @@ import { cn } from "../../lib/utils";
 import { callsMessages as cm } from "../../messages/calls";
 import { inboxMessages as m } from "../../messages/inbox";
 import { getCalls, type CallFiltersInput } from "../../server/fns";
+import { currentLocale } from "../../lib/i18n";
 
 /** Calls list (P5 list pattern): built-in and saved views, filter chips, columns, live updates. */
 export const Route = createFileRoute("/_app/calls/")({
@@ -36,7 +37,7 @@ interface SavedView {
 }
 
 const BUILT_IN: ViewId[] = ["all", "live", "today", "follow_up", "low_score"];
-const EMPTY: Record<ViewId, string> = { all: m.emptyAll, live: m.emptyLive, today: m.emptyToday, follow_up: m.emptyFollowUp, low_score: m.emptyLowScore };
+const EMPTY = (): Record<ViewId, string> => ({ all: m.emptyAll, live: m.emptyLive, today: m.emptyToday, follow_up: m.emptyFollowUp, low_score: m.emptyLowScore });
 const same = (a: CallFiltersInput, b: CallFiltersInput) => JSON.stringify(normal(a)) === JSON.stringify(normal(b));
 const normal = (s: CallFiltersInput) => ({ view: s.view ?? "all", status: s.status ?? null, from: s.from ?? null, to: s.to ?? null, q: s.q || null });
 
@@ -85,7 +86,7 @@ function CallsList() {
       showScore && { id: "score", label: c.score, width: "4.5rem", cell: (r) => (r.score !== null ? <ScoreBadge score={r.score} /> : <span className="text-muted-foreground">—</span>) },
       showFollowUp && { id: "followUp", label: c.followUp, width: "7.5rem", cell: (r) => (r.followUp === "none" ? <span className="text-muted-foreground">—</span> : m.followUp[r.followUp]) },
       { id: "duration", label: c.duration, width: "5rem", align: "right", cell: (r) => <Duration call={r} /> },
-      { id: "started", label: c.started, width: "9.5rem", cell: (r) => new Date(r.startedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) },
+      { id: "started", label: c.started, width: "9.5rem", cell: (r) => new Date(r.startedAt).toLocaleString(currentLocale(), { dateStyle: "medium", timeStyle: "short" }) },
       showCost && {
         id: "cost",
         label: c.cost,
@@ -178,7 +179,7 @@ function CallsList() {
         rows={calls.data}
         rowKey={(r) => r.id}
         rowLink={(r) => ({ to: "/calls/$callId", params: { callId: r.id }, search: (s: CallFiltersInput) => s })}
-        empty={EMPTY[view]}
+        empty={EMPTY()[view]}
         loading={m.loading}
         testId="call-list"
         rowTestId="call-card"

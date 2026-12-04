@@ -1,6 +1,7 @@
 // Visible text for the app shell (gate D2: English now, one messages file per screen).
 import { ROLE_LABELS } from "../lib/access";
-export const layoutMessages = {
+import { catalogue } from "../lib/i18n";
+const en = {
   appName: "Call portal",
   settingsCrumb: "Settings",
   nav: { calls: "Calls", followUps: "Follow-ups", context: "Knowledge", usage: "Usage", team: "Team", settings: "Business settings", admin: "Admin console" },
@@ -48,12 +49,74 @@ export const layoutMessages = {
   },
   account: "Account",
   theme: { label: "Theme", system: "System", light: "Light", dark: "Dark" },
+  language: { label: "Language", auto: (name: string) => `Automatic (${name})` },
   console: {
     title: "Platform console",
     back: "Back to the business",
     business: "Business",
     groups: { businesses: "Businesses", billing: "Billing", access: "Access", operations: "Operations", developer: "Developer" },
-    nav: { businesses: "All businesses", new: "Add a business", plans: "Plans", billing: "Billing", margin: "Margin", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call", outbox: "Outbox" },
+    nav: { businesses: "All businesses", new: "Add a business", languages: "Languages", plans: "Plans", billing: "Billing", margin: "Margin", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call", outbox: "Outbox" },
   },
   comingSoon: (what: string, iteration: string) => `${what} is planned (iteration ${iteration}).`,
 };
+
+const es: typeof en = {
+  appName: "Portal de llamadas",
+  settingsCrumb: "Configuración",
+  nav: { calls: "Llamadas", followUps: "Seguimientos", context: "Conocimiento", usage: "Uso", team: "Equipo", settings: "Configuración del negocio", admin: "Consola de administración" },
+  groups: { work: "Trabajo", agent: "Agente", insights: "Análisis", setup: "Ajustes", platform: "Plataforma" },
+  viewingAs: (name: string) => `Estás viendo ${name} como administrador de la plataforma. Cada llamada que abras queda registrada.`,
+  stopViewing: "Dejar de ver",
+  skipToContent: "Saltar al contenido",
+  billingBanner: {
+    suspended: (name: string, why: string) => `Las llamadas a ${name} están en pausa (${why}). Tu historial de llamadas sigue aquí.`,
+    trial: (date: string) => `Tu prueba gratis termina el ${date}. Elige un plan para que tu agente siga contestando; no se cobra nada automáticamente.`,
+    pastDue: (date: string) => `No pudimos cobrar tu último pago. Actualiza tu método de pago antes del ${date} para que tu agente siga contestando.`,
+    priceChange: (amount: string, date: string) => `A partir del ${date}, tu plan cuesta ${amount} al mes.`,
+    action: "Ir a facturación",
+  },
+  suspended: (name: string) => `La plataforma suspendió ${name}. Las llamadas a sus números se rechazan hasta que se reactive; puedes seguir leyendo las llamadas anteriores.`,
+  chooseBusiness: "Elige un negocio",
+  switchBusiness: "Cambiar de negocio",
+  yourBusinesses: "Tus negocios",
+  business: "Negocio",
+  signOut: "Cerrar sesión",
+  platformAdmin: "Admin",
+  platformAdminLong: "Administrador de la plataforma",
+  roles: {
+    owner: "Dueño",
+    admin: "Administrador",
+    manager: "Gerente",
+    staff: "Personal",
+    viewer: "Solo lectura",
+    platform_owner: "Dueño de la plataforma",
+    developer: "Desarrollador",
+    support: "Soporte",
+    billing: "Facturación",
+    view_as: "Viendo como personal de la plataforma",
+  } as Record<string, string>,
+  roleAt: (role: string, business: string) => `${role} · ${business}`,
+  openMenu: "Abrir menú",
+  menu: "Menú",
+  collapse: "Contraer barra lateral",
+  expand: "Expandir barra lateral",
+  breadcrumb: "Ruta de navegación",
+  call: "Llamada",
+  search: { button: "Buscar", placeholder: "Busca páginas, o llamadas por tema o últimos 4 dígitos", pages: "Páginas", calls: "Llamadas", empty: "Sin resultados.", searching: "Buscando…", dialog: "Buscar" },
+  notifications: {
+    button: "Notificaciones",
+    empty: "Estás al día.",
+    soon: "Aquí aparecerán avisos de nuevos seguimientos y llamadas fallidas.",
+    costAlerts: "Alertas de costo",
+    // Platform alerts are for platform staff; the console stays in English (gate G6).
+    alert: (kind: string, pct: number) => en.notifications.alert(kind, pct),
+  },
+  account: "Cuenta",
+  theme: { label: "Tema", system: "Sistema", light: "Claro", dark: "Oscuro" },
+  language: { label: "Idioma", auto: (name: string) => `Automático (${name})` },
+  // The admin console stays in English (gate G6).
+  console: en.console,
+  comingSoon: (what: string, iteration: string) => `${what} está planeado (iteración ${iteration}).`,
+};
+
+export const layoutMessages = catalogue(en, es);
