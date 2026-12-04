@@ -18,8 +18,10 @@ const models = {
   // gpt-4o-mini-transcribe is marked Deprecated by OpenAI (checked 2026-12-03).
   transcription: process.env.OPENAI_TRANSCRIBE_MODEL || "gpt-realtime-whisper",
 };
-// Phone rate for the live estimate. The TwiML Bin route may bill at a different rate (see docs/costs.md).
-const costSettings = { phoneSku: process.env.PHONE_RATE_SKU || "twilio/us_local_inbound_sip" };
+// Phone rates for the live estimate, one per billed leg (see docs/costs.md). The TwiML Bin route
+// pays for the call into the local number and for the onward <Sip> leg to OpenAI. With an Elastic
+// SIP trunk instead, set PHONE_RATE_SKU=twilio/us_local_inbound_sip.
+const costSettings = { phoneSku: process.env.PHONE_RATE_SKU || "twilio/us_local_inbound_voice,twilio/us_sip_interface_outbound" };
 const realtime = new RealtimeService(
   key,
   models.realtime,

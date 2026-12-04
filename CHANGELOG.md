@@ -4,6 +4,7 @@
 
 - Portal P10: developer tools in the console: the scoring queue with retry, one call's live-update timeline, the configuration with secrets masked, and replaying a fake call through a private agent (development only).
 
+- Phone cost estimate fixed for the TwiML Bin route: one cost line per billed Twilio leg (call into the local number $0.0085/min plus the SIP leg to OpenAI $0.0040/min), replacing the Elastic SIP trunk rate ($0.0034/min). `PHONE_RATE_SKU` now takes a comma-separated list. The first live call's OpenAI cost matched OpenAI's usage page exactly (2,148 tokens); see docs/costs.md.
 - Portal P9: console pages for the feature catalog with a platform-wide kill switch, the roles and permissions grid, the platform team (add, change, remove staff), and a filterable audit log.
 
 - First live phone call passed end to end (gate H1, call part). The agent no longer repeats "Soy el asistente virtual" in every answer; it introduces itself in the greeting and says it is a virtual assistant when asked. The phone test setup guide now starts the current code, not the prototype checkout.

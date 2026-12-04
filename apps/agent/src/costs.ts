@@ -123,8 +123,9 @@ async function insertPriced(
 
 /**
  * Phone line estimate: the call's length so far, rounded up to whole minutes (Twilio bills per
- * started minute), times the phone rate. One line per call, replaced each time it is updated.
- * The actual Twilio charge replaces it later (needs the Twilio call ID, confirmed at H1).
+ * started minute), times each phone rate. One line per rate (e.g. the call into the number and
+ * the onward SIP leg to OpenAI), replaced each time it is updated. The actual Twilio charge
+ * replaces it later.
  */
 async function refreshPhoneEstimate(db: Db, call: ClaimedCall, phoneSku: string): Promise<void> {
   await db.delete(costLines).where(and(eq(costLines.callId, call.callId), eq(costLines.part, "phone")));
@@ -134,13 +135,20 @@ async function refreshPhoneEstimate(db: Db, call: ClaimedCall, phoneSku: string)
     })
     .from(calls)
     .where(eq(calls.id, call.callId));
-  const [provider, ...skuParts] = phoneSku.split("/");
-  await insertPriced(db, call, { part: "phone", seq: null, basis: "estimated" }, {
-    provider: provider!,
-    sku: skuParts.join("/"),
-    key: "billed_minutes",
-    quantity: row?.minutes ?? 1,
-  });
+  for (const entry of phoneSkus(phoneSku)) {
+    const [provider, ...skuParts] = entry.split("/");
+    await insertPriced(db, call, { part: "phone", seq: null, basis: "estimated" }, {
+      provider: provider!,
+      sku: skuParts.join("/"),
+      key: "billed_minutes",
+      quantity: row?.minutes ?? 1,
+    });
+  }
+}
+
+/** "twilio/a, twilio/b" → ["twilio/a", "twilio/b"]: one phone rate per billed leg of the call. */
+export function phoneSkus(setting: string): string[] {
+  return setting.split(",").map((s) => s.trim()).filter(Boolean);
 }
 
 /** Recompute the call's running total and tell listeners. */
@@ -158,7 +166,10 @@ async function refreshTotal(db: Db, call: ClaimedCall): Promise<void> {
 }
 
 export interface CostSettings {
-  /** price_rates provider/sku for the phone line, e.g. "twilio/us_local_inbound_sip". */
+  /**
+   * price_rates provider/sku for each billed leg of the phone call, comma-separated. Default
+   * (TwiML Bin route): the call into the local number plus the onward SIP leg to OpenAI.
+   */
   phoneSku: string;
 }
 
