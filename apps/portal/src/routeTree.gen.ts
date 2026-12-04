@@ -23,9 +23,13 @@ import { Route as AppAdminSplatRouteImport } from './routes/_app/admin.$'
 import { Route as AppCallsIndexRouteImport } from './routes/_app/calls.index'
 import { Route as AppCallsCallIdRouteImport } from './routes/_app/calls.$callId'
 import { Route as AppConsoleIndexRouteImport } from './routes/_app/console.index'
+import { Route as AppConsoleAuditRouteImport } from './routes/_app/console.audit'
+import { Route as AppConsoleFeaturesRouteImport } from './routes/_app/console.features'
 import { Route as AppConsoleHealthRouteImport } from './routes/_app/console.health'
 import { Route as AppConsoleNewRouteImport } from './routes/_app/console.new'
 import { Route as AppConsoleRatesRouteImport } from './routes/_app/console.rates'
+import { Route as AppConsoleRolesRouteImport } from './routes/_app/console.roles'
+import { Route as AppConsoleTeamRouteImport } from './routes/_app/console.team'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
 import { Route as AppSettingsBusinessRouteImport } from './routes/_app/settings.business'
 import { Route as AppSettingsNumbersRouteImport } from './routes/_app/settings.numbers'
@@ -105,6 +109,16 @@ const AppConsoleIndexRoute = AppConsoleIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppConsoleRoute,
 } as any)
+const AppConsoleAuditRoute = AppConsoleAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AppConsoleRoute,
+} as any)
+const AppConsoleFeaturesRoute = AppConsoleFeaturesRouteImport.update({
+  id: '/features',
+  path: '/features',
+  getParentRoute: () => AppConsoleRoute,
+} as any)
 const AppConsoleHealthRoute = AppConsoleHealthRouteImport.update({
   id: '/health',
   path: '/health',
@@ -118,6 +132,16 @@ const AppConsoleNewRoute = AppConsoleNewRouteImport.update({
 const AppConsoleRatesRoute = AppConsoleRatesRouteImport.update({
   id: '/rates',
   path: '/rates',
+  getParentRoute: () => AppConsoleRoute,
+} as any)
+const AppConsoleRolesRoute = AppConsoleRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
+  getParentRoute: () => AppConsoleRoute,
+} as any)
+const AppConsoleTeamRoute = AppConsoleTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
   getParentRoute: () => AppConsoleRoute,
 } as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
@@ -180,9 +204,13 @@ export interface FileRoutesByFullPath {
   '/api/live': typeof ApiLiveRoute
   '/admin/$': typeof AppAdminSplatRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
+  '/console/audit': typeof AppConsoleAuditRoute
+  '/console/features': typeof AppConsoleFeaturesRoute
   '/console/health': typeof AppConsoleHealthRoute
   '/console/new': typeof AppConsoleNewRoute
   '/console/rates': typeof AppConsoleRatesRoute
+  '/console/roles': typeof AppConsoleRolesRoute
+  '/console/team': typeof AppConsoleTeamRoute
   '/settings/business': typeof AppSettingsBusinessRoute
   '/settings/numbers': typeof AppSettingsNumbersRoute
   '/settings/team': typeof AppSettingsTeamRoute
@@ -204,9 +232,13 @@ export interface FileRoutesByTo {
   '/api/live': typeof ApiLiveRoute
   '/admin/$': typeof AppAdminSplatRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
+  '/console/audit': typeof AppConsoleAuditRoute
+  '/console/features': typeof AppConsoleFeaturesRoute
   '/console/health': typeof AppConsoleHealthRoute
   '/console/new': typeof AppConsoleNewRoute
   '/console/rates': typeof AppConsoleRatesRoute
+  '/console/roles': typeof AppConsoleRolesRoute
+  '/console/team': typeof AppConsoleTeamRoute
   '/settings/business': typeof AppSettingsBusinessRoute
   '/settings/numbers': typeof AppSettingsNumbersRoute
   '/settings/team': typeof AppSettingsTeamRoute
@@ -233,9 +265,13 @@ export interface FileRoutesById {
   '/api/live': typeof ApiLiveRoute
   '/_app/admin/$': typeof AppAdminSplatRoute
   '/_app/calls/$callId': typeof AppCallsCallIdRoute
+  '/_app/console/audit': typeof AppConsoleAuditRoute
+  '/_app/console/features': typeof AppConsoleFeaturesRoute
   '/_app/console/health': typeof AppConsoleHealthRoute
   '/_app/console/new': typeof AppConsoleNewRoute
   '/_app/console/rates': typeof AppConsoleRatesRoute
+  '/_app/console/roles': typeof AppConsoleRolesRoute
+  '/_app/console/team': typeof AppConsoleTeamRoute
   '/_app/settings/business': typeof AppSettingsBusinessRoute
   '/_app/settings/numbers': typeof AppSettingsNumbersRoute
   '/_app/settings/team': typeof AppSettingsTeamRoute
@@ -262,9 +298,13 @@ export interface FileRouteTypes {
     | '/api/live'
     | '/admin/$'
     | '/calls/$callId'
+    | '/console/audit'
+    | '/console/features'
     | '/console/health'
     | '/console/new'
     | '/console/rates'
+    | '/console/roles'
+    | '/console/team'
     | '/settings/business'
     | '/settings/numbers'
     | '/settings/team'
@@ -286,9 +326,13 @@ export interface FileRouteTypes {
     | '/api/live'
     | '/admin/$'
     | '/calls/$callId'
+    | '/console/audit'
+    | '/console/features'
     | '/console/health'
     | '/console/new'
     | '/console/rates'
+    | '/console/roles'
+    | '/console/team'
     | '/settings/business'
     | '/settings/numbers'
     | '/settings/team'
@@ -314,9 +358,13 @@ export interface FileRouteTypes {
     | '/api/live'
     | '/_app/admin/$'
     | '/_app/calls/$callId'
+    | '/_app/console/audit'
+    | '/_app/console/features'
     | '/_app/console/health'
     | '/_app/console/new'
     | '/_app/console/rates'
+    | '/_app/console/roles'
+    | '/_app/console/team'
     | '/_app/settings/business'
     | '/_app/settings/numbers'
     | '/_app/settings/team'
@@ -439,6 +487,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConsoleIndexRouteImport
       parentRoute: typeof AppConsoleRoute
     }
+    '/_app/console/audit': {
+      id: '/_app/console/audit'
+      path: '/audit'
+      fullPath: '/console/audit'
+      preLoaderRoute: typeof AppConsoleAuditRouteImport
+      parentRoute: typeof AppConsoleRoute
+    }
+    '/_app/console/features': {
+      id: '/_app/console/features'
+      path: '/features'
+      fullPath: '/console/features'
+      preLoaderRoute: typeof AppConsoleFeaturesRouteImport
+      parentRoute: typeof AppConsoleRoute
+    }
     '/_app/console/health': {
       id: '/_app/console/health'
       path: '/health'
@@ -458,6 +520,20 @@ declare module '@tanstack/react-router' {
       path: '/rates'
       fullPath: '/console/rates'
       preLoaderRoute: typeof AppConsoleRatesRouteImport
+      parentRoute: typeof AppConsoleRoute
+    }
+    '/_app/console/roles': {
+      id: '/_app/console/roles'
+      path: '/roles'
+      fullPath: '/console/roles'
+      preLoaderRoute: typeof AppConsoleRolesRouteImport
+      parentRoute: typeof AppConsoleRoute
+    }
+    '/_app/console/team': {
+      id: '/_app/console/team'
+      path: '/team'
+      fullPath: '/console/team'
+      preLoaderRoute: typeof AppConsoleTeamRouteImport
       parentRoute: typeof AppConsoleRoute
     }
     '/_app/settings/': {
@@ -553,18 +629,26 @@ const AppCallsRouteWithChildren = AppCallsRoute._addFileChildren(
 )
 
 interface AppConsoleRouteChildren {
+  AppConsoleAuditRoute: typeof AppConsoleAuditRoute
+  AppConsoleFeaturesRoute: typeof AppConsoleFeaturesRoute
   AppConsoleHealthRoute: typeof AppConsoleHealthRoute
   AppConsoleNewRoute: typeof AppConsoleNewRoute
   AppConsoleRatesRoute: typeof AppConsoleRatesRoute
+  AppConsoleRolesRoute: typeof AppConsoleRolesRoute
+  AppConsoleTeamRoute: typeof AppConsoleTeamRoute
   AppConsoleIndexRoute: typeof AppConsoleIndexRoute
   AppConsoleBusinessesTenantIdRoute: typeof AppConsoleBusinessesTenantIdRoute
   AppConsoleBusinessesIndexRoute: typeof AppConsoleBusinessesIndexRoute
 }
 
 const AppConsoleRouteChildren: AppConsoleRouteChildren = {
+  AppConsoleAuditRoute: AppConsoleAuditRoute,
+  AppConsoleFeaturesRoute: AppConsoleFeaturesRoute,
   AppConsoleHealthRoute: AppConsoleHealthRoute,
   AppConsoleNewRoute: AppConsoleNewRoute,
   AppConsoleRatesRoute: AppConsoleRatesRoute,
+  AppConsoleRolesRoute: AppConsoleRolesRoute,
+  AppConsoleTeamRoute: AppConsoleTeamRoute,
   AppConsoleIndexRoute: AppConsoleIndexRoute,
   AppConsoleBusinessesTenantIdRoute: AppConsoleBusinessesTenantIdRoute,
   AppConsoleBusinessesIndexRoute: AppConsoleBusinessesIndexRoute,

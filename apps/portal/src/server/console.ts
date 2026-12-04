@@ -99,3 +99,78 @@ export async function setSuspended(tenantId: string, suspended: boolean, reason:
       .where(eq(tenants.id, tenantId)),
   );
 }
+
+// ---- P9: feature catalog and kill switch, platform staff, the full audit log.
+
+/** Every feature with how many businesses have it on, and how many set it themselves. */
+export async function featureCatalog() {
+  return withAdmin(pool, async (db) => {
+    const res = await db.execute<{ key: string; name: string; description: string; stage: string; default_enabled: boolean; killable: boolean; killed: boolean; on_count: number; overrides: number; businesses: number }>(sql`
+      SELECT f.key, f.name, f.description, f.stage, f.default_enabled, f.killable, f.killed,
+             (SELECT count(*)::int FROM tenants t LEFT JOIN tenant_features tf ON tf.tenant_id = t.id AND tf.key = f.key
+               WHERE NOT f.killed AND coalesce(tf.enabled, f.default_enabled)) AS on_count,
+             (SELECT count(*)::int FROM tenant_features tf WHERE tf.key = f.key) AS overrides,
+             (SELECT count(*)::int FROM tenants) AS businesses
+        FROM features f ORDER BY f.key`);
+    return res.rows;
+  });
+}
+
+/** One feature across every business: its own setting and the result. */
+export async function featureRollout(key: string) {
+  return withAdmin(pool, async (db) => {
+    const res = await db.execute<{ tenant_id: string; name: string; enabled: boolean | null; effective: boolean; reason: string | null }>(sql`
+      SELECT t.id AS tenant_id, t.name, tf.enabled, (NOT f.killed AND coalesce(tf.enabled, f.default_enabled)) AS effective, tf.reason
+        FROM tenants t CROSS JOIN features f LEFT JOIN tenant_features tf ON tf.tenant_id = t.id AND tf.key = f.key
+       WHERE f.key = ${key} ORDER BY t.name`);
+    return res.rows;
+  });
+}
+
+export async function setKilled(key: string, killed: boolean) {
+  return withAdmin(pool, async (db) => {
+    const res = await db.execute(sql`UPDATE features SET killed = ${killed} WHERE key = ${key} AND killable`);
+    return (res.rowCount ?? 0) > 0;
+  });
+}
+
+export async function platformStaffList() {
+  return withAdmin(pool, (db) => db.select().from(schema.platformStaff).orderBy(schema.platformStaff.email));
+}
+
+export async function upsertStaff(email: string, role: "platform_owner" | "developer" | "support" | "billing", by: string) {
+  await withAdmin(pool, (db) =>
+    db
+      .insert(schema.platformStaff)
+      .values({ email, role, addedBy: by })
+      .onConflictDoUpdate({ target: schema.platformStaff.email, set: { role } }),
+  );
+}
+
+export async function deleteStaff(email: string) {
+  await withAdmin(pool, (db) => db.delete(schema.platformStaff).where(eq(schema.platformStaff.email, email)));
+}
+
+export interface AuditFilter {
+  who?: string;
+  tenantId?: string;
+  action?: string;
+  from?: string;
+  to?: string;
+}
+
+/** The audit log, newest first, filtered. Business names come with each row. */
+export async function auditLog(f: AuditFilter) {
+  return withAdmin(pool, async (db) => {
+    const res = await db.execute<{ id: number; who: string; action: string; tenant_id: string | null; tenant_name: string | null; call_id: string | null; at: Date }>(sql`
+      SELECT a.id, a.admin_email AS who, a.action, a.subject_tenant_id AS tenant_id, t.name AS tenant_name, a.call_id, a.at
+        FROM admin_audit a LEFT JOIN tenants t ON t.id = a.subject_tenant_id
+       WHERE (${f.who ?? null}::text IS NULL OR a.admin_email ILIKE '%' || ${f.who ?? null} || '%')
+         AND (${f.tenantId ?? null}::text IS NULL OR a.subject_tenant_id = ${f.tenantId ?? null})
+         AND (${f.action ?? null}::text IS NULL OR a.action ILIKE '%' || ${f.action ?? null} || '%')
+         AND (${f.from ?? null}::date IS NULL OR a.at >= ${f.from ?? null}::date)
+         AND (${f.to ?? null}::date IS NULL OR a.at < ${f.to ?? null}::date + 1)
+       ORDER BY a.id DESC LIMIT 500`);
+    return res.rows.map((r) => ({ ...r, at: new Date(r.at).toISOString() }));
+  });
+}

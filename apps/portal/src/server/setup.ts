@@ -77,3 +77,10 @@ export async function updateBusiness(tenantId: string, input: { name: string; ti
   await withTenant(pool, tenantId, (db) => db.update(schema.tenants).set({ name: input.name, timezone: input.timezone }).where(eq(schema.tenants.id, tenantId)));
   await authPool.query(`UPDATE "organization" SET "name" = $2 WHERE "id" = $1`, [tenantId, input.name]);
 }
+
+/** A sign-in account for this email (platform staff added from the console). */
+export async function ensureUser(email: string) {
+  const existing = await authPool.query(`SELECT 1 FROM "user" WHERE lower("email") = lower($1)`, [email]);
+  if (existing.rowCount) return;
+  await authPool.query(`INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES ($1, $2, $3, false)`, [randomUUID(), email, email.toLowerCase()]);
+}

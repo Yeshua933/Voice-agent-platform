@@ -9,7 +9,7 @@ reviewed: 2026-12-03
 
 **Up:** [Call portal progress](PROGRESS.md). The build loop (I0–I19) is done; this loop changes the look, the layout and who may do what. Owner gates H1 (real test call), D4 (review model) and H2 (privacy sign-off) from the build loop still apply and are not blocked by this work.
 
-**Status (2026-12-03):** `plan`, P1–P8 done. Direction approved by the owner on 2026-12-03 ("that all looks good"), including the admin/developer console. Nothing below is built yet.
+**Status (2026-12-03):** `plan`, P1–P9 done. Direction approved by the owner on 2026-12-03 ("that all looks good"), including the admin/developer console. Nothing below is built yet.
 
 ## What changes, in short
 
@@ -233,7 +233,7 @@ Statuses: `todo`, `in_progress`, `done`, `blocked`.
 | P6 | Follow-ups and Knowledge | P5 | done | [PR 30](https://github.com/Yeshua933/Voice-agent-platform/pull/30) | 2026-12-03 | Follow-ups: Board/List switch (list uses the P5 DataList), assignee filter, restyled columns, drawer on the shared Sheet. Knowledge: renamed, sections as cards with help text, sticky draft/publish bar with state, preview + changes + version history in a side column, gaps as a callout. Roles and switches unchanged from P3/P4 |
 | P7 | Business setup area | P4, P6 | done | [PR 31](https://github.com/Yeshua933/Voice-agent-platform/pull/31) | 2026-12-03 | Settings pattern (`components/patterns/settings.tsx`); Team (add by email with role, change role, remove; owners protected, no self-change, at least one owner), Business (name, time zone; retention read-only until H2), Phone numbers (read-only), Tools (available tools, turned on per Knowledge version). Setup needs a manage permission, so Manager/Viewer/Staff do not see it. Fixed a flaky agent replay test (waited for ended, not for the scoring job) |
 | P8 | Console: businesses | P4 | done | [PR 32](https://github.com/Yeshua933/Voice-agent-platform/pull/32) | 2026-12-03 | `/console` with its own sidebar; `/admin/*` redirects. Business page tabs: Overview, Features (switch + reason, audited), Users and roles (read-only), Usage and cost, Audit, Danger zone (suspend/unsuspend with typed name; migration 0013 adds `tenants.suspended_at` and `tenant_for_number` ignores suspended businesses). Smoke: owner/support/billing/developer each see the right tabs and controls |
-| P9 | Console: access and audit | P8 | todo | | | |
+| P9 | Console: access and audit | P8 | done | [PR 34](https://github.com/Yeshua933/Voice-agent-platform/pull/34) | 2026-12-03 | Features catalog (adoption, kill switch with reason + typed key, per-business rollout sheet), Roles and permissions matrix generated from `lib/access.ts`, Platform team (add/change/remove; no self-change; one platform owner kept), Audit log with who/business/action/date filters in the URL. Every console write is audited. No migration |
 | P10 | Console: developer tools | P9 | todo | | | |
 | P11 | Branding, sign-in and polish | P7, P10 | todo | | | |
 | P12 | Test batch | P11 | todo | | | |
