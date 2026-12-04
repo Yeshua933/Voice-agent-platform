@@ -5,11 +5,11 @@ reviewed: 2026-12-04
 
 # Billing and onboarding plan: plans, usage, payments and getting a business live
 
-**One-line:** a 14-iteration loop that adds subscription plans with included minutes and overage, usage metering, payments through Stripe in test mode, a subscription lifecycle tied to suspension, a translation layer that each business can configure (Spanish first), and a guided onboarding from first contact to the first real call.
+**One-line:** a 15-iteration loop that adds a cost guard for the platform, subscription plans with included minutes and overage, usage metering, payments through Stripe in test mode, a subscription lifecycle tied to suspension, a translation layer that each business can configure (Spanish first), and a guided onboarding from first contact to the first real call.
 
 **Up:** [Platform UI plan](platform-ui-plan.md) (done 2026-12-04). This loop builds on its roles, feature switches, settings area and admin console.
 
-**Status (2026-12-04):** `plan`. Nothing below is built. B9 changed the same day at the owner's request: language is a configuration per business and per location, not a fixed Spanish default. Taking real money is blocked by owner gates G1 and G2 (prices, legal and tax); everything else can be built and tested in test mode.
+**Status (2026-12-04):** `plan`. Nothing below is built. Changed the same day at the owner's request: B9 makes language a configuration per business and per location; the **no-surprise rules** below were added for clients and for the platform, with a new first iteration (B0, cost guard) and gates G7–G8. Taking real money is blocked by owner gates G1 and G2 (prices, legal and tax); everything else can be built and tested in test mode.
 
 ## What this plan assumes from earlier decisions
 
@@ -23,6 +23,7 @@ The vault notes already settle these points, so the plan follows them:
 
 ## The model in short
 
+- **Simple to read.** One monthly price per plan, a number of included minutes and one price per extra minute. No setup fee unless the owner sets one in G1, no cancellation fee, and every price shown with tax included.
 - **Plans are data, not code.** A plan has a monthly price in MXN, included minutes, an overage rate per minute, limits (phone numbers, team seats) and the features it turns on. Changing prices never needs a deploy.
 - **Plans grant features.** A plan's features become the defaults for its businesses. Decision order for any feature: platform kill switch, then the business's own setting (set by staff), then the **plan**, then the catalog default.
 - **Usage is minutes.** Each call's billable minutes come from its start and end (rounded up per started minute, like Twilio). Businesses see minutes, never our costs (gate D3 still holds).
@@ -33,11 +34,50 @@ The vault notes already settle these points, so the plan follows them:
 
 *Planned. Source: [subscription-lifecycle.mmd](diagrams/subscription-lifecycle.mmd).*
 
+## No surprise charges for clients
+
+A business should never pay something it did not see coming. These rules are part of the iterations, not extras.
+
+The table below lists each rule, what the business sees, and the iteration that builds it.
+
+| Rule | What the business sees | Built in |
+|---|---|---|
+| The trial never turns into a charge on its own | Before the trial ends: "Your trial ends on 18 Dec. Choose a plan to keep your agent answering." Without a choice, calls pause; nothing is charged | B7 |
+| Every charge is shown before it is confirmed | Starting or changing a plan shows the exact amount today and from next month, with tax, and needs a click on "Confirm and pay MXN …" | B5 |
+| Extra minutes have a limit the owner sets | A **monthly limit for extra minutes** (default: the platform's G7 default), shown on the Billing page; the owner can lower it to zero | B5, B6 |
+| Warnings before limits | In-app and by email at 80% and 100% of included minutes, and at 80% of the extra-minutes limit | B2, B8 |
+| What happens at the limit is predictable | When included minutes plus the extra-minutes limit are used up, no more minutes are charged that month; calls follow the G7 behaviour | B6 |
+| The next bill is never a mystery | The Billing page always shows "Next bill on 1 Jan: MXN … (plan) + MXN … (extra minutes so far)" | B5 |
+| Downgrades and cancellation are simple | Downgrades and cancellation take effect at the end of the paid month, with no fee; upgrades start now and show the difference first | B5, B7 |
+| Price changes need notice | A new price applies to existing businesses only after 30 days' notice by email and in the portal; until then they keep their price | B1, B7 |
+| Unusual usage is held, not billed | A day with many times the business's usual minutes (for example a loop of spam calls) holds the extra-minute charge for staff review and tells the owner | B6 |
+| Mistakes are easy to put right | Staff can credit or refund from the console (audited, with a reason), and the owner sees the credit on the next bill | B6 |
+
+## No surprise costs for the platform
+
+OpenAI, Twilio and Stripe bill the platform as calls happen, whatever the clients pay. These guards keep that predictable for the owner.
+
+The table below lists each guard and where it lives.
+
+| Guard | What it does | Built in |
+|---|---|---|
+| Platform budget | A daily and a monthly cost limit across all businesses (G8). Alerts to platform owners at 50%, 80% and 100%; at 100% the platform can stop accepting new calls (choice in G8) | B0 |
+| Per-business cost check | If one business's cost this month passes its plan price (or a set amount for pilots), platform owners are alerted, so a plan that loses money is seen early | B0 |
+| Longest call | A maximum call length (default 15 minutes): the agent says goodbye and hangs up, so a stuck or abusive call cannot run for hours | B0 |
+| Repeated callers | Many short calls from the same number in a few minutes are refused after a limit, so spam cannot run up minutes | B0 |
+| Paid extras stay off | Features that cost money per call (the AI reviewer) stay off until a plan includes them, and buying phone numbers stays off until G5 | B1, B12 |
+| Provider limits | A checklist in the console's Configuration page for the limits only the owner can set at each provider: OpenAI project budget, Twilio balance and auto-recharge, Stripe fee settings. The portal shows whether each was confirmed | B0 |
+| Margin view | Revenue against cost per business and per month, so prices can be checked against real usage before G1 is final | B6 |
+
+![Flowchart of a business's minutes in a month: included minutes, warnings at 80% and 100%, extra minutes up to the owner's limit with a warning at 80% of it, then no more charges and the G7 behaviour; unusual days are held for review.](diagrams/minutes-and-charges.svg)
+
+*Planned. Source: [minutes-and-charges.mmd](diagrams/minutes-and-charges.mmd).*
+
 ## Recommendations behind the choices
 
 - **Stripe over Mercado Pago.** Stripe operates in Mexico (MXN cards; OXXO cash vouchers and bank transfers as options), and it has usage-based billing, hosted Checkout, a hosted customer portal and signed webhooks, which removes most of the payment code we would otherwise write. Mercado Pago is familiar to Mexican buyers but its subscriptions are fixed-amount, so overage would be manual. The billing code sits behind one provider interface, so Mercado Pago can be added later if buyers ask for it.
 - **CFDI invoices are separate.** Mexican businesses usually need a CFDI (factura). Stripe does not issue CFDIs; that needs a Mexican entity and an authorised provider (PAC). Who charges and who invoices is part of gate G2; the plan leaves a hook (`invoice issued` event) and does not build CFDI.
-- **A free trial with included minutes, card at the end.** Lower friction for small businesses that are unsure; the trial's minutes are capped so it cannot run up costs.
+- **A free trial with included minutes, and no automatic charge at the end.** Lower friction for small businesses that are unsure; the trial's minutes are capped so it cannot run up costs, and the owner must confirm a plan before anything is charged.
 - **Language is configuration.** Text comes from translation catalogues, and which one a person sees is decided by settings: their own choice, their business's language, then defaults the platform sets per country. Adding a language means adding a catalogue, not changing screens.
 - **Assisted onboarding first.** The same wizard works when staff fill it in with the client on a call, and when the owner does it alone. Self-serve sign-up comes last and stays behind a feature switch.
 - **Call forwarding first, new numbers second.** Mexican numbers need a regulatory bundle and none were available in the area code (`docs/costs.md`); forwarding the business's existing number to a platform number is the default. Buying numbers through Twilio's API is built but off until gate G5.
@@ -73,24 +113,32 @@ The loop stops at a gate until the owner records a decision in the tracker. Each
 | G4 | Email provider and sending domain (for example Resend, Postmark or Amazon SES) | Real emails | Emails go to a development outbox shown in the console |
 | G5 | Buying phone numbers through the Twilio API (costs money per number) | Automatic numbers | Staff assign numbers by hand; forwarding instructions for the business |
 | G6 | Languages at launch, and the default language per country | B9 | Two catalogues, `es-MX` and `en-US`; Mexico defaults to `es-MX`, everywhere else to `en-US`; the console stays in English |
+| G7 | A business's extra minutes: the default monthly limit, and what calls do when a business reaches it (keep answering at the platform's cost, take a short message only, or stop answering so calls go to the business's own line) | B5, B6 | Default limit 100 extra minutes; at the limit the agent keeps answering and nothing more is charged that month, and platform owners are alerted |
+| G8 | Platform budget: daily and monthly cost limits, and whether reaching them stops new calls | B0 | MXN-equivalent of USD 5 a day and USD 50 a month (the pilot budget); alerts only, calls keep working |
 
 ## Iterations
 
 Each iteration is one pull request, run by the loop below. The order follows the dependencies shown here.
 
-![Flowchart of iteration order: B1 plans, then usage (B2) and the billing layer (B3, B4); the business billing page (B5) leads to overage (B6) and lifecycle (B7, which also needs email, B8); the translation layer (B9) and email lead to onboarding (B10–B12); self-serve sign-up (B13) needs lifecycle and phone setup; B14 tests everything.](diagrams/billing-iteration-order.svg)
+![Flowchart of iteration order: B0 cost guard first, then B1 plans, then usage (B2) and the billing layer (B3, B4); the business billing page (B5) leads to overage (B6) and lifecycle (B7, which also needs email, B8); the translation layer (B9) and email lead to onboarding (B10–B12); self-serve sign-up (B13) needs lifecycle and phone setup; B14 tests everything.](diagrams/billing-iteration-order.svg)
 
 *Planned. Source: [billing-iteration-order.mmd](diagrams/billing-iteration-order.mmd).*
 
+### B0: Cost guard
+
+Protects the platform's own spend before any billing exists, using the cost lines the agent already records. Platform daily and monthly budget with alerts (and an optional stop on new calls, G8); a per-business monthly cost check; a maximum call length enforced by the agent; a limit on repeated short calls from one number; a provider-limits checklist on the console's Configuration page (OpenAI budget, Twilio balance and auto-recharge, Stripe settings) that platform owners tick when confirmed. Alerts show in the console and, once B8 exists, by email.
+
+**Done when:** a replayed call past the maximum length is ended by the agent; a planted day over budget raises the alert once; a burst of short calls from one number is refused after the limit.
+
 ### B1: Plans and entitlements
 
-Tables `plans` (key, name, MXN monthly price, included minutes, overage per minute, number and seat limits, trial days and minutes, active, public) and `plan_features`; `subscriptions` (business, plan, status, trial end, current period, provider ids). Feature decision order gains the plan step. Console **Plans** page (`billing:manage`, a new platform permission for Platform owner and Billing). Seed the G1 placeholder plans. Every existing business gets a "Piloto" plan that matches today (all current features, no charge).
+Tables `plans` (key, name, MXN monthly price with tax included, included minutes, overage per minute, default extra-minutes limit, number and seat limits, trial days and minutes, active, public; a price change creates a new price that existing businesses get only after notice) and `plan_features`; `subscriptions` (business, plan, status, trial end, current period, provider ids). Feature decision order gains the plan step. Console **Plans** page (`billing:manage`, a new platform permission for Platform owner and Billing). Seed the G1 placeholder plans. Every existing business gets a "Piloto" plan that matches today (all current features, no charge).
 
 **Done when:** a plan change on a business changes its features as the decision order says; prices are data.
 
 ### B2: Usage metering and limits
 
-Billable minutes per call; a daily usage roll-up per business; a business **Usage** page (minutes used of included, by day; no money); in-app notices at 80% and 100% of included minutes; console usage against plan.
+Billable minutes per call; a daily usage roll-up per business; a business **Usage** page (minutes used of included, by day; no money); in-app notices at 80% and 100% of included minutes and at 80% of the extra-minutes limit; console usage against plan.
 
 **Done when:** usage matches the calls table for a test month, and the 80% notice shows once.
 
@@ -108,25 +156,25 @@ The same calls against Stripe's test mode when G3 keys are set: products and pri
 
 ### B5: Business billing page
 
-**Settings → Billing** (`billing:read`, Owner): current plan, status, trial days left, minutes used of included, next invoice estimate, invoices, change plan (with proration shown before confirming), manage payment method (Customer Portal), cancel at period end.
+**Settings → Billing** (`billing:read`, Owner): current plan, status, trial days left, minutes used of included, the **next bill so far** (plan plus extra minutes), the **extra-minutes limit** (the owner can lower it, down to zero), invoices, change plan (exact amount with tax shown, then "Confirm and pay"), manage payment method (Customer Portal), cancel at period end with no fee.
 
-**Done when:** an owner can start, change and cancel a plan in test mode; Admin and below cannot see the page.
+**Done when:** an owner can start, change and cancel a plan in test mode, never without seeing the amount first; Admin and below cannot see the page.
 
 ### B6: Overage and invoices
 
-A worker job reports each business's minutes to the provider before the period closes; invoices show included and overage lines; a console reconciliation view (our minutes against billed minutes, per business and month); staff credits, discounts and complimentary plans (`billing:manage`, audited).
+A worker job reports each business's minutes to the provider before the period closes, never more than the extra-minutes limit; the G7 behaviour at the limit; a hold for staff review on days with unusual usage; invoices show included and overage lines; a console reconciliation view (our minutes against billed minutes, per business and month); staff credits, refunds, discounts and complimentary plans (`billing:manage`, audited, with a reason); a margin view of revenue against cost per business and month.
 
-**Done when:** a test month with overage produces an invoice whose overage line equals our count.
+**Done when:** a test month with overage produces an invoice whose overage line equals our count, a month past the limit bills exactly the limit, and a held day is not billed until staff release it.
 
 ### B7: Subscription lifecycle
 
-Trial ending, past due with a grace period (default 7 days), automatic suspension with reason "billing", reactivation on payment, cancellation at period end, and data kept after cancellation per the retention rules. Console **Billing** dashboard: monthly recurring revenue, trials ending this week, past due, suspended for billing.
+Trial ending without an automatic charge (calls pause until the owner confirms a plan), price-change notices 30 days ahead, past due with a grace period (default 7 days), automatic suspension with reason "billing", reactivation on payment, cancellation at period end, and data kept after cancellation per the retention rules. Console **Billing** dashboard: monthly recurring revenue, trials ending this week, past due, suspended for billing.
 
 **Done when:** each arrow in the lifecycle diagram is exercised with the fake provider and leaves the right banner, emails and audit entries.
 
 ### B8: Transactional email
 
-A mail provider interface with a development outbox (console **Developer → Outbox**); templates from the same translation catalogues (B9), in the recipient's language: team invite, sign-in link, welcome, trial ending, payment failed, suspended, reactivated, receipt link. Real sending once G4 is set. Unsubscribe is not needed for these service emails, but every email says why it was sent.
+A mail provider interface with a development outbox (console **Developer → Outbox**); templates from the same translation catalogues (B9), in the recipient's language: team invite, sign-in link, welcome, trial ending (7 days and 1 day before), usage at 80% and 100%, extra-minutes limit reached, price change notice, payment failed, suspended, reactivated, receipt link; and platform cost alerts to platform owners. Real sending once G4 is set. Unsubscribe is not needed for these service emails, but every email says why it was sent.
 
 **Done when:** each lifecycle event sends its email to the outbox in the recipient's language.
 
@@ -172,7 +220,7 @@ Public sign-up behind a feature switch (or an invite code from the partner): ema
 
 ### B14: Test batch
 
-As in earlier loops, new automated tests wait until the end: plan and entitlement tests, usage rounding, webhook signature and idempotency, every lifecycle transition with the fake provider, email per event and language, catalogue completeness and the language resolution order, onboarding resume, go-live blocking, sign-up abuse limits, and browser tests for the billing page, the wizard and the console billing pages.
+As in earlier loops, new automated tests wait until the end: cost guard (budget alerts, maximum call length, repeated callers), the no-surprise rules (no charge without confirmation, nothing billed past the limit, held days, trial end without charge), plan and entitlement tests, usage rounding, webhook signature and idempotency, every lifecycle transition with the fake provider, email per event and language, catalogue completeness and the language resolution order, onboarding resume, go-live blocking, sign-up abuse limits, and browser tests for the billing page, the wizard and the console billing pages.
 
 **Done when:** `npm run verify` passes with the new tests.
 
@@ -185,7 +233,7 @@ Not in this loop: CFDI invoices (needs gate G2 and a PAC), Mercado Pago, annual 
 Same as the [platform UI loop](platform-ui-plan.md#loop-protocol-for-the-agent), with two additions:
 
 1. Run from the agent worktree `~/Projects/.worktrees/Voice-agent-platform`. Pick the first `todo` row whose dependencies are `done` and whose gate is cleared (`cleared` or `use default`); if a gate blocks it, report the gate and stop.
-2. Never use live Stripe keys, never send a real email, and never buy a phone number while the matching gate is open. Before running tests, wait until no other session is using the shared test database.
+2. Never use live Stripe keys, never send a real email, and never buy a phone number while the matching gate is open. Never make any change that could charge a business or spend platform money without it passing through the no-surprise rules above. Before running tests, wait until no other session is using the shared test database.
 
 Start it with:
 
@@ -205,9 +253,12 @@ Gates: `open`, `use default`, `cleared` (with the decision). Statuses: `todo`, `
 | G4 | open | |
 | G5 | open | |
 | G6 | open | |
+| G7 | open | |
+| G8 | open | |
 
 | ID | Iteration | Depends on | Gate | Status | PR | Updated | Notes |
 |---|---|---|---|---|---|---|---|
+| B0 | Cost guard | — | G8 | todo | | | |
 | B1 | Plans and entitlements | — | G1 | todo | | | |
 | B2 | Usage metering and limits | B1 | — | todo | | | |
 | B3 | Billing layer and fake Stripe | B1 | — | todo | | | |

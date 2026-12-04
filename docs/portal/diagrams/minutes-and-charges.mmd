@@ -1,0 +1,9 @@
+%% Planned: how a business's minutes in a month turn into charges, and where it is warned.
+flowchart TD
+  a["Included minutes in the plan"] -->|"80% used"| w1["Warning in the portal and by email"]
+  w1 -->|"100% used"| w2["Warning: extra minutes start"]
+  w2 --> x["Extra minutes, charged per minute, up to the owner's monthly limit"]
+  x -->|"80% of the limit"| w3["Warning"]
+  w3 -->|"limit reached"| stop["No more charges this month; calls follow the G7 choice"]
+  x -.->|"a day far above normal"| hold["Extra minutes held for staff review, owner told"]
+  hold -.->|"released or credited"| x
