@@ -32,6 +32,7 @@ import { Route as AppConsoleEventsRouteImport } from './routes/_app/console.even
 import { Route as AppConsoleFeaturesRouteImport } from './routes/_app/console.features'
 import { Route as AppConsoleHealthRouteImport } from './routes/_app/console.health'
 import { Route as AppConsoleJobsRouteImport } from './routes/_app/console.jobs'
+import { Route as AppConsoleLanguagesRouteImport } from './routes/_app/console.languages'
 import { Route as AppConsoleMarginRouteImport } from './routes/_app/console.margin'
 import { Route as AppConsoleNewRouteImport } from './routes/_app/console.new'
 import { Route as AppConsoleOutboxRouteImport } from './routes/_app/console.outbox'
@@ -168,6 +169,11 @@ const AppConsoleJobsRoute = AppConsoleJobsRouteImport.update({
   path: '/jobs',
   getParentRoute: () => AppConsoleRoute,
 } as any)
+const AppConsoleLanguagesRoute = AppConsoleLanguagesRouteImport.update({
+  id: '/languages',
+  path: '/languages',
+  getParentRoute: () => AppConsoleRoute,
+} as any)
 const AppConsoleMarginRoute = AppConsoleMarginRouteImport.update({
   id: '/margin',
   path: '/margin',
@@ -297,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/console/features': typeof AppConsoleFeaturesRoute
   '/console/health': typeof AppConsoleHealthRoute
   '/console/jobs': typeof AppConsoleJobsRoute
+  '/console/languages': typeof AppConsoleLanguagesRoute
   '/console/margin': typeof AppConsoleMarginRoute
   '/console/new': typeof AppConsoleNewRoute
   '/console/outbox': typeof AppConsoleOutboxRoute
@@ -339,6 +346,7 @@ export interface FileRoutesByTo {
   '/console/features': typeof AppConsoleFeaturesRoute
   '/console/health': typeof AppConsoleHealthRoute
   '/console/jobs': typeof AppConsoleJobsRoute
+  '/console/languages': typeof AppConsoleLanguagesRoute
   '/console/margin': typeof AppConsoleMarginRoute
   '/console/new': typeof AppConsoleNewRoute
   '/console/outbox': typeof AppConsoleOutboxRoute
@@ -386,6 +394,7 @@ export interface FileRoutesById {
   '/_app/console/features': typeof AppConsoleFeaturesRoute
   '/_app/console/health': typeof AppConsoleHealthRoute
   '/_app/console/jobs': typeof AppConsoleJobsRoute
+  '/_app/console/languages': typeof AppConsoleLanguagesRoute
   '/_app/console/margin': typeof AppConsoleMarginRoute
   '/_app/console/new': typeof AppConsoleNewRoute
   '/_app/console/outbox': typeof AppConsoleOutboxRoute
@@ -433,6 +442,7 @@ export interface FileRouteTypes {
     | '/console/features'
     | '/console/health'
     | '/console/jobs'
+    | '/console/languages'
     | '/console/margin'
     | '/console/new'
     | '/console/outbox'
@@ -475,6 +485,7 @@ export interface FileRouteTypes {
     | '/console/features'
     | '/console/health'
     | '/console/jobs'
+    | '/console/languages'
     | '/console/margin'
     | '/console/new'
     | '/console/outbox'
@@ -521,6 +532,7 @@ export interface FileRouteTypes {
     | '/_app/console/features'
     | '/_app/console/health'
     | '/_app/console/jobs'
+    | '/_app/console/languages'
     | '/_app/console/margin'
     | '/_app/console/new'
     | '/_app/console/outbox'
@@ -720,6 +732,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConsoleJobsRouteImport
       parentRoute: typeof AppConsoleRoute
     }
+    '/_app/console/languages': {
+      id: '/_app/console/languages'
+      path: '/languages'
+      fullPath: '/console/languages'
+      preLoaderRoute: typeof AppConsoleLanguagesRouteImport
+      parentRoute: typeof AppConsoleRoute
+    }
     '/_app/console/margin': {
       id: '/_app/console/margin'
       path: '/margin'
@@ -905,6 +924,7 @@ interface AppConsoleRouteChildren {
   AppConsoleFeaturesRoute: typeof AppConsoleFeaturesRoute
   AppConsoleHealthRoute: typeof AppConsoleHealthRoute
   AppConsoleJobsRoute: typeof AppConsoleJobsRoute
+  AppConsoleLanguagesRoute: typeof AppConsoleLanguagesRoute
   AppConsoleMarginRoute: typeof AppConsoleMarginRoute
   AppConsoleNewRoute: typeof AppConsoleNewRoute
   AppConsoleOutboxRoute: typeof AppConsoleOutboxRoute
@@ -927,6 +947,7 @@ const AppConsoleRouteChildren: AppConsoleRouteChildren = {
   AppConsoleFeaturesRoute: AppConsoleFeaturesRoute,
   AppConsoleHealthRoute: AppConsoleHealthRoute,
   AppConsoleJobsRoute: AppConsoleJobsRoute,
+  AppConsoleLanguagesRoute: AppConsoleLanguagesRoute,
   AppConsoleMarginRoute: AppConsoleMarginRoute,
   AppConsoleNewRoute: AppConsoleNewRoute,
   AppConsoleOutboxRoute: AppConsoleOutboxRoute,

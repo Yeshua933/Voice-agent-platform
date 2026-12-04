@@ -15,6 +15,7 @@ import { formatMxn } from "../../lib/money";
 import { cn } from "../../lib/utils";
 import { billingMessages as m } from "../../messages/billing";
 import { cancelPlan, confirmPlan, getBilling, openBillingPortal, quotePlan, saveExtraLimit } from "../../server/fns";
+import { currentLocale } from "../../lib/i18n";
 
 /** Settings → Billing (billing plan B5): plan, next bill so far, extra-minutes limit, plan changes and invoices. */
 export const Route = createFileRoute("/_app/settings/billing")({
@@ -26,7 +27,7 @@ type Data = NonNullable<Awaited<ReturnType<typeof getBilling>>>;
 type Quote = Awaited<ReturnType<typeof quotePlan>>;
 
 const pesos = (centavos: number) => formatMxn(centavos / 100);
-const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" }) : "—");
+const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(currentLocale(), { dateStyle: "medium" }) : "—");
 const STATUS_TONE: Record<string, "ok" | "warn" | "live" | "neutral" | "info"> = { active: "ok", trial: "info", past_due: "live", suspended: "live", canceled: "neutral", comped: "neutral", onboarding: "neutral" };
 
 function BillingPage() {

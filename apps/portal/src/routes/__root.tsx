@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { Toaster } from "../components/ui/toaster";
 import { TooltipProvider } from "../components/ui/tooltip";
+import { currentLocale } from "../lib/i18n";
 import { themeScript } from "../lib/theme";
 
 export const Route = createRootRoute({
@@ -33,7 +34,7 @@ function RootComponent() {
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={currentLocale()} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

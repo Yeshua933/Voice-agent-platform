@@ -1,5 +1,6 @@
 // Visible text for the business context editor (gate D2).
-export const contextMessages = {
+import { catalogue } from "../lib/i18n";
+const en = {
   title: "Knowledge",
   intro: "What the agent knows about this business. Save a draft, check the preview, then publish: the agent uses the new version from its next call. Calls already in progress keep the version they started with.",
   readOnly: "Your role can read the knowledge but not change it.",
@@ -55,7 +56,7 @@ export const contextMessages = {
   actions: { save: "Save draft", publish: "Publish", discard: "Discard draft", restore: "Restore as draft", saving: "Saving…", publishing: "Publishing…" },
   versions: "Version history",
   status: { draft: "Draft", published: "Live", archived: "Old" } as Record<string, string>,
-  by: (who: string | null, when: string) => `${who ?? "—"} · ${new Date(when).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`,
+  by: (who: string | null, when: string) => `${who ?? "—"} · ${new Date(when).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}`,
   preview: "What the agent gets",
   tokens: (n: number) => `≈ ${n} tokens per turn`,
   tokensHelp: "The agent re-reads these instructions on every turn, so a longer context raises the cost of every call.",
@@ -65,3 +66,72 @@ export const contextMessages = {
   publishedOk: (v: number) => `Version ${v} is live. The next call will use it.`,
   confirmPublish: "Publish this draft? The agent will use it from the next call.",
 };
+
+const es: typeof en = {
+  title: "Conocimiento",
+  intro: "Lo que el agente sabe de este negocio. Guarda un borrador, revisa la vista previa y publica: el agente usa la nueva versión desde su siguiente llamada. Las llamadas en curso conservan la versión con la que empezaron.",
+  readOnly: "Tu rol puede leer el conocimiento, pero no cambiarlo.",
+  draftOnly: "Puedes guardar borradores. Un dueño o administrador los publica al agente.",
+  sections: { profile: "Perfil", hours: "Horario", services: "Servicios y sectores", faqs: "Respuestas a preguntas frecuentes", tools: "Herramientas que el agente puede usar", privacy: "Privacidad" },
+  sectionHelp: {
+    profile: "Cómo nombra el agente al negocio y dónde pueden encontrarlo quienes llaman.",
+    hours: "Se dice tal cual, así que usa las palabras que deben escuchar quienes llaman.",
+    services: "Lo que el agente puede decir que hace el negocio y para quién.",
+    faqs: "Respuestas que el agente repite palabra por palabra.",
+    privacy: "Lo que el agente dice sobre la grabación y la transcripción.",
+    tools: "Acciones que el agente puede hacer durante una llamada.",
+  },
+  bar: {
+    unsaved: "Cambios sin guardar",
+    draft: (v: number) => `Borrador v${v} guardado, todavía no está activo`,
+    live: (v: number) => `Al día con la versión activa v${v}`,
+  },
+  liveBadge: (v: number) => `Activa: v${v}`,
+  draftBadge: (v: number) => `Borrador v${v}`,
+  privacy: {
+    hint: "Se dice en cada saludo. Ejemplo: \"Esta llamada se transcribe para atender mejor su consulta; consulte nuestro aviso de privacidad en fumifaster.com.\" El texto debe coincidir con tu aviso de privacidad publicado.",
+  },
+  tools: { intro: "Activadas solo para esta versión. Las llamadas conservan las herramientas de la versión con la que empezaron." },
+  faqs: {
+    intro: "El agente usa estas respuestas palabra por palabra. Escribe solo lo que quieres que escuchen quienes llaman.",
+    question: "Pregunta",
+    answer: "Respuesta",
+    add: "Agregar una pregunta",
+    remove: "Quitar",
+    fromGap: "De la lista de preguntas sin respuesta",
+  },
+  gaps: {
+    title: "Preguntas que el agente no pudo contestar",
+    intro: "De llamadas recientes. Agrega una respuesta y publica: esa versión marca la pregunta como resuelta.",
+    none: "No hay preguntas pendientes. Aquí aparecerán las que el agente no pueda contestar.",
+    times: (n: number) => (n === 1 ? "1 llamada" : `${n} llamadas`),
+    add: "Contestarla",
+    added: "Agregada a las respuestas de abajo",
+    openCall: (when: string) => `Llamada ${when}`,
+  },
+  fields: {
+    name: "Nombre del negocio",
+    location: "Dirección",
+    website: "Sitio web",
+    publicPhone: "Teléfono público",
+    publishedHours: "Horario de atención",
+    services: "Servicios (uno por línea)",
+    sectors: "Sectores que atiende (uno por línea)",
+    note: "Qué cambió (opcional)",
+    greetingDisclosure: "Aviso de privacidad en el saludo",
+  },
+  actions: { save: "Guardar borrador", publish: "Publicar", discard: "Descartar borrador", restore: "Restaurar como borrador", saving: "Guardando…", publishing: "Publicando…" },
+  versions: "Historial de versiones",
+  status: { draft: "Borrador", published: "Activa", archived: "Anterior" } as Record<string, string>,
+  by: (who: string | null, when: string) => `${who ?? "—"} · ${new Date(when).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}`,
+  preview: "Lo que recibe el agente",
+  tokens: (n: number) => `≈ ${n} tokens por turno`,
+  tokensHelp: "El agente vuelve a leer estas instrucciones en cada turno, así que un contexto más largo sube el costo de cada llamada.",
+  changes: "Cambios respecto a la versión activa",
+  noChanges: "Sin cambios respecto a la versión activa.",
+  unsaved: "Cambios sin guardar",
+  publishedOk: (v: number) => `La versión ${v} está activa. La siguiente llamada la usará.`,
+  confirmPublish: "¿Publicar este borrador? El agente lo usará desde la siguiente llamada.",
+};
+
+export const contextMessages = catalogue(en, es);

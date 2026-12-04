@@ -169,6 +169,13 @@
       "when": 1796407800989,
       "tag": "0023_subscription_lifecycle",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796408884485,
+      "tag": "0024_languages",
+      "breakpoints": true
     }
   ]
 }

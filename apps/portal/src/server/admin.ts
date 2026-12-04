@@ -3,7 +3,7 @@
 // "Platform admin overview (you only)".
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { schema, withAdmin } from "@vap/db";
+import { schema, withAdmin, suggestCountry } from "@vap/db";
 import { authPool } from "./auth";
 import { pool } from "./db";
 
@@ -100,7 +100,7 @@ export async function health() {
  */
 export async function createBusiness(input: { id: string; name: string; timezone: string; phone: string; ownerEmail: string }, by: string) {
   await withAdmin(pool, async (db) => {
-    await db.insert(tenants).values({ id: input.id, name: input.name, slug: input.id, timezone: input.timezone });
+    await db.insert(tenants).values({ id: input.id, name: input.name, slug: input.id, timezone: input.timezone, country: suggestCountry(input.phone, input.timezone) });
     await db.insert(phoneNumbers).values({ e164: input.phone, tenantId: input.id, label: "Added from the admin overview" });
     // Billing (B1): staff-created businesses start as pilots until onboarding chooses a plan (B10).
     await db.execute(sql`INSERT INTO subscriptions (tenant_id, plan_key, status, price_mxn, overage_mxn_per_minute, included_minutes, extra_minutes_limit, updated_by)

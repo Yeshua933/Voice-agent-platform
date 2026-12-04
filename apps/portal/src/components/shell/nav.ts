@@ -1,7 +1,7 @@
 // Sidebar navigation, grouped by what people do. Add a page here and it appears in the sidebar,
 // the phone menu and the Ctrl+K search for everyone whose role allows it. Sections with no
 // visible items are not shown.
-import { Activity, BookOpen, Gauge, Building2, CircleDollarSign, CreditCard, TrendingUp, Wallet, KeyRound, Mail, LayoutDashboard, ListChecks, ListRestart, Phone, PlayCircle, Plus, Radio, ScrollText, Settings, ShieldAlert, SlidersHorizontal, ToggleRight, Users, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, Gauge, Building2, CircleDollarSign, CreditCard, TrendingUp, Wallet, KeyRound, Languages, Mail, LayoutDashboard, ListChecks, ListRestart, Phone, PlayCircle, Plus, Radio, ScrollText, Settings, ShieldAlert, SlidersHorizontal, ToggleRight, Users, type LucideIcon } from "lucide-react";
 import type { BusinessPermission, PlatformPermission } from "../../lib/access";
 import { layoutMessages as m } from "../../messages/layout";
 import type { Shell } from "./types";
@@ -23,22 +23,22 @@ export type NavGroup = { label: string; items: NavItem[] };
 
 export const navGroups: NavGroup[] = [
   {
-    label: m.groups.work,
+    get label() { return m.groups.work; },
     items: [
-      { to: "/calls", label: m.nav.calls, icon: Phone, anyOf: ["calls:read"] },
-      { to: "/follow-ups", label: m.nav.followUps, icon: ListChecks, anyOf: ["follow_ups:read", "follow_ups:read_assigned"], feature: "follow_ups" },
+      { to: "/calls", get label() { return m.nav.calls; }, icon: Phone, anyOf: ["calls:read"] },
+      { to: "/follow-ups", get label() { return m.nav.followUps; }, icon: ListChecks, anyOf: ["follow_ups:read", "follow_ups:read_assigned"], feature: "follow_ups" },
     ],
   },
-  { label: m.groups.agent, items: [{ to: "/context", label: m.nav.context, icon: BookOpen, anyOf: ["context:read"] }] },
-  { label: m.groups.insights, items: [{ to: "/usage", label: m.nav.usage, icon: Gauge, anyOf: ["insights:read"] }] },
+  { get label() { return m.groups.agent; }, items: [{ to: "/context", get label() { return m.nav.context; }, icon: BookOpen, anyOf: ["context:read"] }] },
+  { get label() { return m.groups.insights; }, items: [{ to: "/usage", get label() { return m.nav.usage; }, icon: Gauge, anyOf: ["insights:read"] }] },
   {
-    label: m.groups.setup,
+    get label() { return m.groups.setup; },
     items: [
-      { to: "/settings/team", label: m.nav.team, icon: Users, anyOf: ["team:manage"] },
-      { to: "/settings/business", label: m.nav.settings, icon: Settings, anyOf: ["settings:edit", "numbers:manage", "tools:configure"] },
+      { to: "/settings/team", get label() { return m.nav.team; }, icon: Users, anyOf: ["team:manage"] },
+      { to: "/settings/business", get label() { return m.nav.settings; }, icon: Settings, anyOf: ["settings:edit", "numbers:manage", "tools:configure"] },
     ],
   },
-  { label: m.groups.platform, items: [{ to: "/console/businesses", label: m.nav.admin, icon: LayoutDashboard, platform: true }] },
+  { get label() { return m.groups.platform; }, items: [{ to: "/console/businesses", get label() { return m.nav.admin; }, icon: LayoutDashboard, platform: true }] },
 ];
 
 /** The admin console's own navigation (P8; P9 and P10 add Access and Developer). */
@@ -48,6 +48,7 @@ export const consoleGroups: NavGroup[] = [
     items: [
       { to: "/console/businesses", label: m.console.nav.businesses, icon: Building2, platformAnyOf: ["tenants:read"] },
       { to: "/console/new", label: m.console.nav.new, icon: Plus, platformAnyOf: ["tenants:create"] },
+      { to: "/console/languages", label: m.console.nav.languages, icon: Languages, platformAnyOf: ["tenants:create"] },
     ],
   },
   {

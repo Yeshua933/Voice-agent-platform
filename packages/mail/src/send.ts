@@ -5,7 +5,7 @@
 
 import { sql } from "drizzle-orm";
 import type pg from "pg";
-import { schema, withAdmin } from "@vap/db";
+import { businessLocale, personLocale, schema, suggestCountry, withAdmin } from "@vap/db";
 import { render, type Locale, type TemplateData } from "./templates.js";
 
 const { emailOutbox } = schema;
@@ -65,20 +65,16 @@ export async function sendEmail(pool: pg.Pool, input: EmailInput): Promise<boole
 
 // ---- Who receives what
 
-const MEXICO_ZONES = /^America\/(Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Ojinaga|Mazatlan|Bahia_Banderas|Hermosillo|Tijuana)$/;
-
-/**
- * A business's language for email. Until the translation layer (B9) adds a setting, it follows
- * the gate G6 default: Mexico (by the business's time zone) is es-MX, everywhere else en-US.
- */
+/** Kept for callers from B8: the G6 default by time zone (Mexico → es-MX, else en-US). */
 export function localeForTimezone(timezone: string | null | undefined): Locale {
-  return timezone && MEXICO_ZONES.test(timezone) ? "es-MX" : "en-US";
+  return suggestCountry(null, timezone) === "MX" ? "es-MX" : "en-US";
 }
 
+/** A business's name and language (its own choice, else its country's default; B9). */
 export async function businessInfo(pool: pg.Pool, tenantId: string): Promise<{ name: string; locale: Locale } | null> {
-  const res = await withAdmin(pool, (db) => db.execute<{ name: string; timezone: string; locale: string | null }>(sql`SELECT name, timezone, NULL::text AS locale FROM tenants WHERE id = ${tenantId}`));
+  const res = await withAdmin(pool, (db) => db.execute<{ name: string }>(sql`SELECT name FROM tenants WHERE id = ${tenantId}`));
   const t = res.rows[0];
-  return t ? { name: t.name, locale: (t.locale as Locale | null) ?? localeForTimezone(t.timezone) } : null;
+  return t ? { name: t.name, locale: await businessLocale(pool, tenantId) } : null;
 }
 
 /** The business's owners' email addresses. */
@@ -101,7 +97,9 @@ export async function emailOwners(pool: pg.Pool, tenantId: string, template: str
   if (!info) return 0;
   let sent = 0;
   for (const to of await ownerEmails(pool, tenantId)) {
-    if (await sendEmail(pool, { to, template, locale: info.locale, data: { business: info.name, ...data }, dedupeKey, tenantId })) sent++;
+    // Each recipient in their own language when they chose one (B9), else the business's.
+    const locale = (await personLocale(pool, to)) ?? info.locale;
+    if (await sendEmail(pool, { to, template, locale, data: { business: info.name, ...data }, dedupeKey, tenantId })) sent++;
   }
   return sent;
 }
@@ -112,12 +110,14 @@ export async function emailPlatformOwners(pool: pg.Pool, template: string, data:
   return sent;
 }
 
-/** The language for a person's own emails (sign-in links): that of their first business. */
+/** The language for a person's own emails (sign-in links): their choice, else their first business's. */
 export async function localeForEmail(pool: pg.Pool, email: string): Promise<Locale> {
+  const own = await personLocale(pool, email);
+  if (own) return own;
   const res = await withAdmin(pool, (db) =>
-    db.execute<{ tz: string }>(sql`
-      SELECT t.timezone AS tz FROM "user" u JOIN "member" m ON m."userId" = u.id JOIN tenants t ON t.id = m."organizationId"
+    db.execute<{ tenant: string }>(sql`
+      SELECT m."organizationId" AS tenant FROM "user" u JOIN "member" m ON m."userId" = u.id
        WHERE lower(u.email) = lower(${email}) ORDER BY m."createdAt" LIMIT 1`),
   );
-  return localeForTimezone(res.rows[0]?.tz);
+  return res.rows[0] ? businessLocale(pool, res.rows[0].tenant) : "en-US";
 }

@@ -63,7 +63,7 @@ export async function removeMember(tenantId: string, memberId: string) {
 
 export async function getBusiness(tenantId: string) {
   return withTenant(pool, tenantId, async (db) => {
-    const [t] = await db.select({ id: schema.tenants.id, name: schema.tenants.name, timezone: schema.tenants.timezone, retentionDays: schema.tenants.retentionDays }).from(schema.tenants).where(eq(schema.tenants.id, tenantId));
+    const [t] = await db.select({ id: schema.tenants.id, name: schema.tenants.name, timezone: schema.tenants.timezone, retentionDays: schema.tenants.retentionDays, country: schema.tenants.country, locale: schema.tenants.locale }).from(schema.tenants).where(eq(schema.tenants.id, tenantId));
     const numbers = await db
       .select({ e164: schema.phoneNumbers.e164, label: schema.phoneNumbers.label, active: schema.phoneNumbers.active, createdAt: schema.phoneNumbers.createdAt })
       .from(schema.phoneNumbers)
@@ -73,8 +73,10 @@ export async function getBusiness(tenantId: string) {
 }
 
 /** Rename and set the time zone ("today" in the inbox and the admin overview use it). */
-export async function updateBusiness(tenantId: string, input: { name: string; timezone: string }) {
-  await withTenant(pool, tenantId, (db) => db.update(schema.tenants).set({ name: input.name, timezone: input.timezone }).where(eq(schema.tenants.id, tenantId)));
+export async function updateBusiness(tenantId: string, input: { name: string; timezone: string; country: string | null; locale: string | null }) {
+  await withTenant(pool, tenantId, (db) =>
+    db.update(schema.tenants).set({ name: input.name, timezone: input.timezone, country: input.country, locale: input.locale }).where(eq(schema.tenants.id, tenantId)),
+  );
   await authPool.query(`UPDATE "organization" SET "name" = $2 WHERE "id" = $1`, [tenantId, input.name]);
 }
 

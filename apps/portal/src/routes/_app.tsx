@@ -13,6 +13,7 @@ import { formatMxn } from "../lib/money";
 import { cn } from "../lib/utils";
 import { layoutMessages as m } from "../messages/layout";
 import { getShell, setActiveBusiness, stopViewingAs } from "../server/fns";
+import { currentLocale } from "../lib/i18n";
 
 /** Signed-in layout: sidebar, top bar with search and account menu, and the page. */
 export const Route = createFileRoute("/_app")({
@@ -78,10 +79,23 @@ function AppLayout() {
 
   const crumbs = crumbsFor(pathname);
   const inConsole = pathname.startsWith("/console");
+  // B9: the page is rendered in one language. If the shell now resolves another (a different
+  // business, or a new choice), load the page again in that language.
+  useEffect(() => {
+    if (!shell.locale || shell.locale === currentLocale()) return;
+    // At most one reload per language, so a mismatch can never loop.
+    try {
+      if (sessionStorage.getItem("vap_locale_reload") === shell.locale) return;
+      sessionStorage.setItem("vap_locale_reload", shell.locale);
+    } catch {
+      return;
+    }
+    window.location.reload();
+  }, [shell.locale]);
   // Billing state (B7): the banner shows the next thing a business must know about its plan.
   const canBilling = canAny(shell, ["billing:read"]);
   const b = shell.chrome.billing;
-  const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "long" });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(currentLocale(), { dateStyle: "long" });
   const billingNote = !b
     ? null
     : b.graceEndsAt
