@@ -2,6 +2,8 @@
 
 Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterations.md
 
+**Next loop (planned 2026-12-03):** [Platform UI plan](platform-ui-plan.md): modern look, sidebar shell, roles and permissions, feature switches, admin and developer console (P1–P12).
+
 **Order (decided 2026-12-02): build first, test last.** Build iterations close with `npm run verify` plus a smoke check; new automated tests, including the fake OpenAI server (I2), wait for the test batch at the end (I2, I18, I19). Rows are picked in table order.
 
 ## Gates

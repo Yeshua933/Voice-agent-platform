@@ -1,0 +1,15 @@
+%% Planned: iteration order and dependencies for the platform UI loop.
+flowchart TB
+  P1["P1 Theme and base components"] --> P2["P2 App shell"]
+  P2 --> P3["P3 Roles and permissions"]
+  P3 --> P4["P4 Feature flags"]
+  P2 --> P5["P5 List and record patterns: Calls"]
+  P5 --> P6["P6 Follow-ups and Knowledge"]
+  P4 --> P7["P7 Business setup area"]
+  P6 --> P7
+  P4 --> P8["P8 Console: businesses"]
+  P8 --> P9["P9 Console: access and audit"]
+  P9 --> P10["P10 Console: developer tools"]
+  P7 --> P11["P11 Branding, sign-in, polish"]
+  P10 --> P11
+  P11 --> P12["P12 Test batch"]

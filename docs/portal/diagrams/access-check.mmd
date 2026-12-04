@@ -1,0 +1,15 @@
+%% Planned: how every server function decides whether a request may run.
+flowchart TD
+  req["Request from the browser"] --> session{"Signed in?"}
+  session -- no --> signin["Send to sign-in"]
+  session -- yes --> area{"Console or business?"}
+  area -- console --> prole{"Platform role has the permission?"}
+  area -- business --> member{"Member of this business, or platform viewing-as?"}
+  member -- no --> nf["Not found"]
+  member -- yes --> brole{"Business role has the permission?"}
+  brole -- no --> deny["Forbidden: hidden in the UI"]
+  brole -- yes --> flag{"Feature on for this business?"}
+  flag -- no --> off["Feature off: hidden in the UI"]
+  flag -- yes --> rls["Query runs under row-level security for this business"]
+  prole -- no --> nf
+  prole -- yes --> audit["Run and write to the audit log"]

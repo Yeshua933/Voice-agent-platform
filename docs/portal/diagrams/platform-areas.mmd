@@ -1,0 +1,19 @@
+%% Planned: the two areas of the portal and what each contains.
+flowchart TB
+  user([Business user]) --> biz
+  staff([Platform staff]) --> console
+  subgraph biz["Business workspace (one business at a time)"]
+    direction TB
+    work["Work: Calls, Follow-ups"]
+    agent["Agent: Knowledge, Tools"]
+    insights["Insights: Quality, Usage"]
+    setup["Setup: Team, Business, Numbers, Branding"]
+  end
+  subgraph console["Admin and developer console (all businesses)"]
+    direction TB
+    tenants["Businesses: overview, features, users, usage"]
+    access["Access: features, roles, platform team"]
+    ops["Operations: rates, health, audit log"]
+    dev["Developer: jobs, events, config, replay"]
+  end
+  console -. "view as (read-only, audited)" .-> biz
