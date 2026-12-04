@@ -1,4 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Bell, Check, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { getNotifications } from "../../server/fns";
 import { useTheme, type ThemeChoice } from "../../lib/theme";
 import { layoutMessages as m } from "../../messages/layout";
 import { Button } from "../ui/button";
@@ -52,18 +55,41 @@ export function UserMenu({ shell, onSignOut }: { shell: Shell; onSignOut: () => 
   );
 }
 
-/** Placeholder until alerts exist: says plainly what will show here. */
+/** Notifications: open cost alerts for platform staff who can see usage (B0); a short note otherwise. */
 export function NotificationsMenu() {
+  const query = useQuery({ queryKey: ["notifications"], queryFn: () => getNotifications(), refetchInterval: 60_000 });
+  const alerts = query.data?.alerts ?? [];
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={m.notifications.button}>
+        <Button variant="ghost" size="icon-sm" aria-label={alerts.length ? `${m.notifications.button}: ${alerts.length}` : m.notifications.button} className="relative" data-testid="notifications">
           <Bell />
+          {alerts.length > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-live text-[10px] font-semibold text-white" data-testid="notification-count">
+              {alerts.length}
+            </span>
+          )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72 p-3">
-        <p className="text-sm font-medium">{m.notifications.empty}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{m.notifications.soon}</p>
+      <DropdownMenuContent align="end" className="w-80 p-1">
+        {alerts.length === 0 ? (
+          <div className="p-2">
+            <p className="text-sm font-medium">{m.notifications.empty}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{m.notifications.soon}</p>
+          </div>
+        ) : (
+          <>
+            <DropdownMenuLabel>{m.notifications.costAlerts}</DropdownMenuLabel>
+            {alerts.map((a) => (
+              <DropdownMenuItem key={a.id} asChild>
+                <Link to="/console/cost-guard" className="flex flex-col items-start gap-0.5">
+                  <span className="text-sm">{m.notifications.alert(a.kind, a.thresholdPct)}</span>
+                  <span className="text-xs text-muted-foreground">{a.period}</span>
+                </Link>
+              </DropdownMenuItem>
+            ))}
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

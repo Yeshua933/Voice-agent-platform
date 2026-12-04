@@ -94,6 +94,7 @@ export const inboxMessages = {
     accepted: "Call accepted",
     greeting_sent: "Greeting sent",
     hang_up: "Hung up",
+    max_length_reached: "Reached the maximum call length",
     realtime_error: "AI error",
     socket_error: "Connection error",
     transcription_failed: "Transcription failed",

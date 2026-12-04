@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Billing B0: cost guard. A daily and monthly platform budget with alerts (in the console's Cost guard page and the bell), an optional stop on new calls at the budget, a 15-minute call limit (the agent says goodbye and hangs up), a limit on repeated calls from one number, a per-business monthly cost alert, and a checklist for the limits set at OpenAI, Twilio and Stripe.
+
 - Portal P12: test batch for the platform UI loop. `npm run verify` now runs 107 tests (was 62): role and colour rules, feature switches and suspension in the database, and browser tests for every role's page access, the shell, the console and branding. Staff can now open the calls assigned to them (the page guard was stricter than the server).
 
 - Portal P11: per-business logo and accent colour (Settings → Branding, when the platform switches branding on; unreadable colours are refused), a banner for suspended businesses, a new sign-in page, and a phone, dark-mode and keyboard polish pass with a skip-to-content link.

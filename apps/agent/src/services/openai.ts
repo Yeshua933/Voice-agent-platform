@@ -24,7 +24,7 @@ export class RealtimeService {
     private readonly urls: RealtimeUrls,
   ) {}
 
-  private callUrl(callId: string, action: "accept" | "reject"): string {
+  private callUrl(callId: string, action: "accept" | "reject" | "hangup"): string {
     return `${this.urls.apiBase}/realtime/calls/${encodeURIComponent(callId)}/${action}`;
   }
 
@@ -54,6 +54,11 @@ export class RealtimeService {
   /** Decline a call (e.g. unknown number). SIP status 603 = decline. */
   async reject(callId: string): Promise<void> {
     await this.post(this.callUrl(callId, "reject"), { status_code: 603 }, "Reject");
+  }
+
+  /** End a call from our side (e.g. it reached the maximum length). */
+  async hangup(callId: string): Promise<void> {
+    await this.post(this.callUrl(callId, "hangup"), {}, "Hang up");
   }
 
   /**

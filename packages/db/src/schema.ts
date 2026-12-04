@@ -351,3 +351,55 @@ export const tenantFeatures = pgTable(
   },
   (t) => [primaryKey({ columns: [t.tenantId, t.key] })],
 );
+
+/**
+ * Platform-wide settings (B0 cost guard, later billing defaults): one JSON value per key, changed
+ * from the console and audited. Not a tenant table; the agent and worker read it.
+ */
+export const platformSettings = pgTable("platform_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedBy: text("updated_by").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Cost alerts (B0): raised once per kind, scope and period at each threshold, e.g. the platform's
+ * spend for 2026-12-04 passing 80% of the daily budget. Acknowledged from the console.
+ */
+export const costAlerts = pgTable(
+  "cost_alerts",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    kind: text("kind").notNull(),
+    /** Business ID, or "platform". */
+    scope: text("scope").notNull(),
+    /** Day (YYYY-MM-DD) or month (YYYY-MM) the alert is about. */
+    period: text("period").notNull(),
+    thresholdPct: integer("threshold_pct").notNull(),
+    spentUsd: money("spent_usd").notNull(),
+    limitUsd: money("limit_usd").notNull(),
+    createdAt: createdAt(),
+    acknowledgedBy: text("acknowledged_by"),
+    acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("cost_alerts_once_uq").on(t.kind, t.scope, t.period, t.thresholdPct)],
+);
+
+/**
+ * What the cost guard did (B0): calls ended at the maximum length, calls refused because one
+ * number called too often or the budget stop was on. Never stores a phone number.
+ */
+export const guardEvents = pgTable(
+  "guard_events",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    kind: text("kind").notNull(),
+    /** The business concerned (named like admin_audit's: this is a platform table, not a tenant table). */
+    subjectTenantId: text("subject_tenant_id").references(() => tenants.id),
+    openaiCallId: text("openai_call_id"),
+    detail: jsonb("detail").notNull().default({}),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("guard_events_at_idx").on(t.at)],
+);

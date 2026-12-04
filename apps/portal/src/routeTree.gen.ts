@@ -25,6 +25,7 @@ import { Route as AppCallsCallIdRouteImport } from './routes/_app/calls.$callId'
 import { Route as AppConsoleIndexRouteImport } from './routes/_app/console.index'
 import { Route as AppConsoleAuditRouteImport } from './routes/_app/console.audit'
 import { Route as AppConsoleConfigRouteImport } from './routes/_app/console.config'
+import { Route as AppConsoleCostGuardRouteImport } from './routes/_app/console.cost-guard'
 import { Route as AppConsoleEventsRouteImport } from './routes/_app/console.events'
 import { Route as AppConsoleFeaturesRouteImport } from './routes/_app/console.features'
 import { Route as AppConsoleHealthRouteImport } from './routes/_app/console.health'
@@ -123,6 +124,11 @@ const AppConsoleAuditRoute = AppConsoleAuditRouteImport.update({
 const AppConsoleConfigRoute = AppConsoleConfigRouteImport.update({
   id: '/config',
   path: '/config',
+  getParentRoute: () => AppConsoleRoute,
+} as any)
+const AppConsoleCostGuardRoute = AppConsoleCostGuardRouteImport.update({
+  id: '/cost-guard',
+  path: '/cost-guard',
   getParentRoute: () => AppConsoleRoute,
 } as any)
 const AppConsoleEventsRoute = AppConsoleEventsRouteImport.update({
@@ -242,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/calls/$callId': typeof AppCallsCallIdRoute
   '/console/audit': typeof AppConsoleAuditRoute
   '/console/config': typeof AppConsoleConfigRoute
+  '/console/cost-guard': typeof AppConsoleCostGuardRoute
   '/console/events': typeof AppConsoleEventsRoute
   '/console/features': typeof AppConsoleFeaturesRoute
   '/console/health': typeof AppConsoleHealthRoute
@@ -276,6 +283,7 @@ export interface FileRoutesByTo {
   '/calls/$callId': typeof AppCallsCallIdRoute
   '/console/audit': typeof AppConsoleAuditRoute
   '/console/config': typeof AppConsoleConfigRoute
+  '/console/cost-guard': typeof AppConsoleCostGuardRoute
   '/console/events': typeof AppConsoleEventsRoute
   '/console/features': typeof AppConsoleFeaturesRoute
   '/console/health': typeof AppConsoleHealthRoute
@@ -315,6 +323,7 @@ export interface FileRoutesById {
   '/_app/calls/$callId': typeof AppCallsCallIdRoute
   '/_app/console/audit': typeof AppConsoleAuditRoute
   '/_app/console/config': typeof AppConsoleConfigRoute
+  '/_app/console/cost-guard': typeof AppConsoleCostGuardRoute
   '/_app/console/events': typeof AppConsoleEventsRoute
   '/_app/console/features': typeof AppConsoleFeaturesRoute
   '/_app/console/health': typeof AppConsoleHealthRoute
@@ -354,6 +363,7 @@ export interface FileRouteTypes {
     | '/calls/$callId'
     | '/console/audit'
     | '/console/config'
+    | '/console/cost-guard'
     | '/console/events'
     | '/console/features'
     | '/console/health'
@@ -388,6 +398,7 @@ export interface FileRouteTypes {
     | '/calls/$callId'
     | '/console/audit'
     | '/console/config'
+    | '/console/cost-guard'
     | '/console/events'
     | '/console/features'
     | '/console/health'
@@ -426,6 +437,7 @@ export interface FileRouteTypes {
     | '/_app/calls/$callId'
     | '/_app/console/audit'
     | '/_app/console/config'
+    | '/_app/console/cost-guard'
     | '/_app/console/events'
     | '/_app/console/features'
     | '/_app/console/health'
@@ -572,6 +584,13 @@ declare module '@tanstack/react-router' {
       path: '/config'
       fullPath: '/console/config'
       preLoaderRoute: typeof AppConsoleConfigRouteImport
+      parentRoute: typeof AppConsoleRoute
+    }
+    '/_app/console/cost-guard': {
+      id: '/_app/console/cost-guard'
+      path: '/cost-guard'
+      fullPath: '/console/cost-guard'
+      preLoaderRoute: typeof AppConsoleCostGuardRouteImport
       parentRoute: typeof AppConsoleRoute
     }
     '/_app/console/events': {
@@ -746,6 +765,7 @@ const AppCallsRouteWithChildren = AppCallsRoute._addFileChildren(
 interface AppConsoleRouteChildren {
   AppConsoleAuditRoute: typeof AppConsoleAuditRoute
   AppConsoleConfigRoute: typeof AppConsoleConfigRoute
+  AppConsoleCostGuardRoute: typeof AppConsoleCostGuardRoute
   AppConsoleEventsRoute: typeof AppConsoleEventsRoute
   AppConsoleFeaturesRoute: typeof AppConsoleFeaturesRoute
   AppConsoleHealthRoute: typeof AppConsoleHealthRoute
@@ -763,6 +783,7 @@ interface AppConsoleRouteChildren {
 const AppConsoleRouteChildren: AppConsoleRouteChildren = {
   AppConsoleAuditRoute: AppConsoleAuditRoute,
   AppConsoleConfigRoute: AppConsoleConfigRoute,
+  AppConsoleCostGuardRoute: AppConsoleCostGuardRoute,
   AppConsoleEventsRoute: AppConsoleEventsRoute,
   AppConsoleFeaturesRoute: AppConsoleFeaturesRoute,
   AppConsoleHealthRoute: AppConsoleHealthRoute,

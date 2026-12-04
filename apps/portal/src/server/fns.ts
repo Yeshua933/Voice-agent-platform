@@ -12,6 +12,7 @@ import { discardDraft, listGaps, listVersions, publishDraft, restoreAsDraft, sav
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
 import { BUSINESS_ROLES, PLATFORM_ROLES, type BusinessPermission, type PlatformPermission } from "../lib/access";
 import { readableCallTenant } from "./guard";
+import { PROVIDER_CHECKS, acknowledge, costGuardView, openAlerts, saveSettings, setProviderCheck } from "./cost-guard";
 import { callTimeline, configView, jobs, recentCalls, replay, replayAvailable, retryJob } from "./developer";
 import { auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
 import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
@@ -677,3 +678,55 @@ export const saveBranding = createServerFn({ method: "POST" })
     await withAdmin(pool, (db) => db.update(schema.tenants).set({ accentColor: data.accent?.toLowerCase() || null, logoData: data.logo }).where(eq(schema.tenants.id, tenantId)));
     return { ok: true };
   });
+
+// ---- Cost guard (billing plan B0). usage:read sees it; budget:manage changes it. Every change
+// is audited.
+
+export const getCostGuard = createServerFn({ method: "GET" }).handler(async () => {
+  const me = await requireAdmin("usage:read");
+  return { ...(await costGuardView()), canEdit: canPlatform(me, "budget:manage") };
+});
+
+const usd = z.coerce.number().min(0).max(100_000);
+export const saveCostGuardSettings = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      dailyBudgetUsd: usd,
+      monthlyBudgetUsd: usd,
+      stopNewCallsAtBudget: z.boolean(),
+      maxCallMinutes: z.coerce.number().int().min(0).max(240),
+      repeatCallerLimit: z.coerce.number().int().min(0).max(1000),
+      repeatCallerWindowMinutes: z.coerce.number().int().min(1).max(1440),
+      businessMonthlyAlertUsd: usd,
+    }),
+  )
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("budget:manage");
+    await saveSettings(data, me.email);
+    await audit(me.email, `cost_guard_settings: ${JSON.stringify(data)}`, null);
+    return { ok: true };
+  });
+
+export const setProviderLimitCheck = createServerFn({ method: "POST" })
+  .validator(z.object({ key: z.enum(PROVIDER_CHECKS), confirmed: z.boolean() }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("budget:manage");
+    await setProviderCheck(data.key, data.confirmed, me.email);
+    await audit(me.email, `provider_check_${data.confirmed ? "confirmed" : "cleared"}:${data.key}`, null);
+    return { ok: true };
+  });
+
+export const acknowledgeCostAlert = createServerFn({ method: "POST" })
+  .validator(z.object({ id: z.coerce.number().int().positive() }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("budget:manage");
+    await acknowledge(data.id, me.email);
+    return { ok: true };
+  });
+
+/** The bell: open cost alerts for staff who can see usage; nothing for everyone else. */
+export const getNotifications = createServerFn({ method: "GET" }).handler(async () => {
+  const me = await currentUser(getRequest());
+  if (!me || !canPlatform(me, "usage:read")) return { alerts: [] };
+  return { alerts: await openAlerts() };
+});

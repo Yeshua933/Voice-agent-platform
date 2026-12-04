@@ -106,6 +106,13 @@
       "when": 1796355570638,
       "tag": "0014_tenant_branding",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796393468023,
+      "tag": "0015_cost_guard",
+      "breakpoints": true
     }
   ]
 }

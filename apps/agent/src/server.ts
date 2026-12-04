@@ -5,7 +5,9 @@ import { claimCall } from "./calls.js";
 import { CallSession } from "./session.js";
 import { addCallEvent, setCallStatus, sweepAbandonedCalls } from "./transcript.js";
 import { RealtimeService } from "./services/openai.js";
-import { calledNumber, maskedCaller } from "./sip.js";
+import { calledNumber, callerNumber, maskedCaller } from "./sip.js";
+import { GuardSettings, RepeatCallerLimiter, budgetStopped } from "./guard.js";
+import { recordGuardEvent } from "@vap/db";
 
 const key = process.env.OPENAI_API_KEY;
 const secret = process.env.OPENAI_WEBHOOK_SECRET;
@@ -71,6 +73,17 @@ const server = createServer(async (req, res) => {
   }
   const openaiCallId = event.data.call_id;
   const number = calledNumber(event.data.sip_headers);
+
+  // Cost guard (B0): refuse before anything is recorded or accepted. Fails open: if the settings
+  // cannot be read, the call goes ahead (a missed call costs the business more than a minute does).
+  const refusal = await guardRefusal(openaiCallId, callerNumber(event.data.sip_headers)).catch(() => null);
+  if (refusal) {
+    console.warn(`Rejecting call ${openaiCallId}: ${refusal}`);
+    await realtime.reject(openaiCallId).catch(() => console.error(`Could not reject call ${openaiCallId}`));
+    await recordGuardEvent(pool, { kind: refusal, openaiCallId, detail: { calledNumber: number } }).catch(() => undefined);
+    res.writeHead(200).end();
+    return;
+  }
   let claim: Awaited<ReturnType<typeof claimCall>>;
   try {
     claim = number
@@ -106,6 +119,20 @@ const server = createServer(async (req, res) => {
   await setCallStatus(pool, call, "live").catch(() => console.error(`Could not mark call ${openaiCallId} live`));
   await addCallEvent(pool, call, "accepted").catch(() => console.error(`Could not log accept for ${openaiCallId}`));
   const session = new CallSession(pool, call, openaiCallId, models, costSettings);
+  // Maximum call length (B0): ask the agent to say goodbye, then hang up a few seconds later.
+  const maxMinutes = (await guard.get().catch(() => null))?.maxCallMinutes ?? 0;
+  if (maxMinutes > 0) {
+    const timer = setTimeout(() => {
+      if (session.isEnded) return;
+      session.sayGoodbyeForLength();
+      void recordGuardEvent(pool, { kind: "max_length", tenantId: call.tenantId, openaiCallId, detail: { minutes: maxMinutes } }).catch(() => undefined);
+      setTimeout(() => {
+        if (!session.isEnded) void realtime.hangup(openaiCallId).catch(() => console.error(`Could not hang up call ${openaiCallId}`));
+      }, goodbyeMs).unref();
+    }, maxMinutes * 60_000 * lengthScale);
+    timer.unref();
+    session.onEnd(() => clearTimeout(timer));
+  }
   try {
     const sideband = realtime.openSideband(openaiCallId, call.profile, {
       onOpen: () => session.greetingSent(),
@@ -126,6 +153,23 @@ const server = createServer(async (req, res) => {
   res.writeHead(200).end();
 });
 server.requestTimeout = 15000;
+
+const guard = new GuardSettings(pool);
+const repeatCallers = new RepeatCallerLimiter();
+/** Test hook: scale the maximum call length down (e.g. 0.001) so a test call reaches it quickly. */
+const lengthScale = Number(process.env.GUARD_LENGTH_SCALE ?? 1);
+const goodbyeMs = Number(process.env.GUARD_GOODBYE_MS ?? 8000);
+
+/** Why the cost guard refuses this call, or null to let it through. */
+async function guardRefusal(openaiCallId: string, caller: string | null): Promise<"budget_stop" | "repeat_caller" | null> {
+  const settings = await guard.get();
+  if (await budgetStopped(pool, settings)) return "budget_stop";
+  if (caller && !repeatCallers.check(caller, openaiCallId, settings.repeatCallerLimit, settings.repeatCallerWindowMinutes).allowed) return "repeat_caller";
+  return null;
+}
+setInterval(() => {
+  void guard.get().then((s) => repeatCallers.sweep(s.repeatCallerWindowMinutes)).catch(() => undefined);
+}, 60_000).unref();
 server.listen(port, () => console.info(`Listening on port ${port}`));
 
 // Calls still ringing or live long after they started lost their socket (e.g. agent restart).

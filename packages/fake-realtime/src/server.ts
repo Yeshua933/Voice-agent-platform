@@ -49,6 +49,7 @@ export async function startFakeRealtime(options: {
     return done.get(callId)!;
   };
 
+  const sockets = new Map<string, WebSocket>();
   const server: Server = createServer((req, res) => {
     let raw = "";
     req.on("data", (c) => (raw += c));
@@ -60,6 +61,9 @@ export async function startFakeRealtime(options: {
         body = null;
       }
       requests.push({ method: req.method ?? "", url: req.url ?? "", body });
+      // Hang-up from the agent (e.g. maximum call length): close that call's sideband socket.
+      const hangup = (req.url ?? "").match(/\/realtime\/calls\/([^/]+)\/hangup$/);
+      if (hangup) sockets.get(decodeURIComponent(hangup[1]!))?.close(1000);
       const accept = (req.url ?? "").match(/\/realtime\/calls\/([^/]+)\/accept$/);
       const status = accept ? (options.acceptStatus?.(decodeURIComponent(accept[1]!)) ?? 200) : 200;
       log(`${req.method} ${req.url} → ${status}`);
@@ -71,6 +75,8 @@ export async function startFakeRealtime(options: {
   wss.on("connection", (ws: WebSocket, req) => {
     const callId = new URL(req.url ?? "", "http://x").searchParams.get("call_id") ?? "unknown";
     log(`sideband open for ${callId}`);
+    sockets.set(callId, ws);
+    ws.once("close", () => sockets.delete(callId));
     const toolOutputs: Array<Record<string, unknown>> = [];
     let started = false;
     ws.on("message", (data) => {
