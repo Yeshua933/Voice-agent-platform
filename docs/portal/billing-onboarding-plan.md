@@ -1,0 +1,213 @@
+---
+aliases: [billing plan, subscriptions, payments, pricing model, Stripe, onboarding plan, client onboarding, sign-up, trial]
+reviewed: 2026-12-04
+---
+
+# Billing and onboarding plan: plans, usage, payments and getting a business live
+
+**One-line:** a 14-iteration loop that adds subscription plans with included minutes and overage, usage metering, payments through Stripe in test mode, a subscription lifecycle tied to suspension, Spanish screens for businesses, and a guided onboarding from first contact to the first real call.
+
+**Up:** [Platform UI plan](platform-ui-plan.md) (done 2026-12-04). This loop builds on its roles, feature switches, settings area and admin console.
+
+**Status (2026-12-04):** `plan`. Nothing below is built. Taking real money is blocked by owner gates G1 and G2 (prices, legal and tax); everything else can be built and tested in test mode.
+
+## What this plan assumes from earlier decisions
+
+The vault notes already settle these points, so the plan follows them:
+
+- **Market and currency:** Mexican small businesses, priced in **MXN** (`voice-agent-platform/financials/README.md`).
+- **Shape of the price:** a monthly package with **included minutes plus a per-minute overage**, possibly a setup charge; never "unlimited calls" (financials).
+- **Packages are hypotheses:** Basic, Professional, Advanced; prices not set (`voice-agent-platform/business/README.md`).
+- **Who onboards clients:** the business partner owns sales and client onboarding, so onboarding must work **assisted first** (staff set it up with the client) and self-serve later.
+- **No paid customers yet:** legal and tax structure and the partnership agreement must be documented before charging anyone (business notes).
+
+## The model in short
+
+- **Plans are data, not code.** A plan has a monthly price in MXN, included minutes, an overage rate per minute, limits (phone numbers, team seats) and the features it turns on. Changing prices never needs a deploy.
+- **Plans grant features.** A plan's features become the defaults for its businesses. Decision order for any feature: platform kill switch, then the business's own setting (set by staff), then the **plan**, then the catalog default.
+- **Usage is minutes.** Each call's billable minutes come from its start and end (rounded up per started minute, like Twilio). Businesses see minutes, never our costs (gate D3 still holds).
+- **Stripe does the money.** Checkout to subscribe, the Customer Portal to change card or see invoices, Billing meters for overage. Our database keeps the subscription state from Stripe's signed webhooks; the portal never trusts the browser about payment.
+- **Not paying suspends calls, not data.** Past due starts a grace period; after it, the business is suspended with reason "billing" (the P8 suspension), its portal stays readable, and paying reactivates it at once.
+
+![State diagram of a subscription: onboarding, trial, active, past due, suspended and canceled, with payment success and failure moving between them; suspended refuses calls but keeps the portal readable.](diagrams/subscription-lifecycle.svg)
+
+*Planned. Source: [subscription-lifecycle.mmd](diagrams/subscription-lifecycle.mmd).*
+
+## Recommendations behind the choices
+
+- **Stripe over Mercado Pago.** Stripe operates in Mexico (MXN cards; OXXO cash vouchers and bank transfers as options), and it has usage-based billing, hosted Checkout, a hosted customer portal and signed webhooks, which removes most of the payment code we would otherwise write. Mercado Pago is familiar to Mexican buyers but its subscriptions are fixed-amount, so overage would be manual. The billing code sits behind one provider interface, so Mercado Pago can be added later if buyers ask for it.
+- **CFDI invoices are separate.** Mexican businesses usually need a CFDI (factura). Stripe does not issue CFDIs; that needs a Mexican entity and an authorised provider (PAC). Who charges and who invoices is part of gate G2; the plan leaves a hook (`invoice issued` event) and does not build CFDI.
+- **A free trial with included minutes, card at the end.** Lower friction for small businesses that are unsure; the trial's minutes are capped so it cannot run up costs.
+- **Assisted onboarding first.** The same wizard works when staff fill it in with the client on a call, and when the owner does it alone. Self-serve sign-up comes last and stays behind a feature switch.
+- **Call forwarding first, new numbers second.** Mexican numbers need a regulatory bundle and none were available in the area code (`docs/costs.md`); forwarding the business's existing number to a platform number is the default. Buying numbers through Twilio's API is built but off until gate G5.
+
+## Onboarding
+
+Onboarding is a checklist the business can see and staff can track. Every step saves as it goes, so it can stop and resume.
+
+![Flowchart: staff add the business and invite the owner, or the owner signs up; both reach the onboarding wizard (profile, hours and services, common questions, greeting and privacy notice, plan and trial, phone number, test call); the go-live checklist either passes to live or shows what is missing.](diagrams/onboarding-flow.svg)
+
+*Planned. Source: [onboarding-flow.mmd](diagrams/onboarding-flow.mmd).*
+
+The go-live checklist below lists what must be true before real callers reach the agent.
+
+| Check | Why |
+|---|---|
+| Knowledge published, with hours and at least one service | The agent has something true to say |
+| Greeting includes the privacy notice | Callers are told the call is transcribed (gate H2) |
+| A phone number is active and forwarding was tested | Calls arrive at the agent |
+| A test call reached the agent and appears in Calls | The whole path works end to end |
+| A plan is chosen (trial or paid) | Usage is covered |
+| At least one person besides the owner, or the owner confirmed working alone | Follow-ups have someone to do them |
+
+## Owner gates
+
+The loop stops at a gate until the owner records a decision in the tracker. Each has a default the loop may use if the owner writes "use default".
+
+| ID | Gate | Blocks | Default |
+|---|---|---|---|
+| G1 | Commercial terms: plan names, MXN monthly prices, included minutes, overage per minute, setup fee, trial length and minutes | Real prices on screen | Placeholder plans "Básico" and "Profesional" with test prices, labelled not for sale; 14-day trial with 60 minutes |
+| G2 | Legal and tax: which entity charges, CFDI invoicing, terms of service, the partners' agreement | Live mode (real money) | Build and test in Stripe test mode only |
+| G3 | Stripe account and test keys in `.env` (the owner creates the account) | B4 onward against Stripe itself | Build against a local fake Stripe server, like the fake OpenAI server |
+| G4 | Email provider and sending domain (for example Resend, Postmark or Amazon SES) | Real emails | Emails go to a development outbox shown in the console |
+| G5 | Buying phone numbers through the Twilio API (costs money per number) | Automatic numbers | Staff assign numbers by hand; forwarding instructions for the business |
+| G6 | Spanish for business screens | B9 | Business screens in Mexican Spanish by default, English per user; the console stays in English |
+
+## Iterations
+
+Each iteration is one pull request, run by the loop below. The order follows the dependencies shown here.
+
+![Flowchart of iteration order: B1 plans, then usage (B2) and the billing layer (B3, B4); the business billing page (B5) leads to overage (B6) and lifecycle (B7, which also needs email, B8); Spanish (B9) and email lead to onboarding (B10–B12); self-serve sign-up (B13) needs lifecycle and phone setup; B14 tests everything.](diagrams/billing-iteration-order.svg)
+
+*Planned. Source: [billing-iteration-order.mmd](diagrams/billing-iteration-order.mmd).*
+
+### B1: Plans and entitlements
+
+Tables `plans` (key, name, MXN monthly price, included minutes, overage per minute, number and seat limits, trial days and minutes, active, public) and `plan_features`; `subscriptions` (business, plan, status, trial end, current period, provider ids). Feature decision order gains the plan step. Console **Plans** page (`billing:manage`, a new platform permission for Platform owner and Billing). Seed the G1 placeholder plans. Every existing business gets a "Piloto" plan that matches today (all current features, no charge).
+
+**Done when:** a plan change on a business changes its features as the decision order says; prices are data.
+
+### B2: Usage metering and limits
+
+Billable minutes per call; a daily usage roll-up per business; a business **Usage** page (minutes used of included, by day; no money); in-app notices at 80% and 100% of included minutes; console usage against plan.
+
+**Done when:** usage matches the calls table for a test month, and the 80% notice shows once.
+
+### B3: Billing layer and fake Stripe
+
+A `billing` module with one provider interface; a local fake Stripe server (customers, prices, Checkout, portal, subscriptions, meter events, signed webhooks) for development and tests; webhook endpoint with signature check and an idempotent `billing_events` log; subscription state kept from events only.
+
+**Done when:** a fake subscription created, renewed and failed moves the business through the states in the diagram, and replaying a webhook changes nothing.
+
+### B4: Stripe test mode
+
+The same calls against Stripe's test mode when G3 keys are set: products and prices synced from plans, Checkout sessions, Customer Portal sessions, meters. A console check that the keys work and the webhook is reachable.
+
+**Done when:** a test card subscribes a business through Checkout and the webhook marks it active (G3); without keys, the fake server is used.
+
+### B5: Business billing page
+
+**Settings → Billing** (`billing:read`, Owner): current plan, status, trial days left, minutes used of included, next invoice estimate, invoices, change plan (with proration shown before confirming), manage payment method (Customer Portal), cancel at period end.
+
+**Done when:** an owner can start, change and cancel a plan in test mode; Admin and below cannot see the page.
+
+### B6: Overage and invoices
+
+A worker job reports each business's minutes to the provider before the period closes; invoices show included and overage lines; a console reconciliation view (our minutes against billed minutes, per business and month); staff credits, discounts and complimentary plans (`billing:manage`, audited).
+
+**Done when:** a test month with overage produces an invoice whose overage line equals our count.
+
+### B7: Subscription lifecycle
+
+Trial ending, past due with a grace period (default 7 days), automatic suspension with reason "billing", reactivation on payment, cancellation at period end, and data kept after cancellation per the retention rules. Console **Billing** dashboard: monthly recurring revenue, trials ending this week, past due, suspended for billing.
+
+**Done when:** each arrow in the lifecycle diagram is exercised with the fake provider and leaves the right banner, emails and audit entries.
+
+### B8: Transactional email
+
+A mail provider interface with a development outbox (console **Developer → Outbox**); templates in Spanish and English: team invite, sign-in link, welcome, trial ending, payment failed, suspended, reactivated, receipt link. Real sending once G4 is set. Unsubscribe is not needed for these service emails, but every email says why it was sent.
+
+**Done when:** each lifecycle event sends its email to the outbox in the recipient's language.
+
+### B9: Spanish for business screens
+
+A Mexican Spanish catalogue for every business-facing screen (calls, follow-ups, knowledge, settings, sign-in, onboarding), language chosen per user with Spanish the default for business users; dates, numbers and money in `es-MX`. The console stays in English. Messages files already exist per screen, so this is translation plus a language switch.
+
+**Done when:** every business screen has no English left in Spanish mode, checked by a test that compares the catalogues' keys.
+
+### B10: Onboarding foundation
+
+An `onboarding` record per business (steps, who did each, when), staff-assisted creation (console **Add a business** becomes the first onboarding step: plan, owner invite email), and a **Getting started** checklist on the business's Calls page until it goes live. Console **Onboarding** page: every business by stage, and ones stuck more than three days.
+
+**Done when:** a business created by staff shows its checklist to the owner, and the console shows its stage.
+
+### B11: Onboarding wizard
+
+The owner's (or staff's) wizard: business profile, hours and services, common questions, greeting and privacy notice, plan and trial. It writes a Knowledge draft as it goes and publishes it at the end. Resumable; each step explains what the agent will say, with a preview.
+
+**Done when:** a new business can go from empty to a published Knowledge version without opening the Knowledge page.
+
+### B12: Phone setup and go-live
+
+Staff assign a platform number (automatic purchase behind G5); the business gets forwarding instructions for its carrier and its number; the portal recognises the first test call to the new number and ticks the step; the go-live checklist above; the business moves to **Live**.
+
+**Done when:** a replayed test call to the assigned number ticks "test call" and the business can go live; a business missing a check cannot.
+
+### B13: Self-serve sign-up
+
+Public sign-up behind a feature switch (or an invite code from the partner): email verification, business creation, then the wizard and trial. Rate limits and one trial per email domain and per phone number.
+
+**Done when:** a new owner can sign up, finish the wizard and start a trial without staff, and a second trial from the same email is refused.
+
+### B14: Test batch
+
+As in earlier loops, new automated tests wait until the end: plan and entitlement tests, usage rounding, webhook signature and idempotency, every lifecycle transition with the fake provider, email per event and language, Spanish catalogue completeness, onboarding resume, go-live blocking, sign-up abuse limits, and browser tests for the billing page, the wizard and the console billing pages.
+
+**Done when:** `npm run verify` passes with the new tests.
+
+## Deferred
+
+Not in this loop: CFDI invoices (needs gate G2 and a PAC), Mercado Pago, annual plans, reseller or partner commission tracking, sales tax handling beyond what Stripe Tax offers, and in-product upgrade prompts.
+
+## Loop protocol (for the agent)
+
+Same as the [platform UI loop](platform-ui-plan.md#loop-protocol-for-the-agent), with two additions:
+
+1. Run from the agent worktree `~/Projects/.worktrees/Voice-agent-platform`. Pick the first `todo` row whose dependencies are `done` and whose gate is cleared (`cleared` or `use default`); if a gate blocks it, report the gate and stop.
+2. Never use live Stripe keys, never send a real email, and never buy a phone number while the matching gate is open. Before running tests, wait until no other session is using the shared test database.
+
+Start it with:
+
+```text
+/loop Work the billing and onboarding loop: follow "Loop protocol (for the agent)" in docs/portal/billing-onboarding-plan.md on origin/main of the voice agent repo (agent worktree ~/Projects/.worktrees/Voice-agent-platform). One iteration per run, merge, continue.
+```
+
+## Tracker
+
+Gates: `open`, `use default`, `cleared` (with the decision). Statuses: `todo`, `in_progress`, `done`, `blocked`.
+
+| Gate | Status | Decision |
+|---|---|---|
+| G1 | open | |
+| G2 | open | |
+| G3 | open | |
+| G4 | open | |
+| G5 | open | |
+| G6 | open | |
+
+| ID | Iteration | Depends on | Gate | Status | PR | Updated | Notes |
+|---|---|---|---|---|---|---|---|
+| B1 | Plans and entitlements | — | G1 | todo | | | |
+| B2 | Usage metering and limits | B1 | — | todo | | | |
+| B3 | Billing layer and fake Stripe | B1 | — | todo | | | |
+| B4 | Stripe test mode | B3 | G3 | todo | | | |
+| B5 | Business billing page | B2, B4 | — | todo | | | |
+| B6 | Overage and invoices | B5 | — | todo | | | |
+| B7 | Subscription lifecycle | B5, B8 | — | todo | | | |
+| B8 | Transactional email | — | G4 | todo | | | |
+| B9 | Spanish for business screens | — | G6 | todo | | | |
+| B10 | Onboarding foundation | B8, B9 | — | todo | | | |
+| B11 | Onboarding wizard | B10 | — | todo | | | |
+| B12 | Phone setup and go-live | B11 | G5 | todo | | | |
+| B13 | Self-serve sign-up | B7, B12 | — | todo | | | |
+| B14 | Test batch | B6, B13 | — | todo | | | |

@@ -1,0 +1,18 @@
+%% Planned: iteration order and dependencies for the billing and onboarding loop.
+flowchart TB
+  B1["B1 Plans and entitlements"] --> B2["B2 Usage metering"]
+  B1 --> B3["B3 Billing layer and fake Stripe"]
+  B3 --> B4["B4 Stripe test mode"]
+  B2 --> B5["B5 Business billing page"]
+  B4 --> B5
+  B5 --> B6["B6 Overage and invoices"]
+  B5 --> B7["B7 Subscription lifecycle"]
+  B8["B8 Transactional email"] --> B7
+  B9["B9 Spanish for businesses"] --> B10["B10 Onboarding foundation"]
+  B8 --> B10
+  B10 --> B11["B11 Onboarding wizard"]
+  B11 --> B12["B12 Phone setup and go-live"]
+  B7 --> B13["B13 Self-serve sign-up"]
+  B12 --> B13
+  B13 --> B14["B14 Test batch"]
+  B6 --> B14

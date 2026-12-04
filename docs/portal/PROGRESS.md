@@ -2,7 +2,9 @@
 
 Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterations.md
 
-**Next loop (planned 2026-12-03):** [Platform UI plan](platform-ui-plan.md): modern look, sidebar shell, roles and permissions, feature switches, admin and developer console (P1–P12).
+**Platform UI loop (done 2026-12-04):** [Platform UI plan](platform-ui-plan.md), P1–P12.
+
+**Next loop (planned 2026-12-04):** [Billing and onboarding plan](billing-onboarding-plan.md): plans with included minutes and overage, usage, Stripe in test mode, subscription lifecycle, Spanish for businesses, assisted onboarding to the first real call (B1–B14). Waits on owner gates G1–G6.
 
 **Order (decided 2026-12-02): build first, test last.** Build iterations close with `npm run verify` plus a smoke check; new automated tests, including the fake OpenAI server (I2), wait for the test batch at the end (I2, I18, I19). Rows are picked in table order.
 
