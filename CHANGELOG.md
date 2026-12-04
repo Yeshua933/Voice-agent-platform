@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Portal P3: roles and permissions. Business roles Owner, Admin, Manager, Staff and Viewer; platform roles Platform owner, Developer, Support and Billing in a new `platform_staff` table (PLATFORM_ADMIN_EMAILS now only bootstraps the first owner). Every server function checks a named permission; Staff see only follow-ups assigned to them; viewing a business as platform staff is read-only. `npm run db:seed-roles` adds one test user per role.
+
 - Portal P2: sidebar navigation grouped by Work, Agent, Setup and Platform, a business switcher, breadcrumbs, Ctrl+K search for pages and calls, and an account menu with a light/dark/system theme choice.
 
 - Portal P1: neutral theme (light and dark, blue accent, Inter) and Radix-based base components: dialog, sheet, menu, tooltip, tabs, switch, checkbox, command palette, toasts.

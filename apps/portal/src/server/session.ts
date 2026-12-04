@@ -1,22 +1,39 @@
-import { allTenants } from "./admin";
+import { eq } from "drizzle-orm";
+import { schema, withAdmin } from "@vap/db";
+import {
+  BUSINESS_ROLE_PERMISSIONS,
+  PLATFORM_ROLE_PERMISSIONS,
+  toBusinessRole,
+  viewAsPermissions,
+  type BusinessPermission,
+  type BusinessRole,
+  type PlatformPermission,
+  type PlatformRole,
+} from "../lib/access";
+import { allTenants, audit } from "./admin";
 import { auth, authPool } from "./auth";
+import { pool } from "./db";
 
-export type Role = "owner" | "viewer";
-
-/** Cookie holding the business a platform admin is viewing ("view as admin"). */
+/** Cookie holding the business a platform staff member is viewing ("view as"). */
 export const VIEW_AS_COOKIE = "vap_view_as";
 
 /**
- * Platform admins are listed by email in PLATFORM_ADMIN_EMAILS (comma-separated).
- * Development falls back to the seeded admin@platform.test. Gate D3: only admins see costs.
+ * Platform role from the platform_staff table. PLATFORM_ADMIN_EMAILS (development falls back to
+ * admin@platform.test) only bootstraps: a listed email with no row becomes platform owner once,
+ * and that is written to the audit log.
  */
-function isPlatformAdmin(email: string): boolean {
-  const configured = process.env.PLATFORM_ADMIN_EMAILS ?? (import.meta.env.DEV ? "admin@platform.test" : "");
-  return configured
+async function platformRoleFor(email: string): Promise<PlatformRole | null> {
+  const key = email.toLowerCase();
+  const rows = await withAdmin(pool, (db) => db.select({ role: schema.platformStaff.role }).from(schema.platformStaff).where(eq(schema.platformStaff.email, key)));
+  if (rows[0]) return rows[0].role;
+  const bootstrap = (process.env.PLATFORM_ADMIN_EMAILS ?? (import.meta.env.DEV ? "admin@platform.test" : ""))
     .split(",")
     .map((e) => e.trim().toLowerCase())
-    .filter(Boolean)
-    .includes(email.toLowerCase());
+    .filter(Boolean);
+  if (!bootstrap.includes(key)) return null;
+  await withAdmin(pool, (db) => db.insert(schema.platformStaff).values({ email: key, role: "platform_owner", addedBy: "PLATFORM_ADMIN_EMAILS" }).onConflictDoNothing());
+  await audit(key, "bootstrap_platform_owner", null);
+  return "platform_owner";
 }
 
 function readCookie(request: Request, name: string): string | null {
@@ -31,26 +48,27 @@ function readCookie(request: Request, name: string): string | null {
 export interface Membership {
   tenantId: string;
   name: string;
-  role: Role;
+  /** The user's role in this business; "view_as" when platform staff are looking without a membership. */
+  role: BusinessRole | "view_as";
+  permissions: BusinessPermission[];
 }
 
 export interface PortalUser {
   userId: string;
   email: string;
-  /** Platform admin (you): sees costs and every business through "view as admin". */
+  /** Platform staff: any platform role (owner, developer, support, billing). */
   isPlatformAdmin: boolean;
-  /** Businesses the user can open. For a platform admin: every business (as owner), not memberships. */
+  platformRole: PlatformRole | null;
+  platformPermissions: PlatformPermission[];
+  /** Businesses the user can open: their memberships, plus every business for staff who may view as. */
   memberships: Membership[];
   /** The business the user is looking at. */
   active: Membership | null;
-  /** True when a platform admin is looking at a business they are not a member of (banner + audit). */
+  /** True when platform staff are looking at a business they are not a member of (banner + audit). */
   viewingAsAdmin: boolean;
 }
 
-/**
- * The signed-in user, their businesses (organization ID = tenant ID) and role in each.
- * Better Auth roles: owner/admin → "owner" (can edit), member → "viewer" (read-only).
- */
+/** The signed-in user, their businesses (organization ID = tenant ID), roles and permissions. */
 export async function currentUser(request: Request): Promise<PortalUser | null> {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return null;
@@ -61,29 +79,43 @@ export async function currentUser(request: Request): Promise<PortalUser | null> 
       ORDER BY o."name"`,
     [session.user.id],
   );
-  const own = rows.rows.map((r) => ({
-    tenantId: r.tenant_id,
-    name: r.name,
-    role: (r.role === "member" ? "viewer" : "owner") as Role,
-  }));
-  const admin = isPlatformAdmin(session.user.email);
+  const own: Membership[] = rows.rows.map((r) => {
+    const role = toBusinessRole(r.role);
+    return { tenantId: r.tenant_id, name: r.name, role, permissions: [...BUSINESS_ROLE_PERMISSIONS[role]] };
+  });
+  const platformRole = await platformRoleFor(session.user.email);
+  const platformPermissions = platformRole ? [...PLATFORM_ROLE_PERMISSIONS[platformRole]] : [];
+  const base = { userId: session.user.id, email: session.user.email, isPlatformAdmin: platformRole !== null, platformRole, platformPermissions };
 
-  if (admin) {
-    const all = (await allTenants()).map((t) => ({ tenantId: t.id, name: t.name, role: "owner" as Role }));
+  if (platformRole && platformPermissions.includes("tenants:view_as")) {
+    // Staff see every business; ones they are not a member of open read-only ("view as").
+    const all = (await allTenants()).map(
+      (t): Membership => own.find((m) => m.tenantId === t.id) ?? { tenantId: t.id, name: t.name, role: "view_as", permissions: viewAsPermissions(platformPermissions) },
+    );
     const viewAs = readCookie(request, VIEW_AS_COOKIE);
     const active = all.find((t) => t.tenantId === viewAs) ?? null;
-    return {
-      userId: session.user.id,
-      email: session.user.email,
-      isPlatformAdmin: true,
-      memberships: all,
-      active,
-      viewingAsAdmin: active !== null && !own.some((m) => m.tenantId === active.tenantId),
-    };
+    return { ...base, memberships: all, active, viewingAsAdmin: active?.role === "view_as" };
   }
+  if (platformRole) return { ...base, memberships: own, active: null, viewingAsAdmin: false };
 
   const activeId = (session.session as { activeOrganizationId?: string | null }).activeOrganizationId;
   // No business chosen yet: prefer one the user owns over one they only view.
   const active = own.find((m) => m.tenantId === activeId) ?? own.find((m) => m.role === "owner") ?? own[0] ?? null;
-  return { userId: session.user.id, email: session.user.email, isPlatformAdmin: false, memberships: own, active, viewingAsAdmin: false };
+  return { ...base, memberships: own, active, viewingAsAdmin: false };
+}
+
+/** May the user do this in the business they are looking at (or the one given)? */
+export function can(user: PortalUser, permission: BusinessPermission, tenantId = user.active?.tenantId): boolean {
+  if (!tenantId) return false;
+  return user.memberships.find((m) => m.tenantId === tenantId)?.permissions.includes(permission) ?? false;
+}
+
+/** May the user do this on the platform (admin console)? */
+export function canPlatform(user: PortalUser, permission: PlatformPermission): boolean {
+  return user.platformPermissions.includes(permission);
+}
+
+/** Businesses where the user has a permission (for calls opened by link from any of them). */
+export function tenantsWhere(user: PortalUser, permission: BusinessPermission): string[] {
+  return user.memberships.filter((m) => m.permissions.includes(permission)).map((m) => m.tenantId);
 }

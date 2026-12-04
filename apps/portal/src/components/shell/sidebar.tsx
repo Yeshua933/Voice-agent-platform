@@ -78,7 +78,7 @@ export function SidebarContent({
   onNavigate?: () => void;
   onToggle?: () => void;
 }) {
-  const groups = visibleGroups(shell.isPlatformAdmin, Boolean(shell.active));
+  const groups = visibleGroups(shell);
   return (
     <div className="flex h-full flex-col gap-2 p-2">
       <BusinessSwitcher shell={shell} collapsed={collapsed} onSwitch={onSwitch} />

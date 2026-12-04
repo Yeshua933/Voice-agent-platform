@@ -2,7 +2,8 @@
 export const contextMessages = {
   title: "Business context",
   intro: "What the agent knows about this business. Save a draft, check the preview, then publish: the agent uses the new version from its next call. Calls already in progress keep the version they started with.",
-  readOnly: "You can read the context. Only owners can change it.",
+  readOnly: "Your role can read the knowledge but not change it.",
+  draftOnly: "You can save drafts. An owner or admin publishes them to the agent.",
   sections: { profile: "Profile", hours: "Hours", services: "Services and sectors", faqs: "Answers to common questions", tools: "Tools the agent may use", privacy: "Privacy" },
   privacy: {
     hint: "Said in every greeting. Example: \"Esta llamada se transcribe para atender mejor su consulta; consulte nuestro aviso de privacidad en fumifaster.com.\" The wording must match your published privacy notice (aviso de privacidad).",

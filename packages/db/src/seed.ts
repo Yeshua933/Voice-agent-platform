@@ -81,11 +81,48 @@ export async function seed(db: Db): Promise<void> {
   // member of any business: it sees them through "view as admin", which is audited.
   await db.execute(sql`INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES ('seed-platform-admin', 'Platform admin', ${SEED_ADMIN_EMAIL}, true)`);
 
+  await db.execute(sql`INSERT INTO platform_staff (email, role, added_by) VALUES (${SEED_ADMIN_EMAIL}, 'platform_owner', 'seed')`);
+
   // Optional local password for the seeded users (development sign-in only), from .env.
   const devPassword = process.env.SEED_OWNER_PASSWORD;
   if (devPassword) {
     for (const email of [...Object.values(SEED_OWNER_EMAILS), SEED_ADMIN_EMAIL]) await setDevPassword(db, email, devPassword);
   }
+  await seedRoleUsers(db);
+}
+
+/**
+ * One test user per role (P3), so each role can be tried locally. Safe to run again on an
+ * existing database (npm run db:seed-roles): existing users and memberships are left alone.
+ */
+export const SEED_ROLE_USERS = {
+  business: [
+    { email: "admin@fumifaster.test", role: "admin" },
+    { email: "manager@fumifaster.test", role: "manager" },
+    { email: "staff@fumifaster.test", role: "staff" },
+    { email: "viewer@fumifaster.test", role: "viewer" },
+  ],
+  platform: [
+    { email: "developer@platform.test", role: "developer" },
+    { email: "support@platform.test", role: "support" },
+    { email: "billing@platform.test", role: "billing" },
+  ],
+} as const;
+
+export async function seedRoleUsers(db: Db) {
+  for (const u of SEED_ROLE_USERS.business) {
+    const userId = `seed-${u.role}-${FUMIFASTER_TENANT_ID}`;
+    await db.execute(sql`INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES (${userId}, ${`Fumifaster ${u.role}`}, ${u.email}, true) ON CONFLICT DO NOTHING`);
+    await db.execute(
+      sql`INSERT INTO "member" ("id", "organizationId", "userId", "role", "createdAt") VALUES (${`seed-member-${u.role}-${FUMIFASTER_TENANT_ID}`}, ${FUMIFASTER_TENANT_ID}, ${userId}, ${u.role}, now()) ON CONFLICT DO NOTHING`,
+    );
+  }
+  for (const u of SEED_ROLE_USERS.platform) {
+    await db.execute(sql`INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES (${`seed-platform-${u.role}`}, ${`Platform ${u.role}`}, ${u.email}, true) ON CONFLICT DO NOTHING`);
+    await db.execute(sql`INSERT INTO platform_staff (email, role, added_by) VALUES (${u.email}, ${u.role}, 'seed') ON CONFLICT DO NOTHING`);
+  }
+  const devPassword = process.env.SEED_OWNER_PASSWORD;
+  if (devPassword) for (const u of [...SEED_ROLE_USERS.business, ...SEED_ROLE_USERS.platform]) await setDevPassword(db, u.email, devPassword);
 }
 
 export const SEED_ADMIN_EMAIL = "admin@platform.test";

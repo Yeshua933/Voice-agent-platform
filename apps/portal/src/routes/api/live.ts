@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { CallNotification } from "@vap/db";
 import { listener } from "../../server/listener";
-import { currentUser } from "../../server/session";
+import { can, currentUser } from "../../server/session";
 
 /**
  * Server-Sent Events for the active business: "something changed on call X" (a new line,
@@ -14,6 +14,7 @@ export const Route = createFileRoute("/api/live")({
       GET: async ({ request }) => {
         const me = await currentUser(request);
         if (!me?.active) return new Response("Sign in first", { status: 401 });
+        if (!(["calls:read", "follow_ups:read", "follow_ups:read_assigned"] as const).some((p) => can(me, p))) return new Response("Not found", { status: 404 });
         const tenantId = me.active.tenantId;
         const encoder = new TextEncoder();
         let cleanup = () => {};

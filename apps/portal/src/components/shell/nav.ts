@@ -1,28 +1,52 @@
 // Sidebar navigation, grouped by what people do. Add a page here and it appears in the sidebar,
-// the phone menu and the Ctrl+K search. Sections with no visible items are not shown.
+// the phone menu and the Ctrl+K search for everyone whose role allows it. Sections with no
+// visible items are not shown.
 import { BookOpen, LayoutDashboard, ListChecks, Phone, Users, type LucideIcon } from "lucide-react";
+import type { BusinessPermission } from "../../lib/access";
 import { layoutMessages as m } from "../../messages/layout";
+import type { Shell } from "./types";
 
-export type NavItem = { to: string; label: string; icon: LucideIcon; platformOnly?: boolean };
+export type NavItem = {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  /** Shown when the active business grants any of these. */
+  anyOf?: BusinessPermission[];
+  /** Shown to platform staff only. */
+  platform?: boolean;
+};
 export type NavGroup = { label: string; items: NavItem[] };
 
 export const navGroups: NavGroup[] = [
   {
     label: m.groups.work,
     items: [
-      { to: "/calls", label: m.nav.calls, icon: Phone },
-      { to: "/follow-ups", label: m.nav.followUps, icon: ListChecks },
+      { to: "/calls", label: m.nav.calls, icon: Phone, anyOf: ["calls:read"] },
+      { to: "/follow-ups", label: m.nav.followUps, icon: ListChecks, anyOf: ["follow_ups:read", "follow_ups:read_assigned"] },
     ],
   },
-  { label: m.groups.agent, items: [{ to: "/context", label: m.nav.context, icon: BookOpen }] },
-  { label: m.groups.setup, items: [{ to: "/settings/team", label: m.nav.team, icon: Users }] },
-  { label: m.groups.platform, items: [{ to: "/admin/tenants", label: m.nav.admin, icon: LayoutDashboard, platformOnly: true }] },
+  { label: m.groups.agent, items: [{ to: "/context", label: m.nav.context, icon: BookOpen, anyOf: ["context:read"] }] },
+  { label: m.groups.setup, items: [{ to: "/settings/team", label: m.nav.team, icon: Users, anyOf: ["team:read"] }] },
+  { label: m.groups.platform, items: [{ to: "/admin/tenants", label: m.nav.admin, icon: LayoutDashboard, platform: true }] },
 ];
 
-export function visibleGroups(isPlatformAdmin: boolean, hasBusiness: boolean): NavGroup[] {
-  return navGroups
-    .map((g) => ({ ...g, items: g.items.filter((i) => (i.platformOnly ? isPlatformAdmin : hasBusiness)) }))
-    .filter((g) => g.items.length > 0);
+/** Does the active business grant any of these permissions? */
+export function canAny(shell: Shell, permissions: readonly BusinessPermission[]): boolean {
+  return permissions.some((p) => shell.active?.permissions.includes(p));
+}
+
+function allowed(shell: Shell, item: NavItem): boolean {
+  if (item.platform) return shell.isPlatformAdmin;
+  return canAny(shell, item.anyOf ?? []);
+}
+
+export function visibleGroups(shell: Shell): NavGroup[] {
+  return navGroups.map((g) => ({ ...g, items: g.items.filter((i) => allowed(shell, i)) })).filter((g) => g.items.length > 0);
+}
+
+/** Where to land when the page asked for is not allowed (e.g. Staff opening /calls). */
+export function homeFor(shell: Shell): string | null {
+  return visibleGroups(shell)[0]?.items[0]?.to ?? null;
 }
 
 /** Label for the top bar: the section you are in and, on a record page, the record. */

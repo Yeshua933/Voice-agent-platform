@@ -1,4 +1,5 @@
 // Visible text for the app shell (gate D2: English now, one messages file per screen).
+import { ROLE_LABELS } from "../lib/access";
 export const layoutMessages = {
   appName: "Call portal",
   nav: { calls: "Calls", followUps: "Follow-ups", context: "Knowledge", team: "Team", admin: "Admin console" },
@@ -12,7 +13,7 @@ export const layoutMessages = {
   signOut: "Sign out",
   platformAdmin: "Admin",
   platformAdminLong: "Platform admin",
-  roles: { owner: "Owner", viewer: "Viewer" } as Record<string, string>,
+  roles: { ...ROLE_LABELS, view_as: "Viewing as platform staff" } as Record<string, string>,
   roleAt: (role: string, business: string) => `${role} · ${business}`,
   openMenu: "Open menu",
   menu: "Menu",

@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { notFound, Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { canAny } from "../../components/shell/nav";
 import { RUBRIC_V1 } from "@vap/scoring";
 import { useEffect, useState } from "react";
 import { z } from "zod";
@@ -17,6 +18,9 @@ import { getEarlierCalls, getFollowUps, setFollowUp } from "../../server/fns";
  * never shows transcript text and links back to the inbox instead.
  */
 export const Route = createFileRoute("/_app/follow-ups")({
+  beforeLoad: ({ context }) => {
+    if (!canAny(context.shell, ["follow_ups:read", "follow_ups:read_assigned"])) throw notFound();
+  },
   validateSearch: z.object({ open: z.string().uuid().optional().catch(undefined) }),
   component: Board,
 });
@@ -60,7 +64,7 @@ function Board() {
     <section className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold">{m.title}</h1>
-        <p className="text-sm text-muted-foreground">{data.canEdit ? `${m.intro} ${m.dragHint}` : m.readOnly}</p>
+        <p className="text-sm text-muted-foreground">{data.onlyMine ? m.onlyMine : data.canEdit ? `${m.intro} ${m.dragHint}` : m.readOnly}</p>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         {COLUMNS.map((col) => {
@@ -139,6 +143,7 @@ function Board() {
         <Drawer
           card={openCard}
           canEdit={data.canEdit}
+          canAssign={data.canAssign}
           assignees={data.assignees}
           onClose={() => void navigate({ search: {} })}
           onChanged={() => queryClient.invalidateQueries({ queryKey: ["follow-ups"] })}
@@ -152,6 +157,7 @@ function Board() {
 function Drawer({
   card,
   canEdit,
+  canAssign,
   assignees,
   onClose,
   onChanged,
@@ -159,6 +165,7 @@ function Drawer({
 }: {
   card: Card;
   canEdit: boolean;
+  canAssign: boolean;
   assignees: Data["assignees"];
   onClose: () => void;
   onChanged: () => Promise<void>;
@@ -209,7 +216,7 @@ function Drawer({
           <span className="text-xs font-medium text-muted-foreground">{d.assignee}</span>
           <Select
             className="w-full"
-            disabled={!canEdit}
+            disabled={!canAssign}
             value={card.assignedTo ?? ""}
             onChange={(e) => void save({ assignedTo: e.target.value || null })}
             data-testid="assignee"

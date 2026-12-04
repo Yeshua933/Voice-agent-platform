@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { connectionString } from "../src/config.js";
 import { setDevPassword } from "../src/dev-password.js";
+import { seedRoleUsers } from "../src/seed.js";
 import { createDatabaseIfMissing, migrateDatabase, resetDatabase, seedDatabase } from "../src/setup.js";
 
 const command = process.argv[2];
@@ -40,7 +41,16 @@ switch (command) {
     if (!ok) process.exit(1);
     break;
   }
+  case "seed-roles": {
+    // Add one test user per role to an existing database (P3). Passwords from SEED_OWNER_PASSWORD.
+    const client = new pg.Client({ connectionString: connectionString(config, "owner", database) });
+    await client.connect();
+    await seedRoleUsers(drizzle(client));
+    await client.end();
+    console.log(`Added role test users to "${database}" (existing users left alone).`);
+    break;
+  }
   default:
-    console.error("Usage: cli.ts migrate|seed|reset|set-password");
+    console.error("Usage: cli.ts migrate|seed|reset|set-password|seed-roles");
     process.exit(1);
 }

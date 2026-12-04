@@ -295,3 +295,16 @@ export const adminAudit = pgTable(
   },
   (t) => [index("admin_audit_at_idx").on(t.at)],
 );
+
+/**
+ * Platform staff and their platform role (P3). Not a tenant table: only vap_admin reads it.
+ * Email is stored lowercase. PLATFORM_ADMIN_EMAILS only bootstraps the first platform owner.
+ */
+export const platformRole = pgEnum("platform_role", ["platform_owner", "developer", "support", "billing"]);
+
+export const platformStaff = pgTable("platform_staff", {
+  email: text("email").primaryKey(),
+  role: platformRole("role").notNull(),
+  addedBy: text("added_by").notNull(),
+  addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+});

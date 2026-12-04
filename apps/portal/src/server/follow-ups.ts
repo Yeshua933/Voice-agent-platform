@@ -16,7 +16,8 @@ const OUTER_CALL_ID = sql.raw(`"calls"."id"`);
 export type FollowUpStatus = "to_call_back" | "in_progress" | "done";
 
 /** Open follow-ups, plus those finished in the last 7 days ("Done this week"). Oldest first. */
-export async function listFollowUps(tenantId: string) {
+/** Open follow-ups (done ones for 7 days). With onlyAssignedTo: just that person's (Staff role). */
+export async function listFollowUps(tenantId: string, onlyAssignedTo?: string) {
   return withTenant(pool, tenantId, (db) =>
     db
       .select({
@@ -40,10 +41,19 @@ export async function listFollowUps(tenantId: string) {
         and(
           ne(calls.followUp, "none"),
           or(ne(calls.followUp, "done"), sql`${calls.followUpUpdatedAt} > now() - interval '7 days'`),
+          onlyAssignedTo ? eq(calls.assignedTo, onlyAssignedTo) : undefined,
         ),
       )
       .orderBy(calls.startedAt),
   );
+}
+
+/** Who a call's follow-up is assigned to (null when nobody). */
+export async function callAssignee(tenantId: string, callId: string): Promise<string | null> {
+  return withTenant(pool, tenantId, async (db) => {
+    const [row] = await db.select({ assignedTo: calls.assignedTo }).from(calls).where(eq(calls.id, callId));
+    return row?.assignedTo ?? null;
+  });
 }
 
 /** Earlier calls from the same caller. Until the privacy notice, only the last 4 digits are stored, so this matches on those. */
