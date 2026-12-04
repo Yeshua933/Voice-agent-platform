@@ -4,6 +4,7 @@ import { ChevronRight, Menu, Search } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { CommandMenu, useCommandShortcut } from "../components/shell/command-menu";
 import { canAny, crumbsFor, homeFor } from "../components/shell/nav";
+import { BrandStyle } from "../components/shell/branding";
 import { SidebarContent } from "../components/shell/sidebar";
 import { NotificationsMenu, UserMenu } from "../components/shell/user-menu";
 import { Button } from "../components/ui/button";
@@ -79,6 +80,10 @@ function AppLayout() {
 
   return (
     <div className="flex min-h-dvh bg-background">
+      {shell.chrome.accent && !inConsole && <BrandStyle accent={shell.chrome.accent} />}
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:shadow-md">
+        {m.skipToContent}
+      </a>
       <aside
         className={cn("sticky top-0 hidden h-dvh shrink-0 border-r border-border bg-canvas transition-[width] lg:block", collapsed ? "w-14" : "w-60")}
         aria-label={m.menu}
@@ -131,6 +136,11 @@ function AppLayout() {
           </div>
         </header>
 
+        {shell.chrome.suspended && shell.active && !inConsole && (
+          <div className="border-b border-live/30 bg-live/10 px-4 py-2 text-sm text-live lg:px-6" role="status" data-testid="suspended-banner">
+            {m.suspended(shell.active.name)}
+          </div>
+        )}
         {shell.viewingAsAdmin && shell.active && !inConsole && (
           <div className="border-b border-warn/30 bg-warn/10 px-4 py-2 text-sm lg:px-6" role="status" data-testid="view-as-banner">
             <div className="flex flex-wrap items-center gap-2">
@@ -142,7 +152,7 @@ function AppLayout() {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 lg:px-6">
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 outline-none lg:px-6">
           <Outlet />
         </main>
       </div>

@@ -7,6 +7,8 @@ export const layoutMessages = {
   groups: { work: "Work", agent: "Agent", setup: "Setup", platform: "Platform" },
   viewingAs: (name: string) => `You are viewing ${name} as platform admin. Every call you open is logged.`,
   stopViewing: "Stop viewing",
+  skipToContent: "Skip to content",
+  suspended: (name: string) => `${name} is suspended by the platform. Calls to its numbers are refused until it is reactivated; you can still read past calls.`,
   chooseBusiness: "Choose a business",
   switchBusiness: "Switch business",
   yourBusinesses: "Your businesses",

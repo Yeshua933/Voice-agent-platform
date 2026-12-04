@@ -99,6 +99,13 @@
       "when": 1796352929833,
       "tag": "0013_tenant_suspension",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796355570638,
+      "tag": "0014_tenant_branding",
+      "breakpoints": true
     }
   ]
 }

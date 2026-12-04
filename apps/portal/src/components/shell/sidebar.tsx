@@ -15,7 +15,10 @@ function initials(name: string) {
     .join("");
 }
 
-export function BusinessAvatar({ name, className }: { name: string; className?: string }) {
+export function BusinessAvatar({ name, className, logoKey, tenantId }: { name: string; className?: string; logoKey?: string | null; tenantId?: string }) {
+  if (logoKey && tenantId) {
+    return <img src={`/api/branding/logo?t=${encodeURIComponent(tenantId)}&v=${encodeURIComponent(logoKey)}`} alt="" className={cn("size-7 shrink-0 rounded-md bg-surface object-contain", className)} data-testid="business-logo" />;
+  }
   return (
     <span className={cn("inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground", className)} aria-hidden>
       {initials(name) || "?"}
@@ -28,7 +31,7 @@ function BusinessSwitcher({ shell, collapsed, onSwitch }: { shell: Shell; collap
   const label = active?.name ?? m.chooseBusiness;
   const body = (
     <>
-      <BusinessAvatar name={active?.name ?? "?"} />
+      <BusinessAvatar name={active?.name ?? "?"} logoKey={shell.chrome.logoKey} tenantId={active?.tenantId} />
       {!collapsed && (
         <span className="flex min-w-0 flex-1 flex-col text-left">
           <span className="truncate text-sm font-medium">{label}</span>

@@ -15,7 +15,9 @@ import { readableCallTenant } from "./guard";
 import { callTimeline, configView, jobs, recentCalls, replay, replayAvailable, retryJob } from "./developer";
 import { auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
 import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
-import { featureStates, setTenantFeature, type FeatureKey } from "@vap/db";
+import { featureStates, schema, setTenantFeature, withAdmin, type FeatureKey } from "@vap/db";
+import { eq } from "drizzle-orm";
+import { accentProblem } from "../lib/color";
 import { pool } from "./db";
 import { VIEW_AS_COOKIE, can, canPlatform, currentUser, featureOn, tenantsWhere } from "./session";
 
@@ -31,6 +33,7 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     memberships: me.memberships,
     active: me.active,
     features: me.features,
+    chrome: me.chrome,
   };
 });
 
@@ -643,4 +646,34 @@ export const runReplay = createServerFn({ method: "POST" })
     const result = await replay(data.fixture, number);
     await audit(me.email, `replay:${data.fixture}`, data.tenantId, result.callId);
     return result;
+  });
+
+// ---- Branding (P11): accent colour and logo for the active business. Needs branding:edit and
+// the "branding" feature switched on by the platform. Unreadable colours are refused.
+
+const LOGO = /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
+
+export const getBranding = createServerFn({ method: "GET" }).handler(async () => {
+  const { me, tenantId } = await requireActive("branding:edit");
+  if (!featureOn(me, "branding")) throw new Error("Branding is not switched on for this business");
+  const record = await withAdmin(pool, (db) => db.select({ accent: schema.tenants.accentColor, logo: schema.tenants.logoData, name: schema.tenants.name }).from(schema.tenants).where(eq(schema.tenants.id, tenantId)));
+  return record[0]!;
+});
+
+export const saveBranding = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      accent: z.string().trim().nullable(),
+      logo: z.string().max(140_000, "The logo must be 100 KB or smaller").regex(LOGO, "Use a PNG, JPEG, WebP or SVG image").nullable(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { me, tenantId } = await requireActive("branding:edit");
+    if (!featureOn(me, "branding")) throw new Error("Branding is not switched on for this business");
+    if (data.accent) {
+      const problem = accentProblem(data.accent);
+      if (problem) throw new Error(problem);
+    }
+    await withAdmin(pool, (db) => db.update(schema.tenants).set({ accentColor: data.accent?.toLowerCase() || null, logoData: data.logo }).where(eq(schema.tenants.id, tenantId)));
+    return { ok: true };
   });

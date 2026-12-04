@@ -50,6 +50,10 @@ export const tenants = pgTable("tenants", {
   /** Set by the platform (P8): calls to the business's numbers are refused while suspended. */
   suspendedAt: timestamp("suspended_at", { withTimezone: true }),
   suspendedReason: text("suspended_reason"),
+  /** Branding (P11, feature "branding"): accent colour #RRGGBB, checked for contrast when saved. */
+  accentColor: text("accent_color"),
+  /** Small logo as a data: URL (PNG, JPEG, WebP or SVG, at most 100 KB), shown in an <img>. */
+  logoData: text("logo_data"),
   createdAt: createdAt(),
 });
 
