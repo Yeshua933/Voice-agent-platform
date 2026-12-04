@@ -19,7 +19,7 @@ import { getEarlierCalls, getFollowUps, setFollowUp } from "../../server/fns";
  */
 export const Route = createFileRoute("/_app/follow-ups")({
   beforeLoad: ({ context }) => {
-    if (!canAny(context.shell, ["follow_ups:read", "follow_ups:read_assigned"])) throw notFound();
+    if (!context.shell.features.follow_ups || !canAny(context.shell, ["follow_ups:read", "follow_ups:read_assigned"])) throw notFound();
   },
   validateSearch: z.object({ open: z.string().uuid().optional().catch(undefined) }),
   component: Board,

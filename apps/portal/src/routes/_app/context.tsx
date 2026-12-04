@@ -84,6 +84,8 @@ function ContextPage() {
       canEdit={query.data.canEdit}
       canPublish={query.data.canPublish}
       gaps={query.data.gaps}
+      gapsOn={query.data.gapsOn}
+      availableTools={query.data.availableTools}
     />
   );
 }
@@ -97,6 +99,8 @@ function Editor({
   versions,
   canEdit,
   canPublish,
+  gapsOn,
+  availableTools,
   gaps,
 }: {
   start: Version;
@@ -105,6 +109,8 @@ function Editor({
   versions: Version[];
   canEdit: boolean;
   canPublish: boolean;
+  gapsOn: boolean;
+  availableTools: string[];
   gaps: Gap[];
 }) {
   const queryClient = useQueryClient();
@@ -203,16 +209,18 @@ function Editor({
           {message}
         </p>
       )}
-      <form.Subscribe selector={(st) => st.values.faqs}>
-        {(faqs) => (
-          <GapsPanel
-            gaps={gaps}
-            canEdit={canEdit}
-            addedIds={new Set(faqs.flatMap((f) => f.gapIds ?? []))}
-            onAnswer={(gap) => form.setFieldValue("faqs", [...form.getFieldValue("faqs"), { question: gap.question, answer: "", gapIds: gap.ids }])}
-          />
-        )}
-      </form.Subscribe>
+      {gapsOn && (
+        <form.Subscribe selector={(st) => st.values.faqs}>
+          {(faqs) => (
+            <GapsPanel
+              gaps={gaps}
+              canEdit={canEdit}
+              addedIds={new Set(faqs.flatMap((f) => f.gapIds ?? []))}
+              onAnswer={(gap) => form.setFieldValue("faqs", [...form.getFieldValue("faqs"), { question: gap.question, answer: "", gapIds: gap.ids }])}
+            />
+          )}
+        </form.Subscribe>
+      )}
       <div className="grid gap-6 lg:grid-cols-[220px_1fr_1fr]">
         <Versions versions={versions} canEdit={canEdit} onRestored={refresh} />
 
@@ -286,29 +294,31 @@ function Editor({
             {field("greetingDisclosure", m.fields.greetingDisclosure, { multiline: true, rows: 2 })}
             <p className="text-xs text-muted-foreground">{m.privacy.hint}</p>
           </fieldset>
-          <form.Field name="enabledTools">
-            {(f) => (
-              <fieldset className="space-y-2" data-testid="tools">
-                <legend className="mb-1 font-medium">{m.sections.tools}</legend>
-                <p className="text-xs text-muted-foreground">{m.tools.intro}</p>
-                {TOOL_CATALOG.map((t) => (
-                  <label key={t.name} className="flex items-start gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      className="mt-1"
-                      disabled={!canEdit}
-                      checked={f.state.value.includes(t.name)}
-                      onChange={(e) => f.handleChange(e.target.checked ? [...f.state.value, t.name] : f.state.value.filter((n) => n !== t.name))}
-                      name={`tool-${t.name}`}
-                    />
-                    <span>
-                      <span className="font-mono text-xs">{t.name}</span> — {t.label}
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-            )}
-          </form.Field>
+          {availableTools.length > 0 && (
+            <form.Field name="enabledTools">
+              {(f) => (
+                <fieldset className="space-y-2" data-testid="tools">
+                  <legend className="mb-1 font-medium">{m.sections.tools}</legend>
+                  <p className="text-xs text-muted-foreground">{m.tools.intro}</p>
+                  {TOOL_CATALOG.filter((t) => availableTools.includes(t.name)).map((t) => (
+                    <label key={t.name} className="flex items-start gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="mt-1"
+                        disabled={!canEdit}
+                        checked={f.state.value.includes(t.name)}
+                        onChange={(e) => f.handleChange(e.target.checked ? [...f.state.value, t.name] : f.state.value.filter((n) => n !== t.name))}
+                        name={`tool-${t.name}`}
+                      />
+                      <span>
+                        <span className="font-mono text-xs">{t.name}</span> — {t.label}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+            </form.Field>
+          )}
           {canEdit && (
             <>
               {field("note", m.fields.note)}
