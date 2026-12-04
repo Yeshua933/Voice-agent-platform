@@ -18,7 +18,8 @@ function action(key: string, can: Data["can"]) {
       {label}
     </Link>
   );
-  if ((key === "knowledge" || key === "greeting_privacy") && can.knowledge) return link("/context", m.actions.knowledge);
+  // B11: the wizard is the guided way to these steps; the Knowledge page stays for later edits.
+  if ((key === "knowledge" || key === "greeting_privacy") && can.knowledge) return link("/setup", m.actions.setup);
   if (key === "plan" && can.billing) return link("/settings/billing", m.actions.billing);
   if (key === "team" && can.team) return link("/settings/team", m.actions.team);
   if (key === "phone_number" && can.numbers) return link("/settings/numbers", m.actions.numbers);

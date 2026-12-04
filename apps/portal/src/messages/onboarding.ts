@@ -15,7 +15,7 @@ const en = {
     test_call: "Make a test call and see it appear here",
     team: "Add a teammate for follow-ups, or confirm you work alone",
   } as Record<string, string>,
-  actions: { knowledge: "Open Knowledge", billing: "Choose a plan", team: "Add someone", numbers: "See numbers" },
+  actions: { setup: "Continue setup", knowledge: "Open Knowledge", billing: "Choose a plan", team: "Add someone", numbers: "See numbers" },
   alone: "I handle follow-ups myself",
   doneBy: (when: string) => `Done ${when}`,
 };
@@ -34,7 +34,7 @@ const es: typeof en = {
     test_call: "Haz una llamada de prueba y mírala aparecer aquí",
     team: "Agrega a alguien para los seguimientos, o confirma que trabajas solo",
   } as Record<string, string>,
-  actions: { knowledge: "Abrir Conocimiento", billing: "Elegir un plan", team: "Agregar a alguien", numbers: "Ver números" },
+  actions: { setup: "Continuar configuración", knowledge: "Abrir Conocimiento", billing: "Elegir un plan", team: "Agregar a alguien", numbers: "Ver números" },
   alone: "Yo me encargo de los seguimientos",
   doneBy: (when: string) => `Listo ${when}`,
 };

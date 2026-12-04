@@ -687,6 +687,8 @@ export const onboarding = pgTable("onboarding", {
   steps: jsonb("steps").notNull().default(sql`'{}'::jsonb`),
   /** The owner confirmed they handle follow-ups alone (instead of adding a teammate). */
   workingAlone: boolean("working_alone").notNull().default(false),
+  /** The onboarding wizard step the business reached (B11), so it resumes where it stopped. */
+  wizardStep: integer("wizard_step").notNull().default(0),
   createdBy: text("created_by").notNull(),
   createdAt: createdAt(),
   /** When the last step changed, to find businesses stuck for days. */

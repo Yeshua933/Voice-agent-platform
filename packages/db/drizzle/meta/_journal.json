@@ -183,6 +183,13 @@
       "when": 1796409995312,
       "tag": "0025_onboarding",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796410724178,
+      "tag": "0026_wizard_step",
+      "breakpoints": true
     }
   ]
 }

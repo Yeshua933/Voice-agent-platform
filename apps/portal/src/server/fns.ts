@@ -168,8 +168,9 @@ export const getCallDetails = createServerFn({ method: "GET" })
 export const profileSchema = z.object({
   businessId: z.string().min(1),
   name: z.string().trim().min(1, "Required").max(120),
-  location: z.string().trim().min(1, "Required").max(300),
-  website: z.string().trim().url("Enter a full web address, e.g. https://example.com/").max(300),
+  location: z.string().trim().max(300),
+  // Optional (B11): many small businesses have no website; the agent then does not mention one.
+  website: z.union([z.literal(""), z.string().trim().url("Enter a full web address, e.g. https://example.com/").max(300)]),
   publicPhone: z.string().trim().min(5, "Required").max(40),
   publishedHours: z.string().trim().min(1, "Required").max(300),
   services: z.array(z.string().trim().min(1).max(120)).min(1, "Add at least one service").max(30),
@@ -1211,3 +1212,34 @@ export const getOnboardingBoard = createServerFn({ method: "GET" }).handler(asyn
   const rows = await Promise.all(tenants.map(async (t) => ({ name: t.name, ...(await onboardingStatus(pool, t.id)) })));
   return rows.sort((a, b) => Number(b.stuck) - Number(a.stuck) || a.stage.localeCompare(b.stage) || a.done - b.done);
 });
+
+// ---- Onboarding wizard (billing plan B11): one guided path from an empty business to published
+// Knowledge. It edits the same Knowledge draft as the Knowledge page (saveContextDraft) and
+// publishes it with publishContext, so both stay one source of truth.
+
+export const getWizard = createServerFn({ method: "GET" }).handler(async () => {
+  const { me, tenantId } = await requireActive("context:edit");
+  const versions = await listVersions(tenantId);
+  const draft = versions.find((v) => v.status === "draft");
+  const live = versions.find((v) => v.status === "published");
+  const source = draft ?? live ?? versions[0];
+  const [row] = await withAdmin(pool, (db) => db.select({ wizardStep: schema.onboarding.wizardStep }).from(schema.onboarding).where(eq(schema.onboarding.subjectTenantId, tenantId)));
+  const sub = await subscriptionFor(tenantId);
+  return {
+    profile: (source?.profile ?? null) as z.infer<typeof profileSchema> | null,
+    hasDraft: Boolean(draft),
+    liveVersion: live?.version ?? null,
+    step: row?.wizardStep ?? 0,
+    plan: sub ? { name: sub.planName, status: sub.status } : null,
+    canPublish: can(me, "context:publish"),
+    canBilling: can(me, "billing:change"),
+  };
+});
+
+export const setWizardStep = createServerFn({ method: "POST" })
+  .validator(z.object({ step: z.number().int().min(0).max(10) }))
+  .handler(async ({ data }) => {
+    const { tenantId } = await requireActive("context:edit");
+    await withAdmin(pool, (db) => db.update(schema.onboarding).set({ wizardStep: data.step, updatedAt: new Date() }).where(eq(schema.onboarding.subjectTenantId, tenantId)));
+    return { ok: true };
+  });

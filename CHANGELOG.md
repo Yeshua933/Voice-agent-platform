@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Billing B11: onboarding wizard. A new business sets up its agent in six guided steps (business details, hours and services, common questions, greeting with the privacy notice, plan, review and publish), in its language, with a preview of what callers will hear. It saves as it goes and resumes where it stopped; the Getting started checklist links to it. A website and address are now optional, and the agent no longer mentions empty details.
+
 - Billing B10: onboarding foundation. A new business gets a Getting started checklist on its Calls page (sign in, Knowledge with hours and services, privacy notice, plan, phone number, a test call, a teammate) that ticks itself from the business's data. Adding a business in the console now picks its plan and starts onboarding, and a new console Onboarding page shows every business's stage and which ones are stuck.
 
 - Billing B9: Spanish. Every business screen, sign-in and the emails come in Mexican Spanish or English. Each person can pick their language in the account menu; otherwise the business's language (Settings → Business, with its country) applies, then the platform's default for the country (Mexico → Spanish, set in the console's new Languages page), then the browser's. Dates and numbers follow the language. The admin console stays in English.

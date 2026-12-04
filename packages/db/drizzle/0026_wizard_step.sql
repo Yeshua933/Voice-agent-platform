@@ -1,0 +1,1 @@
+ALTER TABLE "onboarding" ADD COLUMN "wizard_step" integer DEFAULT 0 NOT NULL;
