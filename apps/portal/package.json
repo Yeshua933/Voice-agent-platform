@@ -19,6 +19,7 @@
     "@tanstack/react-table": "8.21.3",
     "@vap/context": "*",
     "@vap/db": "*",
+    "@vap/fake-realtime": "*",
     "@vap/scoring": "*",
     "better-auth": "1.7.26",
     "class-variance-authority": "0.7.1",
