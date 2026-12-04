@@ -119,8 +119,9 @@ describe("whole calls through the agent (fake OpenAI)", () => {
     assert.deepEqual(lines.map((l) => l.seq), [1, 2, 3, 4, 5]);
     assert.ok(lines.filter((l) => l.speaker === "caller").every((l) => l.source === "transcription"));
 
-    // I5 hand calculation: turns 0.012760 + speech-to-text 0.001020 + phone (1 started minute) 0.003400.
-    assert.equal(row.cost_total_usd, "0.017180");
+    // Hand calculation: turns 0.012760 + speech-to-text 0.001020 + phone, 1 started minute on each
+    // leg of the TwiML Bin route: into the local number 0.008500 + SIP leg to OpenAI 0.004000.
+    assert.equal(row.cost_total_usd, "0.026280");
 
     const events = await q<{ type: string }>(`SELECT type FROM call_events WHERE call_id = $1 ORDER BY id`, [row.id]);
     assert.deepEqual(events.map((e) => e.type), ["accepted", "greeting_sent", "hang_up"]);

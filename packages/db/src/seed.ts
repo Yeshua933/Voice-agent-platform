@@ -31,6 +31,9 @@ export const seedPriceRates = [
   { provider: "openai", sku: "gpt-realtime-2.1-mini/text_input", unit: "1M tokens", usdPerUnit: "0.6", sourceUrl: OPENAI_MODEL_URL },
   { provider: "openai", sku: "gpt-realtime-2.1-mini/text_output", unit: "1M tokens", usdPerUnit: "2.4", sourceUrl: OPENAI_MODEL_URL },
   { provider: "twilio", sku: "us_local_inbound_sip", unit: "minute", usdPerUnit: "0.0034", sourceUrl: "https://www.twilio.com/en-us/sip-trunking/pricing/us" },
+  // TwiML Bin route (in use): receive on a local number, then <Dial><Sip> to OpenAI. Checked 2026-12-03.
+  { provider: "twilio", sku: "us_local_inbound_voice", unit: "minute", usdPerUnit: "0.0085", sourceUrl: "https://www.twilio.com/en-us/voice/pricing/us" },
+  { provider: "twilio", sku: "us_sip_interface_outbound", unit: "minute", usdPerUnit: "0.004", sourceUrl: "https://www.twilio.com/en-us/voice/pricing/us" },
   { provider: "twilio", sku: "mx_inbound_programmable_voice", unit: "minute", usdPerUnit: "0.01", sourceUrl: "https://www.twilio.com/voice/pricing/mx" },
   { provider: "twilio", sku: "us_local_number", unit: "month", usdPerUnit: "1.15", sourceUrl: "https://www.twilio.com/voice/pricing/us" },
 ].map((rate) => ({ ...rate, effectiveFrom: RATES_SOURCE_DATE }));
