@@ -497,6 +497,9 @@ export const subscriptions = pgTable("subscriptions", {
   cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
   /** When the provider's latest applied event was created, so an older event that arrives late is ignored. */
   providerEventAt: timestamp("provider_event_at", { withTimezone: true }),
+  /** A downgrade the owner chose (B5): it takes effect at the end of the paid month, never before. */
+  scheduledPlanKey: text("scheduled_plan_key").references(() => plans.key),
+  scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
   updatedBy: text("updated_by").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: createdAt(),

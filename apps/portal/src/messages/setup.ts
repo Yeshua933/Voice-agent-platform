@@ -3,7 +3,7 @@ export const setupMessages = {
   common: { cancel: "Cancel" },
   title: "Settings",
   intro: "Who works in this business and how it is set up.",
-  nav: { team: "Team", business: "Business", numbers: "Phone numbers", tools: "Tools", branding: "Branding" },
+  nav: { team: "Team", business: "Business", numbers: "Phone numbers", tools: "Tools", branding: "Branding", billing: "Billing" },
   team: {
     title: "Team",
     description: "Everyone who can sign in to this business, and what their role lets them do.",

@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Billing B5: Settings → Billing for owners. See your plan, the next bill so far, minutes used and invoices; set a monthly limit on extra minutes (down to zero); change plan only after seeing the exact amount today and from next month ("Confirm and pay MXN …"); upgrades charge the difference now, downgrades wait for the end of the paid month, a trial is never charged; manage the card on Stripe's page; cancel at the end of the month with no fee, or undo it.
+
 - Billing B4: Stripe test mode, ready for keys. Plans that can be sold are copied to the billing provider as a product and monthly price (a new price when the plan's price changes; subscribed businesses keep theirs), one meter for extra minutes, and checkout uses the synced price. Console → Plans has a Billing provider card to check the keys and webhook and to sync plans. Without Stripe keys everything runs against the local fake.
 
 - Billing B3: billing layer. A local fake Stripe for development and tests (`npm run billing:fake`), checkout and billing-portal sessions through Stripe's own SDK, and a signed webhook endpoint that keeps each business's subscription in step: trial, active, payment failed, recovered, canceled. Every event is logged and applied once; a replayed or out-of-date event changes nothing. Placeholder plans cannot be bought, a trial never charges extra minutes, and live Stripe keys are refused until the owner clears gate G2.

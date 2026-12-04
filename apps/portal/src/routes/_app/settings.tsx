@@ -11,6 +11,7 @@ export const SETTINGS_PAGES: Array<{ to: string; label: string; permission: Busi
   { to: "/settings/numbers", label: m.nav.numbers, permission: "numbers:manage" },
   { to: "/settings/tools", label: m.nav.tools, permission: "tools:configure" },
   { to: "/settings/branding", label: m.nav.branding, permission: "branding:edit", feature: "branding" },
+  { to: "/settings/billing", label: m.nav.billing, permission: "billing:read" },
 ];
 
 type ShellLike = Parameters<typeof canAny>[0];
