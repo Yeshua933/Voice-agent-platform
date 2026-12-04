@@ -1,0 +1,42 @@
+// Words on the business's Getting started checklist (billing plan B10).
+import { catalogue } from "../lib/i18n";
+
+const en = {
+  title: "Getting started",
+  intro: "A few steps before real callers reach your agent. Each one ticks itself when it is done.",
+  progress: (done: number, total: number) => `${done} of ${total} done`,
+  steps: {
+    business_added: "Your business was added to the platform",
+    owner_signed_in: "Sign in to your portal",
+    knowledge: "Tell the agent your hours and services, then publish",
+    greeting_privacy: "Add your privacy notice to the greeting",
+    plan: "Choose a plan (starts with a free trial, no card)",
+    phone_number: "Get a phone number for the agent (we assign it)",
+    test_call: "Make a test call and see it appear here",
+    team: "Add a teammate for follow-ups, or confirm you work alone",
+  } as Record<string, string>,
+  actions: { knowledge: "Open Knowledge", billing: "Choose a plan", team: "Add someone", numbers: "See numbers" },
+  alone: "I handle follow-ups myself",
+  doneBy: (when: string) => `Done ${when}`,
+};
+
+const es: typeof en = {
+  title: "Primeros pasos",
+  intro: "Unos pasos antes de que las llamadas reales lleguen a tu agente. Cada uno se marca solo cuando está listo.",
+  progress: (done: number, total: number) => `${done} de ${total} listos`,
+  steps: {
+    business_added: "Tu negocio se agregó a la plataforma",
+    owner_signed_in: "Entra a tu portal",
+    knowledge: "Dile al agente tu horario y tus servicios, y publica",
+    greeting_privacy: "Agrega tu aviso de privacidad al saludo",
+    plan: "Elige un plan (empieza con una prueba gratis, sin tarjeta)",
+    phone_number: "Consigue un número para el agente (nosotros lo asignamos)",
+    test_call: "Haz una llamada de prueba y mírala aparecer aquí",
+    team: "Agrega a alguien para los seguimientos, o confirma que trabajas solo",
+  } as Record<string, string>,
+  actions: { knowledge: "Abrir Conocimiento", billing: "Elegir un plan", team: "Agregar a alguien", numbers: "Ver números" },
+  alone: "Yo me encargo de los seguimientos",
+  doneBy: (when: string) => `Listo ${when}`,
+};
+
+export const onboardingMessages = catalogue(en, es);

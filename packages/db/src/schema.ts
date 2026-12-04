@@ -671,3 +671,25 @@ export const userSettings = pgTable("user_settings", {
   locale: text("locale"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * A business's onboarding (billing plan B10): its stage, and when each step was first seen done
+ * and by whom. Whether a step is done is read from the business's own data (published Knowledge,
+ * numbers, calls, plan, team); this record keeps the history and the owner's "working alone".
+ */
+export const onboarding = pgTable("onboarding", {
+  subjectTenantId: text("subject_tenant_id")
+    .primaryKey()
+    .references(() => tenants.id),
+  /** "setup" until the go-live checklist passes (B12), then "live". */
+  stage: text("stage").notNull().default("setup"),
+  /** Step key → { at, by }: when each step was first seen done. */
+  steps: jsonb("steps").notNull().default(sql`'{}'::jsonb`),
+  /** The owner confirmed they handle follow-ups alone (instead of adding a teammate). */
+  workingAlone: boolean("working_alone").notNull().default(false),
+  createdBy: text("created_by").notNull(),
+  createdAt: createdAt(),
+  /** When the last step changed, to find businesses stuck for days. */
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  liveAt: timestamp("live_at", { withTimezone: true }),
+});

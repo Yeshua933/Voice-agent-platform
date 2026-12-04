@@ -1,0 +1,123 @@
+// Onboarding (billing plan B10): the steps a new business goes through before real callers reach
+// its agent. Each step is read from the business's own data, so the checklist can never say
+// "done" for something that is not; the first time a step is seen done, it is recorded with when
+// and by whom. A business with no onboarding record predates onboarding and counts as live.
+import { eq, sql } from "drizzle-orm";
+import type pg from "pg";
+import { withAdmin } from "./client.js";
+import { onboarding } from "./schema.js";
+
+export const ONBOARDING_STEPS = ["business_added", "owner_signed_in", "knowledge", "greeting_privacy", "plan", "phone_number", "test_call", "team"] as const;
+export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
+
+export interface StepState {
+  key: OnboardingStep;
+  done: boolean;
+  at: string | null;
+  by: string | null;
+}
+
+export interface OnboardingStatus {
+  tenantId: string;
+  stage: "setup" | "live";
+  steps: StepState[];
+  done: number;
+  total: number;
+  workingAlone: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+  /** Not live and no step changed for three days or more. */
+  stuck: boolean;
+}
+
+const STUCK_DAYS = 3;
+const PENDING = /pendiente/i;
+
+type Facts = {
+  created_by: string | null;
+  owner_signed_in: string | null;
+  published_by: string | null;
+  hours: string | null;
+  services: unknown;
+  disclosure: string | null;
+  plan_status: string | null;
+  plan_by: string | null;
+  numbers: number;
+  test_calls: number;
+  members: number;
+};
+
+/** What the business's data says about each step, and who did it when that is known. */
+async function facts(pool: pg.Pool, tenantId: string): Promise<Facts> {
+  const res = await withAdmin(pool, (db) =>
+    db.execute<Facts>(sql`
+      SELECT
+        (SELECT created_by FROM onboarding WHERE subject_tenant_id = ${tenantId}) AS created_by,
+        (SELECT u.email FROM "member" m JOIN "user" u ON u.id = m."userId"
+          WHERE m."organizationId" = ${tenantId} AND m.role = 'owner' AND u."emailVerified" LIMIT 1) AS owner_signed_in,
+        v.published_by, v.profile->>'publishedHours' AS hours, v.profile->'services' AS services, v.profile->>'greetingDisclosure' AS disclosure,
+        s.status::text AS plan_status, s.updated_by AS plan_by,
+        (SELECT count(*)::int FROM phone_numbers p WHERE p.tenant_id = ${tenantId} AND p.active) AS numbers,
+        (SELECT count(*)::int FROM calls c WHERE c.tenant_id = ${tenantId} AND c.status = 'ended') AS test_calls,
+        (SELECT count(*)::int FROM "member" m WHERE m."organizationId" = ${tenantId}) AS members
+      FROM (SELECT 1) one
+      LEFT JOIN context_versions v ON v.tenant_id = ${tenantId} AND v.status = 'published'
+      LEFT JOIN subscriptions s ON s.tenant_id = ${tenantId}`),
+  );
+  return res.rows[0]!;
+}
+
+function evaluate(f: Facts, workingAlone: boolean): Record<OnboardingStep, { done: boolean; by: string | null }> {
+  const services = Array.isArray(f.services) ? (f.services as string[]).filter((s) => s.trim() && !PENDING.test(s)) : [];
+  const knowledge = Boolean(f.published_by !== null && f.hours?.trim() && !PENDING.test(f.hours) && services.length > 0);
+  return {
+    business_added: { done: true, by: f.created_by },
+    owner_signed_in: { done: Boolean(f.owner_signed_in), by: f.owner_signed_in },
+    knowledge: { done: knowledge, by: f.published_by },
+    greeting_privacy: { done: Boolean(f.published_by !== null && f.disclosure?.trim()), by: f.published_by },
+    plan: { done: ["trial", "active", "comped"].includes(f.plan_status ?? ""), by: f.plan_by },
+    phone_number: { done: f.numbers > 0, by: null },
+    test_call: { done: f.test_calls > 0, by: null },
+    team: { done: f.members > 1 || workingAlone, by: null },
+  };
+}
+
+/** The business's onboarding, recording any step newly seen done. */
+export async function onboardingStatus(pool: pg.Pool, tenantId: string, now = new Date()): Promise<OnboardingStatus> {
+  const [row] = await withAdmin(pool, (db) => db.select().from(onboarding).where(eq(onboarding.subjectTenantId, tenantId)));
+  const workingAlone = row?.workingAlone ?? false;
+  const current = evaluate(await facts(pool, tenantId), workingAlone);
+  const recorded = (row?.steps ?? {}) as Record<string, { at: string; by: string | null }>;
+  let changed = false;
+  for (const key of ONBOARDING_STEPS) {
+    if (current[key].done && !recorded[key]) {
+      recorded[key] = { at: now.toISOString(), by: current[key].by };
+      changed = true;
+    }
+  }
+  if (row && changed) {
+    await withAdmin(pool, (db) => db.update(onboarding).set({ steps: recorded, updatedAt: now }).where(eq(onboarding.subjectTenantId, tenantId)));
+  }
+  const steps = ONBOARDING_STEPS.map((key) => ({ key, done: current[key].done, at: current[key].done ? (recorded[key]?.at ?? null) : null, by: current[key].done ? (recorded[key]?.by ?? null) : null }));
+  const stage = row ? (row.stage === "live" ? "live" : "setup") : "live";
+  const updatedAt = changed ? now : (row?.updatedAt ?? null);
+  return {
+    tenantId,
+    stage,
+    steps,
+    done: steps.filter((s) => s.done).length,
+    total: steps.length,
+    workingAlone,
+    createdAt: row?.createdAt.toISOString() ?? null,
+    updatedAt: updatedAt?.toISOString() ?? null,
+    stuck: stage === "setup" && Boolean(updatedAt) && now.getTime() - updatedAt!.getTime() >= STUCK_DAYS * 86_400_000,
+  };
+}
+
+export async function startOnboarding(pool: pg.Pool, tenantId: string, by: string): Promise<void> {
+  await withAdmin(pool, (db) => db.insert(onboarding).values({ subjectTenantId: tenantId, stage: "setup", createdBy: by }).onConflictDoNothing());
+}
+
+export async function setWorkingAlone(pool: pg.Pool, tenantId: string, alone: boolean): Promise<void> {
+  await withAdmin(pool, (db) => db.update(onboarding).set({ workingAlone: alone, updatedAt: new Date() }).where(eq(onboarding.subjectTenantId, tenantId)));
+}

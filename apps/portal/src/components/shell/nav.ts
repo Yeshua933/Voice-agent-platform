@@ -1,7 +1,7 @@
 // Sidebar navigation, grouped by what people do. Add a page here and it appears in the sidebar,
 // the phone menu and the Ctrl+K search for everyone whose role allows it. Sections with no
 // visible items are not shown.
-import { Activity, BookOpen, Gauge, Building2, CircleDollarSign, CreditCard, TrendingUp, Wallet, KeyRound, Languages, Mail, LayoutDashboard, ListChecks, ListRestart, Phone, PlayCircle, Plus, Radio, ScrollText, Settings, ShieldAlert, SlidersHorizontal, ToggleRight, Users, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, Gauge, Building2, CircleDollarSign, CreditCard, TrendingUp, Wallet, KeyRound, Rocket, Languages, Mail, LayoutDashboard, ListChecks, ListRestart, Phone, PlayCircle, Plus, Radio, ScrollText, Settings, ShieldAlert, SlidersHorizontal, ToggleRight, Users, type LucideIcon } from "lucide-react";
 import type { BusinessPermission, PlatformPermission } from "../../lib/access";
 import { layoutMessages as m } from "../../messages/layout";
 import type { Shell } from "./types";
@@ -48,6 +48,7 @@ export const consoleGroups: NavGroup[] = [
     items: [
       { to: "/console/businesses", label: m.console.nav.businesses, icon: Building2, platformAnyOf: ["tenants:read"] },
       { to: "/console/new", label: m.console.nav.new, icon: Plus, platformAnyOf: ["tenants:create"] },
+      { to: "/console/onboarding", label: m.console.nav.onboarding, icon: Rocket, platformAnyOf: ["tenants:read"] },
       { to: "/console/languages", label: m.console.nav.languages, icon: Languages, platformAnyOf: ["tenants:create"] },
     ],
   },

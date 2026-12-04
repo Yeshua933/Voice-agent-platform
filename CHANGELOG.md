@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Billing B10: onboarding foundation. A new business gets a Getting started checklist on its Calls page (sign in, Knowledge with hours and services, privacy notice, plan, phone number, a test call, a teammate) that ticks itself from the business's data. Adding a business in the console now picks its plan and starts onboarding, and a new console Onboarding page shows every business's stage and which ones are stuck.
+
 - Billing B9: Spanish. Every business screen, sign-in and the emails come in Mexican Spanish or English. Each person can pick their language in the account menu; otherwise the business's language (Settings → Business, with its country) applies, then the platform's default for the country (Mexico → Spanish, set in the console's new Languages page), then the browser's. Dates and numbers follow the language. The admin console stays in English.
 
 - Billing B7: subscription lifecycle. Free trials take no card and never turn into a charge on their own: owners get reminders 7 days and 1 day before, and confirm a plan with a card to keep the agent answering. A failed payment gives a 7-day grace period, then calls pause until the business pays (paying brings them back at once); 30 more days unpaid cancel the plan. Plan price changes reach existing businesses only after 30 days' notice. Banners tell the business what is coming, and the console has a Billing dashboard with monthly recurring revenue and who needs attention.

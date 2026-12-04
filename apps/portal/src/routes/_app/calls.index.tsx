@@ -19,6 +19,7 @@ import { callsMessages as cm } from "../../messages/calls";
 import { inboxMessages as m } from "../../messages/inbox";
 import { getCalls, type CallFiltersInput } from "../../server/fns";
 import { currentLocale } from "../../lib/i18n";
+import { GettingStarted } from "../../components/onboarding/checklist";
 
 /** Calls list (P5 list pattern): built-in and saved views, filter chips, columns, live updates. */
 export const Route = createFileRoute("/_app/calls/")({
@@ -140,6 +141,8 @@ function CallsList() {
         <h1 className="text-xl font-semibold">{m.title}</h1>
         {calls.data && <span className="text-sm text-muted-foreground">{cm.count(calls.data.length)}</span>}
       </div>
+
+      <GettingStarted tenantId={shell.active?.tenantId} />
 
       <ViewTabs views={views} onSave={() => setSaving(true)} saveLabel={m.saveView} removeLabel={m.removeView} />
 
