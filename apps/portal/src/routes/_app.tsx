@@ -18,7 +18,8 @@ export const Route = createFileRoute("/_app")({
     const shell = await getShell();
     if (!shell) throw redirect({ to: "/sign-in" });
     // A platform admin who has not chosen a business to view starts at the admin overview.
-    if (shell.isPlatformAdmin && !shell.active && !location.pathname.startsWith("/admin")) throw redirect({ to: "/admin/tenants" });
+    const platformPath = location.pathname.startsWith("/console") || location.pathname.startsWith("/admin");
+    if (shell.isPlatformAdmin && !shell.active && !platformPath) throw redirect({ to: "/console/businesses" });
     // The default landing page is Calls; a role without it (Staff) lands on its first page instead.
     if (location.pathname === "/calls" && !canAny(shell, ["calls:read"])) {
       const home = homeFor(shell);
@@ -64,7 +65,7 @@ function AppLayout() {
   const stopViewing = async () => {
     await stopViewingAs();
     queryClient.clear();
-    await router.navigate({ to: "/admin/tenants" });
+    await router.navigate({ to: "/console/businesses" });
     await router.invalidate();
   };
   const signOut = async () => {
@@ -74,6 +75,7 @@ function AppLayout() {
   };
 
   const crumbs = crumbsFor(pathname);
+  const inConsole = pathname.startsWith("/console");
 
   return (
     <div className="flex min-h-dvh bg-background">
@@ -81,13 +83,13 @@ function AppLayout() {
         className={cn("sticky top-0 hidden h-dvh shrink-0 border-r border-border bg-canvas transition-[width] lg:block", collapsed ? "w-14" : "w-60")}
         aria-label={m.menu}
       >
-        <SidebarContent shell={shell} collapsed={collapsed} onSwitch={(id) => void switchBusiness(id)} onToggle={toggleCollapsed} />
+        <SidebarContent shell={shell} console={inConsole} collapsed={collapsed} onSwitch={(id) => void switchBusiness(id)} onToggle={toggleCollapsed} />
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-72 bg-canvas p-0" aria-describedby={undefined} closeLabel={m.menu}>
           <DialogTitle className="sr-only">{m.menu}</DialogTitle>
-          <SidebarContent shell={shell} onSwitch={(id) => void switchBusiness(id)} onNavigate={() => setMobileOpen(false)} />
+          <SidebarContent shell={shell} console={inConsole} onSwitch={(id) => void switchBusiness(id)} onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
       </Sheet>
 
@@ -129,7 +131,7 @@ function AppLayout() {
           </div>
         </header>
 
-        {shell.viewingAsAdmin && shell.active && (
+        {shell.viewingAsAdmin && shell.active && !inConsole && (
           <div className="border-b border-warn/30 bg-warn/10 px-4 py-2 text-sm lg:px-6" role="status" data-testid="view-as-banner">
             <div className="flex flex-wrap items-center gap-2">
               <span>{m.viewingAs(shell.active.name)}</span>

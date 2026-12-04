@@ -8,7 +8,7 @@ import { layoutMessages as m } from "../../messages/layout";
 import { getCalls } from "../../server/fns";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "../ui/command";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
-import { visibleGroups } from "./nav";
+import { visibleConsoleGroups, visibleGroups } from "./nav";
 import type { Shell } from "./types";
 
 function useDebounced<T>(value: T, ms: number) {
@@ -48,8 +48,9 @@ export function CommandMenu({ shell, open, onOpenChange }: { shell: Shell; open:
     if (!open) setQuery("");
   }, [open]);
 
-  const pages = visibleGroups(shell)
+  const pages = [...visibleGroups(shell), ...visibleConsoleGroups(shell)]
     .flatMap((g) => g.items)
+    .filter((p, i, all) => all.findIndex((x) => x.to === p.to) === i)
     .filter((p) => p.label.toLowerCase().includes(query.trim().toLowerCase()));
   const go = (to: string) => {
     onOpenChange(false);

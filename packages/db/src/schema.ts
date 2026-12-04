@@ -47,6 +47,9 @@ export const tenants = pgTable("tenants", {
   timezone: text("timezone").notNull().default("America/Cancun"),
   /** Days to keep call content (transcripts, tool inputs, summaries). Costs and scores are kept. */
   retentionDays: integer("retention_days").notNull().default(90),
+  /** Set by the platform (P8): calls to the business's numbers are refused while suspended. */
+  suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+  suspendedReason: text("suspended_reason"),
   createdAt: createdAt(),
 });
 

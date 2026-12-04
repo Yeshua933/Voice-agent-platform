@@ -6,7 +6,7 @@ import { Input } from "../../components/ui/input";
 import { adminMessages as m } from "../../messages/admin";
 import { createAdminBusiness } from "../../server/fns";
 
-export const Route = createFileRoute("/_app/admin/new")({
+export const Route = createFileRoute("/_app/console/new")({
   component: NewBusiness,
 });
 
@@ -41,6 +41,7 @@ function NewBusiness() {
         }
       }}
     >
+      <h1 className="text-xl font-semibold">{m.tabs.new}</h1>
       <p className="text-sm text-muted-foreground">{c.intro}</p>
       {field("id", c.fields.id)}
       {field("name", c.fields.name)}

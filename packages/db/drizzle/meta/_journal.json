@@ -92,6 +92,13 @@
       "when": 1796350114768,
       "tag": "0012_feature_switches",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796352929833,
+      "tag": "0013_tenant_suspension",
+      "breakpoints": true
     }
   ]
 }

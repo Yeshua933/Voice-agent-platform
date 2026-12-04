@@ -7,7 +7,7 @@ import { TBody, THead, Table, Td, Th, Tr } from "../../components/ui/table";
 import { adminMessages as m } from "../../messages/admin";
 import { createAdminRate, getAdminRates } from "../../server/fns";
 
-export const Route = createFileRoute("/_app/admin/rates")({
+export const Route = createFileRoute("/_app/console/rates")({
   component: Rates,
 });
 
@@ -34,6 +34,7 @@ function Rates() {
 
   return (
     <div className="space-y-4">
+      <h1 className="text-xl font-semibold">{m.tabs.rates}</h1>
       <p className="text-sm text-muted-foreground">{r.intro}</p>
       <Table data-testid="admin-rates">
         <THead>

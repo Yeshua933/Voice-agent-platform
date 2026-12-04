@@ -33,8 +33,9 @@ export async function overview() {
       published_version: number | null;
       has_draft: boolean;
       numbers: string | null;
+      suspended: boolean;
     }>(sql`
-      SELECT t.id, t.name, t.timezone,
+      SELECT t.id, t.name, t.timezone, t.suspended_at IS NOT NULL AS suspended,
         (SELECT count(*)::int FROM calls c WHERE c.tenant_id = t.id AND c.status IN ('ringing', 'live')) AS live,
         (SELECT count(*)::int FROM calls c WHERE c.tenant_id = t.id
            AND (c.started_at AT TIME ZONE t.timezone)::date = (now() AT TIME ZONE t.timezone)::date) AS calls_today,

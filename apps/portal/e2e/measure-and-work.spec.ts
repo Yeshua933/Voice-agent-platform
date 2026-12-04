@@ -7,7 +7,7 @@ test.describe.configure({ mode: "serial" });
 
 async function viewAsAdmin(page: Page, businessName: string) {
   await signIn(page, ADMIN);
-  await page.goto("/admin/tenants");
+  await page.goto("/console/businesses");
   await page.getByTestId("admin-tenant-row").filter({ hasText: businessName }).getByRole("button", { name: "View as admin" }).click();
   await expect(page.getByTestId("view-as-banner")).toBeVisible();
 }
