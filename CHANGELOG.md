@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Portal P9: console pages for the feature catalog with a platform-wide kill switch, the roles and permissions grid, the platform team (add, change, remove staff), and a filterable audit log.
+
 - Portal P8: the admin console moves to /console with its own sidebar and a page per business: overview, feature switches with a reason, users, usage and cost, audit log, and suspend/unsuspend (calls to a suspended business are refused).
 
 - Portal P7: business settings for owners and admins: Team (add people by email with a role, change roles, remove), Business (name and time zone), Phone numbers and Tools.

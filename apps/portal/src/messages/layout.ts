@@ -30,8 +30,8 @@ export const layoutMessages = {
     title: "Platform console",
     back: "Back to the business",
     business: "Business",
-    groups: { businesses: "Businesses", operations: "Operations" },
-    nav: { businesses: "All businesses", new: "Add a business", rates: "Pricing and rates", health: "Health" },
+    groups: { businesses: "Businesses", access: "Access", operations: "Operations" },
+    nav: { businesses: "All businesses", new: "Add a business", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", audit: "Audit log" },
   },
   comingSoon: (what: string, iteration: string) => `${what} is planned (iteration ${iteration}).`,
 };

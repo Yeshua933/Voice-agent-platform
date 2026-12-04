@@ -10,10 +10,10 @@ import { auth } from "./auth";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { discardDraft, listGaps, listVersions, publishDraft, restoreAsDraft, saveDraft } from "./context";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
-import { BUSINESS_ROLES, type BusinessPermission, type PlatformPermission } from "../lib/access";
+import { BUSINESS_ROLES, PLATFORM_ROLES, type BusinessPermission, type PlatformPermission } from "../lib/access";
 import { readableCallTenant } from "./guard";
-import { businessAudit, businessFeatures, businessRecord, businessUsage, setSuspended } from "./console";
-import { addMember, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
+import { auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
+import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
 import { featureStates, setTenantFeature, type FeatureKey } from "@vap/db";
 import { pool } from "./db";
 import { VIEW_AS_COOKIE, can, canPlatform, currentUser, featureOn, tenantsWhere } from "./session";
@@ -508,4 +508,85 @@ export const setBusinessSuspended = createServerFn({ method: "POST" })
     await setSuspended(data.tenantId, data.suspend, data.reason ?? null);
     await audit(me.email, data.suspend ? `suspend: ${data.reason}` : "unsuspend", data.tenantId);
     return { ok: true };
+  });
+
+// ---- Admin console: access and audit (P9).
+
+export const getFeatureCatalog = createServerFn({ method: "GET" }).handler(async () => {
+  const me = await requireAdmin();
+  if (!canPlatform(me, "features:manage") && !canPlatform(me, "features:kill_switch")) throw new Error("Not found");
+  return { features: await featureCatalog(), canKill: canPlatform(me, "features:kill_switch"), canManage: canPlatform(me, "features:manage") };
+});
+
+export const getFeatureRollout = createServerFn({ method: "GET" })
+  .validator(z.object({ key: z.string().min(1).max(80) }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin();
+    if (!canPlatform(me, "features:manage") && !canPlatform(me, "features:kill_switch")) throw new Error("Not found");
+    return featureRollout(data.key);
+  });
+
+export const setFeatureKillSwitch = createServerFn({ method: "POST" })
+  .validator(z.object({ key: z.string().min(1).max(80), killed: z.boolean(), confirmKey: z.string(), reason: z.string().trim().max(300).optional() }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("features:kill_switch");
+    if (data.confirmKey.trim() !== data.key) throw new Error(`Type the feature key exactly: ${data.key}`);
+    if (data.killed && !data.reason) throw new Error("Give a reason; it is kept in the audit log");
+    if (!(await setKilled(data.key, data.killed))) throw new Error("That feature can't be switched off for everyone");
+    await audit(me.email, `kill_switch_${data.killed ? "on" : "off"}:${data.key}${data.reason ? ` (${data.reason})` : ""}`, null);
+    return { ok: true };
+  });
+
+export const getPlatformTeam = createServerFn({ method: "GET" }).handler(async () => {
+  const me = await requireAdmin("platform_team:manage");
+  const rows = await platformStaffList();
+  return { me: me.email.toLowerCase(), staff: rows.map((r) => ({ ...r, addedAt: r.addedAt.toISOString() })) };
+});
+
+const platformRoleSchema = z.enum(PLATFORM_ROLES);
+
+/** Add or change a platform staff member. They also need a sign-in account; one is created if missing. */
+export const savePlatformStaff = createServerFn({ method: "POST" })
+  .validator(z.object({ email: z.string().trim().toLowerCase().email("Enter an email address"), role: platformRoleSchema }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("platform_team:manage");
+    if (data.email === me.email.toLowerCase()) throw new Error("You can't change your own platform role. Ask another platform owner.");
+    const staff = await platformStaffList();
+    const current = staff.find((s) => s.email === data.email);
+    if (current?.role === "platform_owner" && data.role !== "platform_owner" && staff.filter((s) => s.role === "platform_owner").length === 1)
+      throw new Error("The platform needs at least one platform owner");
+    await ensureUser(data.email);
+    await upsertStaff(data.email, data.role, me.email);
+    await audit(me.email, `${current ? "platform_role" : "platform_staff_add"}:${data.email}=${data.role}`, null);
+    return { ok: true };
+  });
+
+export const removePlatformStaff = createServerFn({ method: "POST" })
+  .validator(z.object({ email: z.string().trim().toLowerCase().email() }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("platform_team:manage");
+    if (data.email === me.email.toLowerCase()) throw new Error("You can't remove yourself. Ask another platform owner.");
+    const staff = await platformStaffList();
+    const current = staff.find((s) => s.email === data.email);
+    if (!current) throw new Error("Not found");
+    if (current.role === "platform_owner" && staff.filter((s) => s.role === "platform_owner").length === 1) throw new Error("The platform needs at least one platform owner");
+    await deleteStaff(data.email);
+    await audit(me.email, `platform_staff_remove:${data.email}`, null);
+    return { ok: true };
+  });
+
+export const auditFilterSchema = z.object({
+  who: z.string().trim().max(200).optional().catch(undefined),
+  tenantId: z.string().trim().max(60).optional().catch(undefined),
+  action: z.string().trim().max(100).optional().catch(undefined),
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
+});
+
+export const getAuditLog = createServerFn({ method: "GET" })
+  .validator(auditFilterSchema)
+  .handler(async ({ data }) => {
+    await requireAdmin("audit:read");
+    const [rows, businesses] = await Promise.all([auditLog({ ...data, who: data.who || undefined, action: data.action || undefined, tenantId: data.tenantId || undefined }), allTenants()]);
+    return { rows, businesses };
   });
