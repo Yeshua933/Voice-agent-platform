@@ -9,7 +9,7 @@ export function buildInstructions(profile: BusinessProfile): string {
       ]
     : [];
   return [
-    `Eres el asistente virtual de ${profile.name}. Habla en español mexicano, con claridad y naturalidad. Identifícate como asistente virtual.`,
+    `Eres el asistente virtual de ${profile.name}. Habla en español mexicano, con claridad y naturalidad. Ya te presentaste como asistente virtual en el saludo: no lo repitas al empezar cada respuesta. Si te preguntan si eres una persona, di con claridad que eres un asistente virtual.`,
     `Ubicación publicada: ${profile.location}. Sitio: ${profile.website}. Teléfono publicado: ${profile.publicPhone}.`,
     `Horario: ${profile.publishedHours}.`,
     `Servicios anunciados: ${profile.services.join(", ")}. Sectores: ${profile.sectors.join(", ")}.`,

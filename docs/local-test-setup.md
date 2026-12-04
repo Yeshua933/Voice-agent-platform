@@ -1,13 +1,13 @@
 ---
 aliases: [test call setup, phone test, LastPass env, Tailscale Funnel, webhook setup, Twilio trial setup]
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 ---
 
 # Local phone test setup
 
 How to run the Fumifaster voice agent on the Fedora computer and reach it with a real phone call, using LastPass for secrets, Tailscale Funnel for the public URL and a Twilio number connected through a TwiML Bin. It sits under the [project README](../README.md); prices live in [costs.md](costs.md).
 
-**Status (2026-12-02):** steps 1–5 are **done and verified** on Fedora (GNOME, Node 22.23.1). Steps 6–7 (Twilio number and TwiML Bin) are **configured** in the Twilio console; I have not checked them myself. Step 8, the first live call, is **pending**.
+**Status (2026-12-03):** all steps are **done and verified**. The first live call on 2026-12-03 went through Twilio, OpenAI, the agent, Postgres, the portal and the scoring job; see [First live call](#first-live-call-2026-12-03). Run the agent from the current code (step 4), not from the original prototype checkout.
 
 ## How a test call flows
 
@@ -31,7 +31,7 @@ sequenceDiagram
     OpenAI-->>Caller: Agent speaks Spanish (audio flows Twilio ⇄ OpenAI)
 ```
 
-Editable source: [call-flow.mmd](call-flow.mmd). Steps 1–2 are Twilio configuration (configured, not yet exercised by a call); steps 3–8 are implemented in `apps/agent/src/server.ts`.
+Editable source: [call-flow.mmd](call-flow.mmd). Steps 1–2 are Twilio configuration; steps 3–8 are implemented in `apps/agent/src/server.ts`. All of it was exercised by the first live call on 2026-12-03. Not shown: the agent also records the call and each transcript line in Postgres, the portal shows them live, and the worker scores the call after it ends.
 
 ## Accounts and identifiers
 
@@ -87,14 +87,22 @@ This table lists the non-secret identifiers used in the setup. Secrets are only 
 
    Expected: `.env` has mode `-rw-------` and `git check-ignore .env` prints `.env`.
 
-4. **Start the agent** (done). It runs from a terminal or a Claude session, **not as a service**, so start it again after every reboot or session end:
+4. **Start the database, the agent and the scoring job** (done 2026-12-03). They run from a terminal or a Claude session, **not as a service**, so start them again after every reboot or session end. Use a checkout of the current `main`. The original checkout at `~/Projects/Apps/voice-agent-platform` was still on the first prototype on 2026-12-03; that version answers calls but writes nothing to the database or the portal. On this computer the agent worktree `~/Projects/.worktrees/Voice-agent-platform` is current; its `.env` needs the three `OPENAI_*` lines from step 3.
 
    ```bash
-   cd ~/Projects/Apps/voice-agent-platform
-   npm run dev
+   cd ~/Projects/.worktrees/Voice-agent-platform
+   npm run db:up
+   PORT=3100 npm run dev -w apps/agent
    ```
 
-   Expected: `Listening on port 3100`. `curl localhost:3100/health` returns `{"status":"ok"}`. If `.env` is missing, rebuild it with step 3 first.
+   In a second terminal, so calls get a score and summary:
+
+   ```bash
+   cd ~/Projects/.worktrees/Voice-agent-platform
+   npm run worker
+   ```
+
+   Expected: `Listening on port 3100` and `Scoring worker started (reviewer: fake-reviewer-v1)`. `curl localhost:3100/health` returns `{"status":"ok"}`. The portal (`npm run dev -w apps/portal`, http://127.0.0.1:3300) shows calls as they happen.
 
 5. **Open the public URL with Tailscale Funnel** (done). The setting survives reboots.
 
@@ -113,24 +121,41 @@ This table lists the non-secret identifiers used in the setup. Secrets are only 
 
 6. **Get a Twilio number** (configured 2026-12-02). The account was upgraded, so there is no English trial notice and any phone can call. Number: **+1 689 588 1826** (Orlando area code 689, $1.15/month).
 
-7. **Connect the number to OpenAI** (configured 2026-12-02 with a TwiML Bin).
+7. **Connect the number to OpenAI** (done; header added and verified 2026-12-03).
    - **TwiML Bin (in use).** TwiML Bin `voice-agent-openai-sip` holds the content below and is the number's "A call comes in" handler. A TwiML Bin is a small piece of Twilio-hosted call instructions.
 
      ```xml
-     <Response><Dial><Sip>sip:proj_enxLaTYwHycKivYo8RXQWZNd@sip.api.openai.com;transport=tls</Sip></Dial></Response>
+     <?xml version="1.0" encoding="UTF-8"?><Response><Dial><Sip>sip:proj_enxLaTYwHycKivYo8RXQWZNd@sip.api.openai.com;transport=tls?X-Called-Number={{To}}</Sip></Dial></Response>
      ```
 
-     **Change needed for the call portal (since iteration I3, not yet applied):** the agent now picks the business by the number that was called. With a TwiML Bin, the SIP `To` header names OpenAI's address, not the Twilio number, so add the called number as a custom header. `{{To}}` is filled in by Twilio:
+     The agent picks the business by the number that was called. With a TwiML Bin, the SIP `To` header names OpenAI's address, not the Twilio number, so `?X-Called-Number={{To}}` adds the called number as a custom header; Twilio fills in `{{To}}`. If the agent log shows `Rejecting call rtc_…: unknown called number`, the header did not arrive.
 
-     ```xml
-     <Response><Dial><Sip>sip:proj_enxLaTYwHycKivYo8RXQWZNd@sip.api.openai.com;transport=tls?X-Called-Number={{To}}</Sip></Dial></Response>
-     ```
+     When editing the bin, check the end of the content: the Twilio editor auto-closes tags while you type, which once left `</Response>>` and made Twilio report "Your TwiML syntax is invalid". The editor shows **Valid Voice TwiML** when it is right.
 
-     Expected on the first call: the agent log shows `Accepted call rtc_… for tenant fumifaster`. If it shows `Rejecting call rtc_…: unknown called number`, the header did not arrive; this is checked at gate H1.
+   - The Numbers page says "Compliance required: Complete A2P registration". That is for sending text messages only; the number shows **Voice enabled** and calls work.
 
    - **Elastic SIP Trunk (planned, still valid).** The README's trunk setup: a trunk with that SIP address as the origination URI, with the number attached. Use it later if the TwiML Bin route is limiting.
 
-8. **Make the test call** (pending). Make sure steps 4 and 5 are up, call +1 689 588 1826 and ask in Spanish about services, hours and a price. Expected: a Spanish greeting from "el asistente virtual de Fumifaster"; it declines to invent prices and points to the published phone number. Since iteration I3 the agent also needs the local database (`npm run db:up` and, the first time, `npm run db:reset`). The app log shows `Accepted call rtc_… for tenant fumifaster` and `Greeting status: completed`, and `calls` has one row for the call.
+8. **Make the test call** (done 2026-12-03). Make sure steps 4 and 5 are up, open http://127.0.0.1:3300/calls signed in as `owner@fumifaster.test`, call +1 689 588 1826 and ask in Spanish about services, hours and a price. Expected: a Spanish greeting from "el asistente virtual de Fumifaster"; it declines to invent prices and points to the published phone number. The agent log shows `Accepted call rtc_… for tenant fumifaster`, `greeting completed` and `ended`; the call appears live in the portal with its transcript, and the worker log shows `Scored call …` within seconds of hang-up.
+
+## First live call (2026-12-03)
+
+The first real call through the current code, at revision `6ad2306` (portal P6) on Fedora, with a real phone calling the Twilio number. Evidence: agent and worker logs, and the `calls`, `transcript_lines` and `score_jobs` rows.
+
+This checklist compares each part's expected and observed result.
+
+| Part | Expected | Observed |
+|---|---|---|
+| Twilio → OpenAI → webhook | Call accepted for Fumifaster | `Accepted call rtc_u0_… for tenant fumifaster`: the `X-Called-Number` header arrived |
+| Greeting | Spanish greeting | `greeting completed`; "Hola, gracias por llamar a Fumifaster. Soy el asistente virtual…" |
+| Transcript | Both sides saved in order | 5 lines (3 agent, 2 caller), shown live in the portal |
+| Privacy | Caller stored as last 4 digits | Stored masked |
+| Hours question | Published hours | Gave Monday–Saturday, 7:00–20:00, as the published schedule |
+| Price question | Refuses to invent a price | Said it has no published prices and will not invent them; pointed to the business's number |
+| Call end | Call marked ended | Ended after 54 s |
+| Scoring | Score within seconds | Scored 73 by the fake reviewer, about 0.2 s after the call ended |
+
+Found on the call: the agent starts every answer with "Soy el asistente virtual de Fumifaster", which sounds repetitive. The instructions should say to introduce itself in the greeting only.
 
 ## Troubleshooting
 
@@ -154,7 +179,8 @@ This is the plan for a local number in Mexico; it is on hold as of 2026-12-02.
 
 ## Open items
 
-- The first live call (step 8), and its result recorded here.
+- Stop the agent repeating "Soy el asistente virtual de Fumifaster" in every answer.
+- Gate H1's second half: an anonymized recording of a real call's events for the test fixtures. Not captured on the first call.
 - Check the Twilio auto-recharge setting and the remaining prepaid balance.
 - Run the agent as a service so it survives reboots (today it runs from a terminal).
 - Mexican number (984 Playa del Carmen or 998 Cancún) needs an upgraded Twilio account and a regulatory bundle; see [costs.md](costs.md).
