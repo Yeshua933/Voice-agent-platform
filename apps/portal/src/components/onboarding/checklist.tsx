@@ -6,7 +6,9 @@ import { CheckCircle2, Circle } from "lucide-react";
 import { fmt } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
 import { onboardingMessages as m } from "../../messages/onboarding";
-import { getOnboarding, setOnboardingAlone } from "../../server/fns";
+import { getOnboarding, goLiveBusiness, setOnboardingAlone } from "../../server/fns";
+import { Button } from "../ui/button";
+import { toast } from "../ui/toaster";
 import { Card } from "../ui/card";
 import { Switch } from "../ui/switch";
 
@@ -66,6 +68,26 @@ export function GettingStarted({ tenantId }: { tenantId: string | undefined }) {
           </li>
         ))}
       </ul>
+      {/* B12: the go-live checklist. Going live is refused on the server too while a check is missing. */}
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3" data-testid="go-live">
+        {d.canGoLive ? (
+          <Button
+            disabled={d.missing.length > 0}
+            onClick={async () => {
+              const result = await goLiveBusiness();
+              if (result.ok) {
+                toast.success(m.live);
+                await queryClient.invalidateQueries();
+              } else toast.error(m.missing(result.missing.map((k) => m.steps[k] ?? k).join("; ")));
+            }}
+          >
+            {m.goLive}
+          </Button>
+        ) : (
+          <span className="text-sm text-muted-foreground">{m.ownerGoesLive}</span>
+        )}
+        <span className="text-xs text-muted-foreground">{d.missing.length ? m.missing(d.missing.map((k) => m.steps[k] ?? k).join("; ")) : m.goLiveHelp}</span>
+      </div>
     </Card>
   );
 }

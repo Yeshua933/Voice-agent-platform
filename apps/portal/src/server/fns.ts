@@ -17,7 +17,7 @@ import { PROVIDER_CHECKS, acknowledge, costGuardView, openAlerts, saveSettings, 
 import { callTimeline, configView, jobs, recentCalls, replay, replayAvailable, retryJob } from "./developer";
 import { auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
 import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
-import { onboardingStatus, setWorkingAlone, countryLocales, isLocale, resolveLocale, saveCountryLocales, suggestCountry, featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
+import { GO_LIVE_STEPS, goLive, onboardingStatus, setWorkingAlone, countryLocales, isLocale, resolveLocale, saveCountryLocales, suggestCountry, featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
 import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";
 import { pool } from "./db";
@@ -1188,6 +1188,9 @@ export const getOnboarding = createServerFn({ method: "GET" }).handler(async () 
   if (status.stage === "live") return null;
   return {
     ...status,
+    // B12: the go-live checklist; "Go live" is offered only when nothing is missing.
+    missing: GO_LIVE_STEPS.filter((key) => !status.steps.find((x) => x.key === key)?.done),
+    canGoLive: can(me, "settings:edit"),
     can: {
       knowledge: can(me, "context:edit"),
       billing: can(me, "billing:change"),
@@ -1242,4 +1245,49 @@ export const setWizardStep = createServerFn({ method: "POST" })
     const { tenantId } = await requireActive("context:edit");
     await withAdmin(pool, (db) => db.update(schema.onboarding).set({ wizardStep: data.step, updatedAt: new Date() }).where(eq(schema.onboarding.subjectTenantId, tenantId)));
     return { ok: true };
+  });
+
+// ---- Phone setup and go-live (billing plan B12). Gate G5 default: staff assign numbers by hand
+// (no automatic purchase); the business forwards its line or publishes the new number.
+
+const e164 = z.string().trim().regex(/^\+[1-9]\d{7,14}$/, "E.164, e.g. +529981234567");
+
+export const assignBusinessNumber = createServerFn({ method: "POST" })
+  .validator(z.object({ tenantId: z.string().min(1), e164, label: z.string().trim().max(80).optional() }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("tenants:create");
+    if (!(await allTenants()).some((t) => t.id === data.tenantId)) throw new Error("Not found");
+    const [taken] = await withAdmin(pool, (db) => db.select().from(schema.phoneNumbers).where(eq(schema.phoneNumbers.e164, data.e164)));
+    if (taken && taken.tenantId !== data.tenantId) throw new Error("That number belongs to another business");
+    await withAdmin(pool, (db) =>
+      taken
+        ? db.update(schema.phoneNumbers).set({ active: true, label: data.label || taken.label }).where(eq(schema.phoneNumbers.e164, data.e164))
+        : db.insert(schema.phoneNumbers).values({ e164: data.e164, tenantId: data.tenantId, label: data.label || "Assigned by the platform" }),
+    );
+    await audit(me.email, `number_assigned:${data.e164}`, data.tenantId);
+    return { ok: true };
+  });
+
+export const setBusinessNumberActive = createServerFn({ method: "POST" })
+  .validator(z.object({ tenantId: z.string().min(1), e164, active: z.boolean() }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("tenants:create");
+    await withAdmin(pool, (db) =>
+      db.update(schema.phoneNumbers).set({ active: data.active }).where(sql`${schema.phoneNumbers.e164} = ${data.e164} AND ${schema.phoneNumbers.tenantId} = ${data.tenantId}`),
+    );
+    await audit(me.email, `number_${data.active ? "on" : "off"}:${data.e164}`, data.tenantId);
+    return { ok: true };
+  });
+
+/** The owner (or admin) moves the business to live; refused while a check is missing. */
+export const goLiveBusiness = createServerFn({ method: "POST" }).handler(async () => {
+  const { me, tenantId } = await requireActive("settings:edit");
+  return goLive(pool, tenantId, me.email);
+});
+
+export const consoleGoLive = createServerFn({ method: "POST" })
+  .validator(tenantIdSchema)
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("tenants:create");
+    return goLive(pool, data.tenantId, me.email);
   });

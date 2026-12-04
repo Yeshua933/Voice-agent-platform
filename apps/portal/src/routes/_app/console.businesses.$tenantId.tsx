@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { AsideSection, RecordHeader, RecordLayout, type RecordTab } from "../../components/patterns/record-page";
 import { BusinessBilling } from "../../components/console/business-billing";
+import { BusinessNumbers } from "../../components/console/business-numbers";
 import { ScoreBadge } from "../../components/score";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
@@ -44,6 +45,8 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
 
 function BusinessPage() {
   const { tenantId } = Route.useParams();
+  const { shell } = Route.useRouteContext();
+  const canCreate = shell.platformPermissions.includes("tenants:create");
   const router = useRouter();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["console", "business", tenantId], queryFn: () => getConsoleBusiness({ data: { tenantId } }) });
@@ -106,6 +109,7 @@ function BusinessPage() {
         {current === "overview" && (
           <div className="space-y-4">
             <PlanCard tenantId={tenantId} />
+            <BusinessNumbers tenantId={tenantId} numbers={b.numbers} canManage={canCreate} />
             <Overview b={b} />
           </div>
         )}

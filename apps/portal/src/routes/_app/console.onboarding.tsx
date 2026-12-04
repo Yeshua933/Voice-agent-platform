@@ -1,8 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Badge } from "../../components/ui/badge";
 import { TBody, THead, Table, Td, Th, Tr } from "../../components/ui/table";
-import { getOnboardingBoard } from "../../server/fns";
+import { Button } from "../../components/ui/button";
+import { toast } from "../../components/ui/toaster";
+import { consoleGoLive, getOnboardingBoard } from "../../server/fns";
 
 /** Onboarding (billing plan B10): every business by stage, stuck ones first. */
 export const Route = createFileRoute("/_app/console/onboarding")({
@@ -19,10 +21,15 @@ const STEP_NAMES: Record<string, string> = {
   test_call: "Test call",
   team: "Team",
 };
+/** The go-live checklist (B12); the server checks it again. */
+const GO_LIVE = ["knowledge", "greeting_privacy", "plan", "phone_number", "test_call", "team"];
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en", { dateStyle: "medium" }) : "—");
 
 function OnboardingBoard() {
   const query = useQuery({ queryKey: ["console", "onboarding"], queryFn: () => getOnboardingBoard(), refetchInterval: 60_000 });
+  const queryClient = useQueryClient();
+  const { shell } = Route.useRouteContext();
+  const canGoLive = shell.platformPermissions.includes("tenants:create");
   const rows = query.data;
   if (!rows) return <p className="text-muted-foreground">…</p>;
   const setup = rows.filter((r) => r.stage === "setup");
@@ -63,7 +70,27 @@ function OnboardingBoard() {
                 <Td className="tabular-nums">
                   {r.done} / {r.total}
                 </Td>
-                <Td>{r.stage === "live" ? "—" : next ? STEP_NAMES[next.key] : "Ready to go live"}</Td>
+                <Td>
+                  {r.stage === "live" ? (
+                    "—"
+                  ) : canGoLive && GO_LIVE.every((k) => r.steps.find((s) => s.key === k)?.done) ? (
+                    <Button
+                      size="sm"
+                      onClick={async () => {
+                        const res = await consoleGoLive({ data: { tenantId: r.tenantId } });
+                        if (res.ok) toast.success(`${r.name} is live`);
+                        else toast.error(`Missing: ${res.missing.map((k) => STEP_NAMES[k]).join(", ")}`);
+                        await queryClient.invalidateQueries({ queryKey: ["console", "onboarding"] });
+                      }}
+                    >
+                      Go live
+                    </Button>
+                  ) : next ? (
+                    STEP_NAMES[next.key]
+                  ) : (
+                    "—"
+                  )}
+                </Td>
                 <Td>{day(r.updatedAt)}</Td>
               </Tr>
             );
