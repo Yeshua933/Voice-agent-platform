@@ -1,4 +1,6 @@
-// Server functions used by the pages. Each one re-checks the session and membership.
+// Server functions used by the pages. Each one re-checks the session and asks for a named
+// permission (lib/access.ts): business permissions for the active business, platform
+// permissions for the admin console.
 import { createServerFn } from "@tanstack/react-start";
 import { deleteCookie, getRequest, setCookie } from "@tanstack/react-start/server";
 import { TOOL_CATALOG } from "@vap/context";
@@ -8,12 +10,22 @@ import { auth } from "./auth";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { discardDraft, listGaps, listVersions, publishDraft, restoreAsDraft, saveDraft } from "./context";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
-import { VIEW_AS_COOKIE, currentUser } from "./session";
+import type { BusinessPermission, PlatformPermission } from "../lib/access";
+import { readableCallTenant } from "./guard";
+import { VIEW_AS_COOKIE, can, canPlatform, currentUser, tenantsWhere } from "./session";
 
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
   const me = await currentUser(getRequest());
   if (!me) return null;
-  return { email: me.email, isPlatformAdmin: me.isPlatformAdmin, viewingAsAdmin: me.viewingAsAdmin, memberships: me.memberships, active: me.active };
+  return {
+    email: me.email,
+    isPlatformAdmin: me.isPlatformAdmin,
+    platformRole: me.platformRole,
+    platformPermissions: me.platformPermissions,
+    viewingAsAdmin: me.viewingAsAdmin,
+    memberships: me.memberships,
+    active: me.active,
+  };
 });
 
 export const setActiveBusiness = createServerFn({ method: "POST" })
@@ -21,11 +33,13 @@ export const setActiveBusiness = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const request = getRequest();
     const me = await currentUser(request);
-    if (!me?.memberships.some((m) => m.tenantId === data.tenantId)) throw new Error("Not a member of that business");
-    if (me.isPlatformAdmin) {
-      // View as admin: remembered in a cookie (not a membership) and written to the audit log.
+    const target = me?.memberships.find((m) => m.tenantId === data.tenantId);
+    if (!me || !target) throw new Error("Not a member of that business");
+    if (canPlatform(me, "tenants:view_as")) {
+      // Platform staff: the business is remembered in a cookie; viewing one you are not a member
+      // of ("view as", read-only) is written to the audit log.
       setCookie(VIEW_AS_COOKIE, data.tenantId, { httpOnly: true, sameSite: "lax", path: "/", secure: !import.meta.env.DEV, maxAge: 60 * 60 * 8 });
-      await audit(me.email, "view_as", data.tenantId);
+      if (target.role === "view_as") await audit(me.email, "view_as", data.tenantId);
       return { ok: true };
     }
     await auth.api.setActiveOrganization({ headers: request.headers, body: { organizationId: data.tenantId } });
@@ -48,13 +62,13 @@ export type CallFiltersInput = z.infer<typeof callFiltersSchema>;
 export const getCalls = createServerFn({ method: "GET" })
   .validator(callFiltersSchema)
   .handler(async ({ data }) => {
-    const me = await currentUser(getRequest());
-    if (!me?.active) throw new Error("Sign in first");
-    const rows = await listCalls(me.active.tenantId, { ...data, q: data.q || undefined });
-    // Gate D3: dollar amounts leave the server only for platform admins.
+    const { me, tenantId } = await requireActive("calls:read");
+    const rows = await listCalls(tenantId, { ...data, q: data.q || undefined });
+    // Gate D3: dollar amounts leave the server only with calls:read_cost (platform staff who may see usage).
+    const showCost = can(me, "calls:read_cost");
     return rows.map(({ costTotalUsd, costBasis, ...r }) => ({
       ...r,
-      cost: me.isPlatformAdmin ? { totalUsd: costTotalUsd, basis: costBasis } : null,
+      cost: showCost ? { totalUsd: costTotalUsd, basis: costBasis } : null,
       startedAt: r.startedAt.toISOString(),
       durationSeconds: r.endedAt ? Math.max(0, Math.round((r.endedAt.getTime() - r.startedAt.getTime()) / 1000)) : null,
       endedAt: undefined,
@@ -81,21 +95,22 @@ export const getCallDetails = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const me = await currentUser(getRequest());
     if (!me) throw new Error("Sign in first");
-    const tenantId = await findCallTenant(data.callId, me.memberships.map((b) => b.tenantId));
+    const tenantId = await readableCallTenant(me, data.callId);
     if (!tenantId) return null;
     const call = await callDetails(tenantId, data.callId);
     if (!call) return null;
-    // Reading a customer's call as platform admin is always logged.
-    if (me.isPlatformAdmin && me.viewingAsAdmin) await audit(me.email, "view_call", tenantId, data.callId);
+    // Reading a customer's call as platform staff ("view as") is always logged.
+    if (me.memberships.find((m) => m.tenantId === tenantId)?.role === "view_as") await audit(me.email, "view_call", tenantId, data.callId);
     return {
       ...call,
-      // Gate D3: cost only for platform admins.
-      cost: me.isPlatformAdmin ? await callCost(tenantId, data.callId) : null,
+      // Gate D3: cost only with calls:read_cost.
+      cost: can(me, "calls:read_cost", tenantId) ? await callCost(tenantId, data.callId) : null,
       score: call.score
         ? { ...call.score, criteria: call.score.criteria as Record<string, ScoreCriterion>, flags: call.score.flags as ScoreFlag[], at: call.score.at.toISOString() }
         : null,
       myRating: await myRating(tenantId, data.callId, me.userId).then((r) => (r ? { ...r, at: r.at.toISOString() } : null)),
-      canRate: me.memberships.find((b) => b.tenantId === tenantId)?.role === "owner",
+      canRate: can(me, "calls:rate", tenantId),
+      canSendToFollowUps: can(me, "follow_ups:write", tenantId),
       tenantId,
       startedAt: call.startedAt.toISOString(),
       endedAt: iso(call.endedAt),
@@ -103,7 +118,7 @@ export const getCallDetails = createServerFn({ method: "GET" })
     };
   });
 
-// ---- Business context editor (I9). Owners edit and publish; viewers read.
+// ---- Business context editor (I9). context:edit drafts, context:publish goes live, context:read reads.
 
 export const profileSchema = z.object({
   businessId: z.string().min(1),
@@ -121,18 +136,20 @@ export const profileSchema = z.object({
     .optional(),
 });
 
-async function requireActive(role?: "owner") {
+/** The signed-in user and their active business; with a permission, refuses without it. */
+async function requireActive(permission?: BusinessPermission) {
   const me = await currentUser(getRequest());
   if (!me?.active) throw new Error("Sign in first");
-  if (role === "owner" && me.active.role !== "owner") throw new Error("Only owners can change the business context");
+  if (permission && !can(me, permission)) throw new Error("You don't have permission to do that in this business");
   return { me, tenantId: me.active.tenantId };
 }
 
 export const getContext = createServerFn({ method: "GET" }).handler(async () => {
-  const { me, tenantId } = await requireActive();
+  const { me, tenantId } = await requireActive("context:read");
   const [versions, gaps] = await Promise.all([listVersions(tenantId), listGaps(tenantId)]);
   return {
-    canEdit: me.active!.role === "owner",
+    canEdit: can(me, "context:edit"),
+    canPublish: can(me, "context:publish"),
     gaps,
     versions: versions.map((v) => ({
       ...v,
@@ -155,13 +172,13 @@ export const saveContextDraft = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const { me, tenantId } = await requireActive("owner");
+    const { me, tenantId } = await requireActive("context:edit");
     await saveDraft(tenantId, { ...data.profile, businessId: tenantId }, me.email, data.note || null, data.resolvesGaps ?? [], data.enabledTools);
     return { ok: true };
   });
 
 export const publishContext = createServerFn({ method: "POST" }).handler(async () => {
-  const { me, tenantId } = await requireActive("owner");
+  const { me, tenantId } = await requireActive("context:publish");
   const version = await publishDraft(tenantId, me.email);
   return { version };
 });
@@ -169,13 +186,13 @@ export const publishContext = createServerFn({ method: "POST" }).handler(async (
 export const restoreContextVersion = createServerFn({ method: "POST" })
   .validator(z.object({ versionId: z.string().uuid() }))
   .handler(async ({ data }) => {
-    const { me, tenantId } = await requireActive("owner");
+    const { me, tenantId } = await requireActive("context:edit");
     await restoreAsDraft(tenantId, data.versionId, me.email);
     return { ok: true };
   });
 
 export const discardContextDraft = createServerFn({ method: "POST" }).handler(async () => {
-  const { tenantId } = await requireActive("owner");
+  const { tenantId } = await requireActive("context:edit");
   await discardDraft(tenantId);
   return { ok: true };
 });
@@ -185,19 +202,24 @@ export const rateCall = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const me = await currentUser(getRequest());
     if (!me) throw new Error("Sign in first");
-    const tenantId = await findCallTenant(data.callId, me.memberships.filter((b) => b.role === "owner").map((b) => b.tenantId));
-    if (!tenantId) throw new Error("Only owners can rate calls");
+    const tenantId = await findCallTenant(data.callId, tenantsWhere(me, "calls:rate"));
+    if (!tenantId) throw new Error("You don't have permission to rate this call");
     await saveRating(tenantId, data.callId, me.userId, data.thumbsUp, data.note || null);
     return { ok: true };
   });
 
-// ---- Follow-up board (I13). Owners move and edit; viewers read. No transcript text.
+// ---- Follow-up board (I13). follow_ups:read sees all, follow_ups:read_assigned (Staff) only
+// their own; follow_ups:write moves and notes. No transcript text.
 
 export const getFollowUps = createServerFn({ method: "GET" }).handler(async () => {
   const { me, tenantId } = await requireActive();
-  const [cards, people] = await Promise.all([listFollowUps(tenantId), assignees(tenantId)]);
+  const all = can(me, "follow_ups:read");
+  if (!all && !can(me, "follow_ups:read_assigned")) throw new Error("You don't have permission to see follow-ups in this business");
+  const [cards, people] = await Promise.all([listFollowUps(tenantId, all ? undefined : me.email), assignees(tenantId)]);
   return {
-    canEdit: me.active!.role === "owner",
+    canEdit: can(me, "follow_ups:write"),
+    canAssign: all && can(me, "follow_ups:write"),
+    onlyMine: !all,
     assignees: people,
     cards: cards.map((c) => ({
       ...c,
@@ -211,7 +233,9 @@ export const getFollowUps = createServerFn({ method: "GET" }).handler(async () =
 export const getEarlierCalls = createServerFn({ method: "GET" })
   .validator(z.object({ callId: z.string().uuid() }))
   .handler(async ({ data }) => {
-    const { tenantId } = await requireActive();
+    const { me } = await requireActive();
+    const tenantId = await readableCallTenant(me, data.callId);
+    if (!tenantId) return [];
     const rows = await earlierCalls(tenantId, data.callId);
     return rows.map((r) => ({ ...r, startedAt: r.startedAt.toISOString() }));
   });
@@ -227,10 +251,11 @@ export const setFollowUp = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { me } = await requireActive();
-    // The call may belong to any business the user owns (e.g. opened from a link).
-    const owned = me.memberships.filter((b) => b.role === "owner").map((b) => b.tenantId);
-    const tenantId = await findCallTenant(data.callId, owned);
-    if (!tenantId) throw new Error("Only owners can change follow-ups");
+    // The call may belong to any business the user can work in (e.g. opened from a link).
+    const tenantId = await readableCallTenant(me, data.callId);
+    if (!tenantId || !can(me, "follow_ups:write", tenantId)) throw new Error("You don't have permission to change this follow-up");
+    // Staff (assigned follow-ups only) may move and note their own, not reassign them.
+    if (data.assignedTo !== undefined && !can(me, "follow_ups:read", tenantId)) throw new Error("You don't have permission to reassign follow-ups");
     if (data.assignedTo) {
       const people = await assignees(tenantId);
       if (!people.some((p) => p.email === data.assignedTo)) throw new Error("Not a member of this business");
@@ -240,11 +265,13 @@ export const setFollowUp = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-// ---- Platform admin (I14). Every function answers "Not found" to anyone who is not an admin.
+// ---- Platform admin (I14). Every function answers "Not found" to anyone without the platform
+// permission it needs, so the console does not reveal what exists.
 
-async function requireAdmin() {
+async function requireAdmin(permission?: PlatformPermission) {
   const me = await currentUser(getRequest());
   if (!me?.isPlatformAdmin) throw new Error("Not found");
+  if (permission && !canPlatform(me, permission)) throw new Error("Not found");
   return me;
 }
 
@@ -255,12 +282,15 @@ export const stopViewingAs = createServerFn({ method: "POST" }).handler(async ()
 });
 
 export const getAdminOverview = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdmin();
-  return overview();
+  const me = await requireAdmin("tenants:read");
+  const rows = await overview();
+  // Cost columns only with usage:read (gate D3).
+  return canPlatform(me, "usage:read") ? rows : rows.map((r) => ({ ...r, cost_today: null, costPerCall: null }));
 });
 
 export const getAdminRates = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdmin();
+  const me = await requireAdmin();
+  if (!canPlatform(me, "rates:manage") && !canPlatform(me, "usage:read")) throw new Error("Not found");
   const rows = await listRates();
   return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
 });
@@ -277,14 +307,14 @@ export const createAdminRate = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const me = await requireAdmin();
+    const me = await requireAdmin("rates:manage");
     await addRate(data);
     await audit(me.email, "add_rate", null);
     return { ok: true };
   });
 
 export const getAdminHealth = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdmin();
+  await requireAdmin("health:read");
   return health();
 });
 
@@ -299,7 +329,7 @@ export const createAdminBusiness = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const me = await requireAdmin();
+    const me = await requireAdmin("tenants:create");
     if ((await allTenants()).some((t) => t.id === data.id)) throw new Error("A business with that ID already exists");
     await createBusiness(data, me.email);
     await audit(me.email, "create_business", data.id);

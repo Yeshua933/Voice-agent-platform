@@ -69,7 +69,7 @@ export const inboxMessages = {
       save: "Save",
       saved: "Saved. Thank you: this is used to check the AI score.",
       yours: (agree: boolean) => (agree ? "You agreed." : "You disagreed."),
-      ownersOnly: "Only owners rate calls.",
+      ownersOnly: "Your role can't rate calls.",
     },
   },
   sparkline: "Cost per agent turn",

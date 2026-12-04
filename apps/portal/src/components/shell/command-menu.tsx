@@ -48,7 +48,7 @@ export function CommandMenu({ shell, open, onOpenChange }: { shell: Shell; open:
     if (!open) setQuery("");
   }, [open]);
 
-  const pages = visibleGroups(shell.isPlatformAdmin, Boolean(shell.active))
+  const pages = visibleGroups(shell)
     .flatMap((g) => g.items)
     .filter((p) => p.label.toLowerCase().includes(query.trim().toLowerCase()));
   const go = (to: string) => {

@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Link, Outlet, createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
+import { notFound, Link, Outlet, createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
+import { canAny } from "../../components/shell/nav";
 import { useEffect, useState } from "react";
 import { ScoreBadge } from "../../components/score";
 import { StatusBadge } from "../../components/status-badge";
@@ -17,6 +18,9 @@ import { callFiltersSchema, getCalls, type CallFiltersInput } from "../../server
  * details in the child route. On a phone the list and the call take turns.
  */
 export const Route = createFileRoute("/_app/calls")({
+  beforeLoad: ({ context }) => {
+    if (!canAny(context.shell, ["calls:read"])) throw notFound();
+  },
   validateSearch: callFiltersSchema,
   component: InboxLayout,
 });

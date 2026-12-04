@@ -16,6 +16,8 @@ function Tenants() {
   const t = m.tenants;
   const c = t.columns;
   const router = useRouter();
+  const { shell } = Route.useRouteContext();
+  const canViewAs = shell.platformPermissions.includes("tenants:view_as");
   const queryClient = useQueryClient();
   const rows = useQuery({ queryKey: ["admin", "overview"], queryFn: () => getAdminOverview(), refetchInterval: 15_000 });
 
@@ -44,7 +46,7 @@ function Tenants() {
               <Td className="tabular-nums">{r.live > 0 ? <Badge className="border-live text-live">{r.live}</Badge> : 0}</Td>
               <Td className="tabular-nums">{r.calls_today}</Td>
               <Td className="tabular-nums">{r.minutes_today}</Td>
-              <Td className="tabular-nums" data-testid="cost-today">{formatUsd(r.cost_today)}</Td>
+              <Td className="tabular-nums" data-testid="cost-today">{r.cost_today === null ? "—" : formatUsd(r.cost_today)}</Td>
               <Td className="tabular-nums">{r.costPerCall ? formatUsd(r.costPerCall) : "—"}</Td>
               <Td>{r.avg_score_30d ? <ScoreBadge score={Number(r.avg_score_30d)} /> : "—"}</Td>
               <Td className="tabular-nums">{r.open_follow_ups}</Td>
@@ -54,9 +56,11 @@ function Tenants() {
               </Td>
               <Td className="text-xs text-muted-foreground">{r.numbers ?? "—"}</Td>
               <Td>
-                <Button size="sm" variant="outline" onClick={() => void viewAs(r.id)} data-testid={`view-as-${r.id}`}>
-                  {t.view}
-                </Button>
+                {canViewAs && (
+                  <Button size="sm" variant="outline" onClick={() => void viewAs(r.id)} data-testid={`view-as-${r.id}`}>
+                    {t.view}
+                  </Button>
+                )}
               </Td>
             </Tr>
           ))}

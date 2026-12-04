@@ -442,7 +442,7 @@ function FollowUpControl({ call }: { call: CallData }) {
       </span>
     );
   }
-  if (!call.canRate) return <span>{m.followUp.none}</span>;
+  if (!call.canSendToFollowUps) return <span>{m.followUp.none}</span>;
   return (
     <Button
       size="sm"

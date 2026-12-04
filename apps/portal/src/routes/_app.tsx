@@ -3,7 +3,7 @@ import { Link, Outlet, createFileRoute, redirect, useLocation, useRouter } from 
 import { ChevronRight, Menu, Search } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { CommandMenu, useCommandShortcut } from "../components/shell/command-menu";
-import { crumbsFor } from "../components/shell/nav";
+import { canAny, crumbsFor, homeFor } from "../components/shell/nav";
 import { SidebarContent } from "../components/shell/sidebar";
 import { NotificationsMenu, UserMenu } from "../components/shell/user-menu";
 import { Button } from "../components/ui/button";
@@ -19,6 +19,11 @@ export const Route = createFileRoute("/_app")({
     if (!shell) throw redirect({ to: "/sign-in" });
     // A platform admin who has not chosen a business to view starts at the admin overview.
     if (shell.isPlatformAdmin && !shell.active && !location.pathname.startsWith("/admin")) throw redirect({ to: "/admin/tenants" });
+    // The default landing page is Calls; a role without it (Staff) lands on its first page instead.
+    if (location.pathname === "/calls" && !canAny(shell, ["calls:read"])) {
+      const home = homeFor(shell);
+      if (home && home !== "/calls") throw redirect({ to: home });
+    }
     return { shell };
   },
   component: AppLayout,

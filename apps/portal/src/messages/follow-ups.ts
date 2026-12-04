@@ -5,7 +5,8 @@ export const followUpMessages = {
   columns: { to_call_back: "To call back", in_progress: "In progress", done: "Done this week" } as Record<string, string>,
   empty: "Nothing here.",
   unassigned: "Unassigned",
-  readOnly: "You can see follow-ups. Only owners can change them.",
+  readOnly: "Your role can see follow-ups but not change them.",
+  onlyMine: "Follow-ups assigned to you. Move them along as you call people back.",
   actions: { start: "Start", done: "Done", reopen: "Back to call back", remove: "Remove from board", open: "Open call →" },
   drawer: {
     title: "Follow-up",

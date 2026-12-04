@@ -23,6 +23,7 @@
     "db:reset": "npm run reset -w @vap/db",
     "db:generate": "npm run generate -w @vap/db",
     "db:set-password": "npm run set-password -w @vap/db --",
+    "db:seed-roles": "npm run seed-roles -w @vap/db",
     "worker": "npm run dev -w @vap/worker",
     "test:e2e": "npm run test:e2e -w @vap/portal"
   }

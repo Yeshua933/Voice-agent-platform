@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { CallNotification } from "@vap/db";
-import { callStatus, findCallTenant, linesAfter, toolsFor } from "../../../server/calls";
+import { callStatus, linesAfter, toolsFor } from "../../../server/calls";
+import { readableCallTenant } from "../../../server/guard";
 import { listener } from "../../../server/listener";
 import { currentUser } from "../../../server/session";
 
@@ -9,7 +10,7 @@ import { currentUser } from "../../../server/session";
  * - Resumes after the browser's Last-Event-ID (the last seq it saw), so a reconnect after a
  *   network drop or a server restart shows no missing or repeated lines.
  * - Each NOTIFY carries only IDs; this route re-reads the rows with the tenant checked.
- * - The membership check runs on every (re)connect.
+ * - The permission check (readableCallTenant) runs on every (re)connect.
  */
 export const Route = createFileRoute("/api/calls/$callId/stream")({
   server: {
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/api/calls/$callId/stream")({
       GET: async ({ request, params }) => {
         const me = await currentUser(request);
         if (!me) return new Response("Sign in first", { status: 401 });
-        const tenantId = await findCallTenant(params.callId, me.memberships.map((b) => b.tenantId));
+        const tenantId = await readableCallTenant(me, params.callId);
         if (!tenantId) return new Response("Not found", { status: 404 });
 
         const resumeFrom = Number(request.headers.get("last-event-id") ?? new URL(request.url).searchParams.get("after") ?? 0);

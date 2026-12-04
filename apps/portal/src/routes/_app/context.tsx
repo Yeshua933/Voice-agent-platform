@@ -1,6 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { notFound, Link, createFileRoute } from "@tanstack/react-router";
+import { canAny } from "../../components/shell/nav";
 import { TOOL_CATALOG, buildInstructions, type BusinessProfile } from "@vap/context";
 import { useMemo, useState } from "react";
 import { Badge } from "../../components/ui/badge";
@@ -12,6 +13,9 @@ import { contextMessages as m } from "../../messages/context";
 import { discardContextDraft, getContext, profileSchema, publishContext, restoreContextVersion, saveContextDraft } from "../../server/fns";
 
 export const Route = createFileRoute("/_app/context")({
+  beforeLoad: ({ context }) => {
+    if (!canAny(context.shell, ["context:read"])) throw notFound();
+  },
   component: ContextPage,
 });
 
@@ -78,6 +82,7 @@ function ContextPage() {
       live={live}
       versions={query.data.versions}
       canEdit={query.data.canEdit}
+      canPublish={query.data.canPublish}
       gaps={query.data.gaps}
     />
   );
@@ -91,6 +96,7 @@ function Editor({
   live,
   versions,
   canEdit,
+  canPublish,
   gaps,
 }: {
   start: Version;
@@ -98,6 +104,7 @@ function Editor({
   live?: Version;
   versions: Version[];
   canEdit: boolean;
+  canPublish: boolean;
   gaps: Gap[];
 }) {
   const queryClient = useQueryClient();
@@ -189,7 +196,7 @@ function Editor({
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold">{m.title}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{canEdit ? m.intro : m.readOnly}</p>
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{canEdit ? (canPublish ? m.intro : `${m.intro} ${m.draftOnly}`) : m.readOnly}</p>
       </div>
       {message && (
         <p role="status" className="rounded-md border border-border bg-muted p-2 text-sm" data-testid="context-message">
@@ -311,7 +318,7 @@ function Editor({
                     <Button type="submit" disabled={!canSubmit || !!busy || (!isDirty && !!draft)}>
                       {busy === "save" ? m.actions.saving : m.actions.save}
                     </Button>
-                    {draft && (
+                    {draft && canPublish && (
                       <Button type="button" variant="outline" disabled={!!busy || isDirty} onClick={() => void publish()} data-testid="publish">
                         {busy === "publish" ? m.actions.publishing : m.actions.publish}
                       </Button>
