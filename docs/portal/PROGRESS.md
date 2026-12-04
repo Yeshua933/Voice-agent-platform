@@ -15,7 +15,7 @@ Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterat
 | D2 | use default | 2026-12-02: English; all visible strings in one messages file per screen |
 | D3 | use default | 2026-12-02: cost visible to platform admin only; businesses see minutes |
 | D4 | use default | 2026-12-02: fake reviewer in tests, model set by config; owner picks the real model after 10–20 test calls |
-| H1 | open | |
+| H1 | call done; recording open | 2026-12-03: first real call passed end to end (Twilio → OpenAI → agent → Postgres → portal → scoring); see [First live call](../local-test-setup.md#first-live-call-2026-12-03). Still open: an anonymized recording of a real call's events for the test fixtures |
 | H2 | open | |
 
 ## Iterations
