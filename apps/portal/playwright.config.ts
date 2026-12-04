@@ -4,6 +4,7 @@
 import { defineConfig } from "@playwright/test";
 
 export const E2E_PORT = 3310;
+export const FAKE_STRIPE_PORT = 3401;
 export const E2E_PASSWORD = "e2e-only-password-1"; // test-only; seeded into vap_test by global-setup
 
 export default defineConfig({
@@ -30,6 +31,8 @@ export default defineConfig({
       POSTGRES_DB: "vap_test",
       PORTAL_URL: `http://127.0.0.1:${E2E_PORT}`,
       PLATFORM_ADMIN_EMAILS: "admin@platform.test",
+      // Billing tests start a fake Stripe here (billing plan B14); nothing reaches Stripe.
+      FAKE_STRIPE_URL: `http://127.0.0.1:${FAKE_STRIPE_PORT}`,
     },
   },
 });
