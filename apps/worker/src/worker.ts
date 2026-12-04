@@ -3,7 +3,7 @@
 // 30 s as a backstop. It never runs during a call, so it cannot slow the agent down.
 import pg from "pg";
 import { checkBudgets, checkUsageNotices, isEnabled, SCORE_JOBS_CHANNEL, connectionString, createPool, loadConfig } from "@vap/db";
-import { billingConfig, detectUnusualDays, reportOverage, stripeClient } from "@vap/billing";
+import { billingConfig, detectUnusualDays, lifecycleTick, reportOverage, stripeClient } from "@vap/billing";
 import { emailPendingNotices, purgeOutbox } from "@vap/mail";
 import { reviewerFromEnv } from "@vap/scoring";
 import { claim, fail, finish } from "./queue.js";
@@ -98,6 +98,12 @@ const overage = async () => {
   try {
     const held = await detectUnusualDays(pool);
     if (held > 0) console.warn(`Billing: held ${held} unusual day(s) for review`);
+    // Lifecycle (B7): trial reminders, the end of grace periods, long-unpaid cancellations and
+    // announced price changes that are now due.
+    const life = await lifecycleTick(pool, billing.stripe, billing.config);
+    if (life.suspended.length + life.canceled.length + life.pricesApplied.length > 0) {
+      console.warn(`Billing: suspended ${life.suspended.join(", ") || "none"}; canceled ${life.canceled.join(", ") || "none"}; new prices ${life.pricesApplied.join(", ") || "none"}`);
+    }
     const reports = await reportOverage(pool, billing.stripe, billing.config);
     const sent = reports.filter((r) => r.reportedNow > 0);
     if (sent.length > 0) console.info(`Billing: reported extra minutes for ${sent.map((r) => `${r.tenantId} +${r.reportedNow}`).join(", ")}`);

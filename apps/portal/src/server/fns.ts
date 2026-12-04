@@ -23,7 +23,7 @@ import { accentProblem } from "../lib/color";
 import { pool } from "./db";
 import { businessInfo, emailOwners, portalUrl, sendEmail } from "@vap/mail";
 import { billing } from "./billing";
-import { applyAdjustment, checkProvider, confirmPlanChange, creditBalance, decideHold, margin, reconciliation, ensureMeter, listInvoices, notForSale, portalSession, providerKey, quotePlanChange, setCancelAtPeriodEnd, syncPlans, toCentavos } from "@vap/billing";
+import { GRACE_DAYS, announcePriceChange, applyAdjustment, checkProvider, confirmPlanChange, creditBalance, decideHold, margin, reconciliation, ensureMeter, listInvoices, notForSale, portalSession, providerKey, quotePlanChange, setCancelAtPeriodEnd, syncPlans, toCentavos } from "@vap/billing";
 import { VIEW_AS_COOKIE, can, canPlatform, currentUser, featureOn, tenantsWhere } from "./session";
 
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
@@ -811,7 +811,9 @@ export const savePlanFn = createServerFn({ method: "POST" })
     const me = await requireAdmin("billing:manage");
     await savePlan(data);
     await audit(me.email, `plan_saved:${data.key} ${data.priceMxn} MXN, ${data.includedMinutes} min, ${data.overageMxnPerMinute}/min`, null);
-    return { ok: true };
+    // B7: businesses paying another price hear about it now and pay it only after 30 days.
+    const noticed = await announcePriceChange(pool, data.key);
+    return { ok: true, noticed };
   });
 
 export const getBusinessPlan = createServerFn({ method: "GET" })
@@ -903,7 +905,7 @@ export const getBilling = createServerFn({ method: "GET" }).handler(async () => 
   return {
     status: sub.status,
     plan: { key: sub.planKey, name: current?.name ?? sub.planKey, priceCentavos: toCentavos(sub.priceMxn), overageCentavos: toCentavos(sub.overageMxnPerMinute) },
-    scheduled: scheduled ? { key: scheduled.key, name: scheduled.name, priceCentavos: toCentavos(scheduled.priceMxn), at: sub.scheduledAt?.toISOString() ?? null } : null,
+    scheduled: scheduled ? { key: scheduled.key, name: scheduled.name, priceCentavos: toCentavos(scheduled.priceMxn), at: sub.scheduledAt } : null,
     trialEndsAt: sub.trialEndsAt,
     periodEnd: sub.currentPeriodEnd ?? usage?.periodEnd ?? null,
     cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
@@ -921,6 +923,13 @@ export const getBilling = createServerFn({ method: "GET" }).handler(async () => 
     // Staff credits (B6) pay the next bill first.
     creditCentavos: sub.providerCustomerId ? await creditBalance(pool, stripe, tenantId).catch(() => 0) : 0,
     heldDays: usage?.heldDays ?? [],
+    // B7: a free trial is not confirmed until the owner chooses a plan with a card.
+    trialConfirmed:
+      sub.status === "trial" && sub.providerSubscriptionId
+        ? await stripe.subscriptions.retrieve(sub.providerSubscriptionId).then((x) => x.metadata?.confirmed === "yes").catch(() => true)
+        : true,
+    graceEndsAt: sub.status === "past_due" && sub.pastDueSince ? new Date(Date.parse(sub.pastDueSince) + GRACE_DAYS * 86_400_000).toISOString() : null,
+    priceChange: sub.pendingPriceMxn && sub.priceChangeAt ? { amountCentavos: toCentavos(sub.pendingPriceMxn), at: sub.priceChangeAt } : null,
     canChange: can(me, "billing:change"),
   };
 });
@@ -1058,3 +1067,47 @@ export const getOutbox = createServerFn({ method: "GET" })
     );
     return rows.map((r) => hideSignIn({ id: r.id, tenantId: r.subjectTenantId, to: r.toEmail, locale: r.locale, template: r.template, subject: r.subject, text: r.text, html: r.html, status: r.status, createdAt: r.createdAt.toISOString() }));
   });
+
+// ---- Billing dashboard (billing plan B7): the money and the businesses that need attention.
+
+export const getBillingDashboard = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin("usage:read");
+  return withAdmin(pool, async (db) => {
+    const totals = await db.execute<{ mrr: string; active: number; trial: number; past_due: number; suspended: number; canceled_month: number; comped: number }>(sql`
+      SELECT coalesce(sum(price_mxn) FILTER (WHERE status IN ('active', 'past_due')), 0)::text AS mrr,
+             count(*) FILTER (WHERE status = 'active')::int AS active,
+             count(*) FILTER (WHERE status = 'trial')::int AS trial,
+             count(*) FILTER (WHERE status = 'past_due')::int AS past_due,
+             count(*) FILTER (WHERE status = 'suspended')::int AS suspended,
+             count(*) FILTER (WHERE status = 'canceled' AND updated_at >= date_trunc('month', now()))::int AS canceled_month,
+             count(*) FILTER (WHERE status = 'comped')::int AS comped
+        FROM subscriptions`);
+    const rows = await db.execute<{ tenant_id: string; name: string; status: string; plan: string; trial_ends_at: string | null; past_due_since: string | null; reason: string | null; pending: string | null; price_change_at: string | null }>(sql`
+      SELECT s.tenant_id, t.name, s.status, p.name AS plan, s.trial_ends_at::text, s.past_due_since::text, t.suspended_reason AS reason,
+             s.pending_price_mxn::text AS pending, s.price_change_at::text
+        FROM subscriptions s JOIN tenants t ON t.id = s.tenant_id JOIN plans p ON p.key = s.plan_key
+       WHERE (s.status = 'trial' AND s.trial_ends_at < now() + interval '7 days')
+          OR s.status = 'past_due'
+          OR t.suspended_reason LIKE 'billing:%'
+          OR s.pending_price_mxn IS NOT NULL
+       ORDER BY t.name`);
+    const iso = (v: string | null) => (v ? new Date(v).toISOString() : null);
+    const list = rows.rows.map((r) => ({
+      tenantId: r.tenant_id,
+      name: r.name,
+      status: r.status,
+      plan: r.plan,
+      trialEndsAt: iso(r.trial_ends_at),
+      graceEndsAt: r.status === "past_due" && r.past_due_since ? new Date(Date.parse(r.past_due_since) + GRACE_DAYS * 86_400_000).toISOString() : null,
+      billingSuspension: r.reason?.startsWith("billing:") ? r.reason.slice(8).trim() : null,
+      priceChange: r.pending && r.price_change_at ? { amountMxn: r.pending, at: iso(r.price_change_at)! } : null,
+    }));
+    return {
+      totals: totals.rows[0]!,
+      trialsEnding: list.filter((r) => r.status === "trial" && r.trialEndsAt),
+      pastDue: list.filter((r) => r.status === "past_due"),
+      suspended: list.filter((r) => r.billingSuspension),
+      priceChanges: list.filter((r) => r.priceChange),
+    };
+  });
+});

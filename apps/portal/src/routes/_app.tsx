@@ -9,6 +9,7 @@ import { SidebarContent } from "../components/shell/sidebar";
 import { NotificationsMenu, UserMenu } from "../components/shell/user-menu";
 import { Button } from "../components/ui/button";
 import { DialogTitle, Sheet, SheetContent } from "../components/ui/dialog";
+import { formatMxn } from "../lib/money";
 import { cn } from "../lib/utils";
 import { layoutMessages as m } from "../messages/layout";
 import { getShell, setActiveBusiness, stopViewingAs } from "../server/fns";
@@ -77,6 +78,19 @@ function AppLayout() {
 
   const crumbs = crumbsFor(pathname);
   const inConsole = pathname.startsWith("/console");
+  // Billing state (B7): the banner shows the next thing a business must know about its plan.
+  const canBilling = canAny(shell, ["billing:read"]);
+  const b = shell.chrome.billing;
+  const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "long" });
+  const billingNote = !b
+    ? null
+    : b.graceEndsAt
+      ? m.billingBanner.pastDue(day(b.graceEndsAt))
+      : b.trialEndsAt && canBilling
+        ? m.billingBanner.trial(day(b.trialEndsAt))
+        : b.priceChange && canBilling
+          ? m.billingBanner.priceChange(formatMxn(b.priceChange.amountMxn), day(b.priceChange.at))
+          : null;
 
   return (
     <div className="flex min-h-dvh bg-background">
@@ -138,7 +152,14 @@ function AppLayout() {
 
         {shell.chrome.suspended && shell.active && !inConsole && (
           <div className="border-b border-live/30 bg-live/10 px-4 py-2 text-sm text-live lg:px-6" role="status" data-testid="suspended-banner">
-            {m.suspended(shell.active.name)}
+            {shell.chrome.billingSuspension ? m.billingBanner.suspended(shell.active.name, shell.chrome.billingSuspension) : m.suspended(shell.active.name)}
+            {shell.chrome.billingSuspension && canBilling && <BillingLink />}
+          </div>
+        )}
+        {!shell.chrome.suspended && billingNote && shell.active && !inConsole && (
+          <div className="border-b border-warn/30 bg-warn/10 px-4 py-2 text-sm text-warn lg:px-6" role="status" data-testid="billing-banner">
+            {billingNote}
+            {canBilling && <BillingLink />}
           </div>
         )}
         {shell.viewingAsAdmin && shell.active && !inConsole && (
@@ -159,5 +180,13 @@ function AppLayout() {
 
       <CommandMenu shell={shell} open={searchOpen} onOpenChange={setSearchOpen} />
     </div>
+  );
+}
+
+function BillingLink() {
+  return (
+    <Link to="/settings/billing" className="ml-2 font-medium underline underline-offset-2">
+      {m.billingBanner.action}
+    </Link>
   );
 }

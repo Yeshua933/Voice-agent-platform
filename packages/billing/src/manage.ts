@@ -14,7 +14,7 @@ import { notForSale, priceFor, pricesFor } from "./sync.js";
 
 const { plans, subscriptions } = schema;
 
-export type ChangeKind = "checkout" | "trial_switch" | "upgrade" | "downgrade" | "keep" | "same";
+export type ChangeKind = "checkout" | "confirm_trial" | "trial_switch" | "upgrade" | "downgrade" | "keep" | "same";
 
 export interface PlanQuote {
   kind: ChangeKind;
@@ -51,6 +51,17 @@ export async function quotePlanChange(pool: pg.Pool, stripe: Stripe, config: Bil
   const base = { planKey: plan.key, planName: plan.name, monthlyCentavos: toCentavos(plan.priceMxn), trialDays: 0, prorationDate };
   const now = new Date(prorationDate * 1000).toISOString();
   const periodEnd = (sub.currentPeriodEnd ?? new Date(prorationDate * 1000)).toISOString();
+
+  // B7: a free trial has no card. Choosing a plan during it (even the same one) confirms it:
+  // the card is taken now and the first charge waits for the trial's end date.
+  if (sub.status === "trial" && sub.providerSubscriptionId) {
+    const current = await stripe.subscriptions.retrieve(sub.providerSubscriptionId);
+    if (current.metadata?.confirmed !== "yes") {
+      const reason = notForSale(plan);
+      if (reason) throw new Error(`${plan.name} is not for sale: ${reason}`);
+      return { ...base, kind: "confirm_trial", todayCentavos: 0, effectiveAt: now, monthlyFrom: (sub.trialEndsAt ?? sub.currentPeriodEnd ?? new Date()).toISOString() };
+    }
+  }
 
   if (plan.key === sub.planKey && hasLiveSubscription(sub)) {
     if (sub.scheduledPlanKey && toCentavos(plan.priceMxn) !== toCentavos(sub.priceMxn)) throw new Error("This plan's price has changed since you subscribed; contact support to keep it");
@@ -104,6 +115,17 @@ export async function confirmPlanChange(pool: pg.Pool, stripe: Stripe, config: B
   if (!sub) throw new Error("This business has no subscription");
 
   if (quote.kind === "same") return { kind: quote.kind, redirectUrl: null };
+  if (quote.kind === "confirm_trial") {
+    const { url } = await startCheckout(pool, stripe, config, {
+      tenantId: input.tenantId,
+      planKey: input.planKey,
+      email: input.email,
+      successUrl: input.successUrl,
+      cancelUrl: input.cancelUrl,
+      trialEnd: sub.trialEndsAt ?? undefined,
+    });
+    return { kind: quote.kind, redirectUrl: url };
+  }
   if (quote.kind === "checkout") {
     const { url } = await startCheckout(pool, stripe, config, { tenantId: input.tenantId, planKey: input.planKey, email: input.email, successUrl: input.successUrl, cancelUrl: input.cancelUrl });
     return { kind: quote.kind, redirectUrl: url };

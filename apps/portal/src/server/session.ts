@@ -12,6 +12,7 @@ import {
 } from "../lib/access";
 import { allTenants, audit } from "./admin";
 import { auth, authPool } from "./auth";
+import { GRACE_DAYS } from "@vap/billing";
 import { pool } from "./db";
 
 /** Cookie holding the business a platform staff member is viewing ("view as"). */
@@ -74,6 +75,15 @@ export interface PortalUser {
 
 export interface BusinessChrome {
   suspended: boolean;
+  /** Why calls are paused when it is a billing reason (B7), e.g. "payment overdue"; null otherwise. */
+  billingSuspension: string | null;
+  /** What the banner says about billing (B7): trial end, the end of the grace period, a price change. */
+  billing: {
+    status: string;
+    trialEndsAt: string | null;
+    graceEndsAt: string | null;
+    priceChange: { amountMxn: string; at: string } | null;
+  } | null;
   /** Accent colour, only when the "branding" feature is on for the business. */
   accent: string | null;
   /** Cache key for the logo (/api/branding/logo), or null when there is none or branding is off. */
@@ -83,12 +93,23 @@ export interface BusinessChrome {
 async function chromeFor(tenantId: string, branding: boolean): Promise<BusinessChrome> {
   const [t] = await withAdmin(pool, (db) =>
     db
-      .select({ suspendedAt: schema.tenants.suspendedAt, accent: schema.tenants.accentColor, logoLength: sql<number | null>`length(${schema.tenants.logoData})` })
+      .select({ suspendedAt: schema.tenants.suspendedAt, reason: schema.tenants.suspendedReason, accent: schema.tenants.accentColor, logoLength: sql<number | null>`length(${schema.tenants.logoData})` })
       .from(schema.tenants)
       .where(eq(schema.tenants.id, tenantId)),
   );
+  const [sub] = await withAdmin(pool, (db) => db.select().from(schema.subscriptions).where(eq(schema.subscriptions.tenantId, tenantId)));
+  const reason = t?.suspendedAt ? (t.reason ?? null) : null;
   return {
     suspended: Boolean(t?.suspendedAt),
+    billingSuspension: reason?.startsWith("billing:") ? reason.slice("billing:".length).trim() : null,
+    billing: sub
+      ? {
+          status: sub.status,
+          trialEndsAt: sub.status === "trial" ? (sub.trialEndsAt?.toISOString() ?? null) : null,
+          graceEndsAt: sub.status === "past_due" && sub.pastDueSince ? new Date(sub.pastDueSince.getTime() + GRACE_DAYS * 86_400_000).toISOString() : null,
+          priceChange: sub.pendingPriceMxn && sub.priceChangeAt ? { amountMxn: sub.pendingPriceMxn, at: sub.priceChangeAt.toISOString() } : null,
+        }
+      : null,
     accent: branding ? (t?.accent ?? null) : null,
     logoKey: branding && t?.logoLength ? `${tenantId}-${t.logoLength}` : null,
   };
@@ -99,7 +120,7 @@ export async function currentUser(request: Request): Promise<PortalUser | null> 
   const user = await resolveUser(request);
   if (!user) return null;
   const features = user.active ? await featureStates(pool, user.active.tenantId) : {};
-  const chrome = user.active ? await chromeFor(user.active.tenantId, Boolean(features.branding)) : { suspended: false, accent: null, logoKey: null };
+  const chrome = user.active ? await chromeFor(user.active.tenantId, Boolean(features.branding)) : { suspended: false, billingSuspension: null, billing: null, accent: null, logoKey: null };
   return { ...user, features, chrome };
 }
 

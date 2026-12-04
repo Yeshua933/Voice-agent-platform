@@ -162,6 +162,13 @@
       "when": 1796406649196,
       "tag": "0022_email_outbox",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796407800989,
+      "tag": "0023_subscription_lifecycle",
+      "breakpoints": true
     }
   ]
 }

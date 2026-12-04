@@ -15,6 +15,8 @@ export interface CheckoutInput {
   email: string;
   successUrl: string;
   cancelUrl: string;
+  /** Confirming a plan during a trial (B7): the card is taken now, the first charge waits for this date. */
+  trialEnd?: Date;
 }
 
 export async function startCheckout(pool: pg.Pool, stripe: Stripe, config: BillingConfig, input: CheckoutInput): Promise<{ url: string; sessionId: string }> {
@@ -38,7 +40,9 @@ export async function startCheckout(pool: pg.Pool, stripe: Stripe, config: Billi
     );
   }
 
-  const metadata = { tenant_id: input.tenantId, plan_key: plan.key };
+  // "confirmed": the owner chose this plan with a card (B7); a free trial is not confirmed yet.
+  const metadata = { tenant_id: input.tenantId, plan_key: plan.key, confirmed: input.trialEnd || !(plan.trialDays > 0 && !sub?.providerSubscriptionId) ? "yes" : "no" };
+  const freeTrial = plan.trialDays > 0 && !sub?.providerSubscriptionId && !input.trialEnd;
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer: customerId,
@@ -48,7 +52,19 @@ export async function startCheckout(pool: pg.Pool, stripe: Stripe, config: Billi
     metadata,
     // Extra minutes (B6) are a metered line: charged from the meter, never more than the owner's limit.
     line_items: [{ price, quantity: 1 }, ...(overagePriceId ? [{ price: overagePriceId }] : [])],
-    subscription_data: { metadata, ...(plan.trialDays > 0 && !sub?.providerSubscriptionId ? { trial_period_days: plan.trialDays } : {}) },
+    ...(freeTrial ? { payment_method_collection: "if_required" as const } : {}),
+    subscription_data: {
+      metadata,
+      ...(freeTrial
+        ? {
+            trial_period_days: plan.trialDays,
+            // No-surprise rule (B7): a free trial takes no card and ends without a charge. The
+            // owner confirms a plan (and adds a card) to keep the agent answering.
+            trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } },
+          }
+        : {}),
+      ...(input.trialEnd && input.trialEnd.getTime() > Date.now() + 60_000 ? { trial_end: Math.floor(input.trialEnd.getTime() / 1000) } : {}),
+    },
   });
   if (!session.url) throw new Error("The provider returned no checkout page");
   return { url: session.url, sessionId: session.id };

@@ -6,6 +6,7 @@ import { eq, or, sql } from "drizzle-orm";
 import type pg from "pg";
 import { schema, withAdmin, type Db } from "@vap/db";
 import { emailOwners, portalUrl } from "@vap/mail";
+import { billingSuspend, billingUnsuspend, isBillingReason, tenantSuspension } from "./lifecycle.js";
 import type { Stripe } from "./provider.js";
 
 const { billingEvents, plans, subscriptions } = schema;
@@ -64,7 +65,16 @@ async function findSubscription(db: Db, refs: { tenantId?: string | null; subscr
 }
 
 /** Apply one verified event. Returns the business it touched and what happened. */
-async function applyEvent(db: Db, event: Stripe.Event): Promise<{ tenantId: string | null; outcome: string }> {
+interface Applied {
+  tenantId: string | null;
+  outcome: string;
+  /** A billing suspension was lifted by this event (B7): the owner is told. */
+  reactivated?: boolean;
+  /** A new subscription replaced this one (a plan confirmed during a trial): cancel the old one. */
+  replacedSubscriptionId?: string;
+}
+
+async function applyEvent(db: Db, event: Stripe.Event): Promise<Applied> {
   const object = event.data.object as unknown as Obj;
   const at = new Date(event.created * 1000);
   const by = `stripe:${event.id}`;
@@ -75,7 +85,9 @@ async function applyEvent(db: Db, event: Stripe.Event): Promise<{ tenantId: stri
     if (!sub) return { tenantId: null, outcome: "ignored: no business for this checkout" };
     await db
       .update(subscriptions)
-      .set({ provider: "stripe", providerCustomerId: str(object.customer) ?? sub.providerCustomerId, providerSubscriptionId: str(object.subscription) ?? sub.providerSubscriptionId, updatedAt: new Date(), updatedBy: by })
+      // Link the subscription only when the business has none yet. Replacing one (a plan confirmed
+      // during a trial, B7) is the subscription's own "created" event, which also cancels the old one.
+      .set({ provider: "stripe", providerCustomerId: str(object.customer) ?? sub.providerCustomerId, providerSubscriptionId: sub.providerSubscriptionId ?? str(object.subscription), updatedAt: new Date(), updatedBy: by })
       .where(eq(subscriptions.tenantId, sub.tenantId));
     return { tenantId: sub.tenantId, outcome: "applied: linked the billing account" };
   }
@@ -90,8 +102,12 @@ async function applyEvent(db: Db, event: Stripe.Event): Promise<{ tenantId: stri
     }
 
     let status = event.type === "customer.subscription.deleted" ? "canceled" : mapStatus(String(object.status));
-    // A suspension is a staff decision; only a cancellation from the provider replaces it.
-    if (sub.status === "suspended" && status !== "canceled") status = "suspended";
+    // A staff suspension stays until staff lift it; a billing suspension (B7) ends when the
+    // business pays (active or a new trial), and only a cancellation replaces either.
+    const suspension = await tenantSuspension(db, sub.tenantId);
+    if (sub.status === "suspended" && status !== "canceled" && !(isBillingReason(suspension.reason) && (status === "active" || status === "trial"))) status = "suspended";
+    const replaced =
+      event.type === "customer.subscription.created" && sub.providerSubscriptionId && sub.providerSubscriptionId !== object.id && sub.status !== "canceled" ? sub.providerSubscriptionId : undefined;
     const period = periodOf(object);
     const changes: Partial<typeof subscriptions.$inferInsert> = {
       status,
@@ -103,6 +119,8 @@ async function applyEvent(db: Db, event: Stripe.Event): Promise<{ tenantId: stri
       currentPeriodStart: period.start,
       currentPeriodEnd: period.end,
       providerEventAt: at,
+      // The grace period (B7) counts from the first failure of a run; paying ends the run.
+      pastDueSince: status === "past_due" ? (sub.pastDueSince ?? at) : status === "active" || status === "trial" ? null : sub.pastDueSince,
       updatedAt: new Date(),
       updatedBy: by,
     };
@@ -129,19 +147,31 @@ async function applyEvent(db: Db, event: Stripe.Event): Promise<{ tenantId: stri
     }
 
     await db.update(subscriptions).set(changes).where(eq(subscriptions.tenantId, sub.tenantId));
-    return { tenantId: sub.tenantId, outcome: `applied: ${sub.status} → ${status}` };
+    // Calls stop when the subscription ends (B7), and start again when the business pays.
+    let reactivated = false;
+    if (status === "canceled" && sub.status !== "canceled" && !suspension.suspended) {
+      await billingSuspend(db, sub.tenantId, sub.status === "trial" ? "trial ended without a plan" : "plan canceled");
+    } else if (status === "active" || status === "trial") {
+      reactivated = await billingUnsuspend(db, sub.tenantId);
+    }
+    return { tenantId: sub.tenantId, outcome: `applied: ${sub.status} → ${status}`, reactivated, replacedSubscriptionId: replaced };
   }
 
   if (event.type === "invoice.payment_failed" || event.type === "invoice.paid") {
     const sub = await findSubscription(db, { subscriptionId: invoiceSubscriptionId(object), customerId: str(object.customer) });
     if (!sub) return { tenantId: null, outcome: "ignored: no business for this invoice" };
     if (sub.providerEventAt && at < sub.providerEventAt) return { tenantId: sub.tenantId, outcome: "ignored: older than the last event applied" };
+    const suspension = await tenantSuspension(db, sub.tenantId);
     let next = sub.status;
     if (event.type === "invoice.payment_failed" && (sub.status === "active" || sub.status === "trial")) next = "past_due";
-    if (event.type === "invoice.paid" && sub.status === "past_due") next = "active";
+    if (event.type === "invoice.paid" && (sub.status === "past_due" || (sub.status === "suspended" && isBillingReason(suspension.reason)))) next = "active";
     if (next === sub.status) return { tenantId: sub.tenantId, outcome: `applied: no change (${sub.status})` };
-    await db.update(subscriptions).set({ status: next, providerEventAt: at, updatedAt: new Date(), updatedBy: by }).where(eq(subscriptions.tenantId, sub.tenantId));
-    return { tenantId: sub.tenantId, outcome: `applied: ${sub.status} → ${next}` };
+    await db
+      .update(subscriptions)
+      .set({ status: next, pastDueSince: next === "past_due" ? (sub.pastDueSince ?? at) : null, providerEventAt: at, updatedAt: new Date(), updatedBy: by })
+      .where(eq(subscriptions.tenantId, sub.tenantId));
+    const reactivated = next === "active" ? await billingUnsuspend(db, sub.tenantId) : false;
+    return { tenantId: sub.tenantId, outcome: `applied: ${sub.status} → ${next}`, reactivated };
   }
 
   return { tenantId: null, outcome: "ignored: not used" };
@@ -181,16 +211,21 @@ export async function handleWebhook(pool: pg.Pool, stripe: Stripe, rawBody: stri
         .onConflictDoNothing();
       // Lock the event so two deliveries of it at once are applied by one of them only.
       const [row] = await db.select().from(billingEvents).where(eq(billingEvents.id, event.id)).for("update");
-      if (row?.processedAt) return { status: 200, outcome: `duplicate: ${row.outcome ?? "already processed"}`, eventId: event.id, tenantId: null };
+      if (row?.processedAt) return { status: 200, outcome: `duplicate: ${row.outcome ?? "already processed"}`, eventId: event.id, tenantId: null, reactivated: false, replaced: undefined };
       const applied = await applyEvent(db, event);
       await db
         .update(billingEvents)
         .set({ processedAt: sql`now()`, outcome: applied.outcome, subjectTenantId: applied.tenantId })
         .where(eq(billingEvents.id, event.id));
-      return { status: 200, outcome: applied.outcome, eventId: event.id, tenantId: applied.tenantId };
+      return { status: 200, outcome: applied.outcome, eventId: event.id, tenantId: applied.tenantId, reactivated: applied.reactivated, replaced: applied.replacedSubscriptionId };
     });
     // B8: after the change is saved, tell the owners. A failed email never fails the webhook.
     if (result.tenantId) await emailForEvent(pool, event, result.tenantId).catch((e: Error) => console.error(`billing email for ${event.id}: ${e.message}`));
+    if (result.tenantId && result.reactivated) {
+      await emailOwners(pool, result.tenantId, "reactivated", { url: portalUrl("/") }, `reactivated:${event.id}`).catch((e: Error) => console.error(`billing email for ${event.id}: ${e.message}`));
+    }
+    // B7: a plan confirmed during a trial is a new subscription; the card-free trial one goes.
+    if (result.replaced) await stripe.subscriptions.cancel(result.replaced).catch((e: Error) => console.error(`billing: cancel replaced ${result.replaced}: ${e.message}`));
     return { status: result.status, outcome: result.outcome, eventId: result.eventId };
   } catch (error) {
     const message = `error: ${(error as Error).message}`.slice(0, 500);

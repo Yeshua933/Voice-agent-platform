@@ -503,6 +503,11 @@ export const subscriptions = pgTable("subscriptions", {
   /** A downgrade the owner chose (B5): it takes effect at the end of the paid month, never before. */
   scheduledPlanKey: text("scheduled_plan_key").references(() => plans.key),
   scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
+  /** First failed payment of the current run of failures (B7): the grace period counts from here. */
+  pastDueSince: timestamp("past_due_since", { withTimezone: true }),
+  /** A plan price change announced to this business (B7): it applies at price_change_at, 30 days after the notice. */
+  pendingPriceMxn: mxn("pending_price_mxn"),
+  priceChangeAt: timestamp("price_change_at", { withTimezone: true }),
   updatedBy: text("updated_by").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: createdAt(),

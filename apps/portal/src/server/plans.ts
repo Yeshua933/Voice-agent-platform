@@ -65,6 +65,10 @@ export async function subscriptionFor(tenantId: string) {
       trialEndsAt: s.trialEndsAt?.toISOString() ?? null,
       currentPeriodStart: s.currentPeriodStart?.toISOString() ?? null,
       currentPeriodEnd: s.currentPeriodEnd?.toISOString() ?? null,
+      pastDueSince: s.pastDueSince?.toISOString() ?? null,
+      priceChangeAt: s.priceChangeAt?.toISOString() ?? null,
+      scheduledAt: s.scheduledAt?.toISOString() ?? null,
+      providerEventAt: s.providerEventAt?.toISOString() ?? null,
       updatedAt: s.updatedAt.toISOString(),
       createdAt: s.createdAt.toISOString(),
     };

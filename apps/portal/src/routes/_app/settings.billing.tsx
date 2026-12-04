@@ -83,6 +83,9 @@ function PlanSummary({ data }: { data: Data }) {
             </p>
           )}
           {data.status === "trial" && <p className="text-sm text-muted-foreground">{m.trialEnds(date(data.trialEndsAt))}</p>}
+          {data.status === "trial" && !data.trialConfirmed && <p className="text-sm text-warn" data-testid="trial-unconfirmed">{m.plans.unconfirmed}</p>}
+          {data.graceEndsAt && <p className="text-sm text-live">{m.graceEnds(date(data.graceEndsAt))}</p>}
+          {data.priceChange && <p className="text-sm text-warn" data-testid="price-change">{m.priceChange(pesos(data.priceChange.amountCentavos), date(data.priceChange.at))}</p>}
           {data.status === "active" && !data.cancelAtPeriodEnd && <p className="text-sm text-muted-foreground">{m.renews(date(data.periodEnd))}</p>}
           {data.cancelAtPeriodEnd && <p className="text-sm text-warn">{m.endsOn(date(data.periodEnd))}</p>}
           {data.heldDays.length > 0 && <p className="text-sm text-warn" data-testid="held-days">{m.held(data.heldDays)}</p>}
@@ -221,6 +224,12 @@ function PlanPicker({ data, onChanged }: { data: Data; onChanged: () => void }) 
               <div className="mt-auto pt-1">
                 {p.notForSale ? (
                   <span className="text-sm text-muted-foreground">{m.plans.notForSale}</span>
+                ) : current && data.status === "trial" && !data.trialConfirmed ? (
+                  data.canChange && (
+                    <Button size="sm" disabled={busy !== null} onClick={() => ask(p.key)}>
+                      {m.plans.confirm}
+                    </Button>
+                  )
                 ) : current && data.scheduled ? (
                   data.canChange && (
                     <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => ask(p.key)}>

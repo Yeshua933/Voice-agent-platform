@@ -188,7 +188,12 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
     const session = checkoutSessions.get(sessionId);
     if (!session || session.status !== "open") return null;
     const subData = (session.subscription_data ?? {}) as Obj;
-    const trialDays = Number(subData.trial_period_days ?? 0);
+    // A trial can end on a fixed date (subscription_data.trial_end) or after trial_period_days.
+    const trialEndAt = Number(subData.trial_end ?? 0);
+    const trialDays = trialEndAt > now() ? (trialEndAt - now()) / 86400 : Number(subData.trial_period_days ?? 0);
+    // "if_required": a trial asks for no card, so nothing can be charged when it ends.
+    const hasCard = !(trialDays > 0 && session.payment_method_collection === "if_required");
+    const endBehavior = String((((subData.trial_settings as Obj | undefined)?.end_behavior as Obj | undefined)?.missing_payment_method) ?? "create_invoice");
     const price = checkoutPrice(session);
     const overageId = (((session.line_items as Obj)?.["1"] as Obj | undefined)?.price ?? null) as string | null;
     const start = now();
@@ -202,9 +207,11 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
       overage_price: overageId ? prices.get(overageId) ?? null : null,
       discount_coupon: null,
       cancel_at_period_end: false,
-      trial_end: trialDays > 0 ? start + trialDays * 86400 : null,
+      trial_end: trialDays > 0 ? Math.round(start + trialDays * 86400) : null,
+      has_payment_method: hasCard,
+      trial_settings: { end_behavior: { missing_payment_method: endBehavior } },
       current_period_start: start,
-      current_period_end: trialDays > 0 ? start + trialDays * 86400 : start + MONTH,
+      current_period_end: trialDays > 0 ? Math.round(start + trialDays * 86400) : start + MONTH,
       created: start,
     };
     subscriptions.set(s.id as string, s);
@@ -250,7 +257,7 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
     }
     if (req.method === "POST" && path === "/v1/checkout/sessions") {
       const sid = id("cs");
-      const session: Obj = { id: sid, object: "checkout.session", mode: form.mode ?? "subscription", status: "open", customer: form.customer ?? null, client_reference_id: form.client_reference_id ?? null, metadata: form.metadata ?? {}, success_url: form.success_url, cancel_url: form.cancel_url, line_items: form.line_items, subscription_data: form.subscription_data ?? {}, url: `${base}/_fake/checkout/${sid}`, created: now() };
+      const session: Obj = { id: sid, object: "checkout.session", mode: form.mode ?? "subscription", status: "open", customer: form.customer ?? null, client_reference_id: form.client_reference_id ?? null, metadata: form.metadata ?? {}, success_url: form.success_url, cancel_url: form.cancel_url, line_items: form.line_items, subscription_data: form.subscription_data ?? {}, payment_method_collection: form.payment_method_collection ?? "always", url: `${base}/_fake/checkout/${sid}`, created: now() };
       checkoutSessions.set(sid, session);
       return send(res, 200, { ...session, line_items: undefined });
     }
@@ -260,6 +267,10 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
     if ((m = path.match(/^\/v1\/subscriptions\/([^/]+)$/))) {
       const s = subscriptions.get(m[1]!);
       if (!s) return notFound(res);
+      if (req.method === "DELETE") {
+        if (s.status !== "canceled") await updateSubscription(s, { status: "canceled", canceled_at: now(), ended_at: now() }, "customer.subscription.deleted");
+        return send(res, 200, subscriptionObject(s));
+      }
       if (req.method === "POST") {
         const changes: Obj = {};
         if ("cancel_at_period_end" in form) changes.cancel_at_period_end = form.cancel_at_period_end === "true" || form.cancel_at_period_end === true;
@@ -381,7 +392,7 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
         page(
           "Checkout",
           `<p>${li.name}: <b>${li.currency.toUpperCase()} ${amount.toFixed(2)}</b> a month</p>
-           <form method=post action="/_fake/checkout/${m[1]}/complete"><button style="font-size:1rem;padding:.5rem 1rem">Pay with test card</button></form>
+           <form method=post action="/_fake/checkout/${m[1]}/complete"><button style="font-size:1rem;padding:.5rem 1rem">${session.payment_method_collection === "if_required" && (session.subscription_data as Obj)?.trial_period_days ? "Start free trial (no card)" : "Pay with test card"}</button></form>
            <p><a href="${String(session.cancel_url)}">Cancel</a></p>`,
         ),
         "text/html",
@@ -401,6 +412,18 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
       const s = subscriptions.get(m[1]!);
       if (!s) return notFound(res);
       const action = m[2];
+      if (action === "end_trial" && !s.has_payment_method) {
+        // Stripe's trial end with no card: cancel (or pause) instead of charging.
+        const behavior = ((s.trial_settings as Obj)?.end_behavior as Obj)?.missing_payment_method;
+        if (behavior === "cancel") await updateSubscription(s, { status: "canceled", canceled_at: now(), ended_at: now() }, "customer.subscription.deleted");
+        else await updateSubscription(s, { status: "paused" });
+        return send(res, 200, subscriptionObject(s));
+      }
+      if (action === "renew" && s.cancel_at_period_end) {
+        // The owner canceled at period end: the subscription ends instead of renewing.
+        await updateSubscription(s, { status: "canceled", canceled_at: now(), ended_at: now() }, "customer.subscription.deleted");
+        return send(res, 200, subscriptionObject(s));
+      }
       if (action === "renew" || action === "end_trial") {
         const endedStart = s.current_period_start as number;
         const start = s.current_period_end as number;
