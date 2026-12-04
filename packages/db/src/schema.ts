@@ -451,6 +451,27 @@ export const planFeatures = pgTable(
 
 export const subscriptionStatus = pgEnum("subscription_status", ["onboarding", "trial", "active", "past_due", "suspended", "canceled", "comped"]);
 
+/**
+ * Each plan's product and monthly price at the billing provider (billing plan B4), one row per
+ * provider ("fake", "stripe_test", "stripe_live"), because their IDs differ. Provider prices
+ * cannot change, so a new plan price makes a new provider price; the old one is archived.
+ */
+export const planProviderPrices = pgTable(
+  "plan_provider_prices",
+  {
+    planKey: text("plan_key")
+      .notNull()
+      .references(() => plans.key),
+    provider: text("provider").notNull(),
+    productId: text("product_id").notNull(),
+    priceId: text("price_id").notNull(),
+    /** The plan price this provider price charges; differs from plans.price_mxn until re-synced. */
+    amountMxn: mxn("amount_mxn").notNull(),
+    syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.planKey, t.provider] })],
+);
+
 /** One subscription per business. State changes come only from the provider's signed webhooks (B3) or staff. */
 export const subscriptions = pgTable("subscriptions", {
   tenantId: text("tenant_id")

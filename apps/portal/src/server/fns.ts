@@ -21,6 +21,8 @@ import { featureStates, schema, setTenantFeature, usageSummary, withAdmin, withT
 import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";
 import { pool } from "./db";
+import { billing } from "./billing";
+import { checkProvider, ensureMeter, providerKey, syncPlans } from "@vap/billing";
 import { VIEW_AS_COOKIE, can, canPlatform, currentUser, featureOn, tenantsWhere } from "./session";
 
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
@@ -813,3 +815,46 @@ export const compBusinessPlan = createServerFn({ method: "POST" })
     await audit(me.email, `plan_comped:${data.planKey} (${data.reason})`, data.tenantId);
     return { ok: true };
   });
+
+// ---- Billing provider (billing plan B4): which provider, plans synced to it, and a check that the
+// keys work and the webhook arrives. billing:manage only; syncing is audited.
+
+function webhookUrl() {
+  return process.env.BILLING_WEBHOOK_URL || `${(process.env.PORTAL_URL || "http://127.0.0.1:3300").replace(/\/$/, "")}/api/billing/webhook`;
+}
+
+export const getBillingProvider = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin("billing:manage");
+  let config;
+  try {
+    config = billing().config;
+  } catch (error) {
+    return { provider: null, error: (error as Error).message, webhookUrl: webhookUrl(), synced: [] };
+  }
+  const provider = providerKey(config);
+  const synced = await withAdmin(pool, (db) =>
+    db.select().from(schema.planProviderPrices).where(eq(schema.planProviderPrices.provider, provider)),
+  );
+  return {
+    provider,
+    error: null,
+    webhookUrl: webhookUrl(),
+    synced: synced.map((r) => ({ planKey: r.planKey, priceId: r.priceId, amountMxn: r.amountMxn, syncedAt: r.syncedAt.toISOString() })),
+  };
+});
+
+export const checkBillingProvider = createServerFn({ method: "POST" }).handler(async () => {
+  await requireAdmin("billing:manage");
+  const { config, stripe } = billing();
+  return checkProvider(stripe, config, webhookUrl());
+});
+
+export const syncBillingPlans = createServerFn({ method: "POST" }).handler(async () => {
+  const me = await requireAdmin("billing:manage");
+  const { config, stripe } = billing();
+  const plans = await syncPlans(pool, stripe, config);
+  const meter = await ensureMeter(pool, stripe, config);
+  const changed = plans.filter((p) => p.action !== "unchanged" && p.action !== "skipped");
+  await audit(me.email, `billing_sync:${providerKey(config)} ${changed.map((p) => `${p.planKey} ${p.action}`).join(", ") || "no changes"}${meter.created ? ", meter created" : ""}`, null);
+  return { plans, meter };
+});

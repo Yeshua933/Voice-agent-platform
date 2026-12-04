@@ -203,6 +203,25 @@ export const costGuardMessages = {
 };
 
 // Billing plan B1: plans.
+/** Billing provider card on the Plans page (billing plan B4). */
+export const providerMessages = {
+  title: "Billing provider",
+  providers: { fake: "Fake Stripe (local, nothing is charged)", stripe_test: "Stripe test mode (test cards only)", stripe_live: "Stripe live mode (real money)" } as Record<string, string>,
+  intro: "Plans that can be sold are copied to the provider as a product with a monthly price. A changed price makes a new provider price; businesses already subscribed keep theirs.",
+  check: "Check keys and webhook",
+  sync: "Sync plans",
+  synced: (n: number) => (n === 0 ? "No plans synced yet" : n === 1 ? "1 plan synced" : `${n} plans synced`),
+  outOfDate: "price changed, sync again",
+  keyOk: "Key works",
+  keyBad: "Key does not work",
+  webhookRegistered: "Webhook registered",
+  webhookNotRegistered: "Webhook not registered",
+  webhookReachable: "Webhook URL answers",
+  webhookUnreachable: "Webhook URL does not answer",
+  syncDone: (changed: number) => (changed === 0 ? "Plans already in sync" : `${changed} plan${changed === 1 ? "" : "s"} updated at the provider`),
+  actions: { created: "created", new_price: "new price", renamed: "renamed", unchanged: "in sync", skipped: "not synced" } as Record<string, string>,
+};
+
 export const planMessages = {
   title: "Plans",
   intro: "Plans are data: price per month (MXN, tax included), included minutes, the price of an extra minute, and the features they turn on. A business keeps the price it signed up at; changing a price here applies to new subscriptions only.",
