@@ -8,6 +8,8 @@
 
 - Portal P10: developer tools in the console: the scoring queue with retry, one call's live-update timeline, the configuration with secrets masked, and replaying a fake call through a private agent (development only).
 
+- First call's Twilio charge checked: the SIP leg to OpenAI cost $0.004, as estimated; the incoming leg shows $0.00 so far (estimate $0.0085), left open in docs/costs.md.
+
 - Phone cost estimate fixed for the TwiML Bin route: one cost line per billed Twilio leg (call into the local number $0.0085/min plus the SIP leg to OpenAI $0.0040/min), replacing the Elastic SIP trunk rate ($0.0034/min). `PHONE_RATE_SKU` now takes a comma-separated list. The first live call's OpenAI cost matched OpenAI's usage page exactly (2,148 tokens); see docs/costs.md.
 
 - Portal P9: console pages for the feature catalog with a platform-wide kill switch, the roles and permissions grid, the platform team (add, change, remove staff), and a filterable audit log.

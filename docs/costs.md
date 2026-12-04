@@ -1,13 +1,13 @@
 ---
 aliases: [pricing, budget, Twilio cost, OpenAI cost, cost per call]
-reviewed: 2026-12-03
+reviewed: 2026-12-04
 ---
 
 # Voice agent costs
 
 Part of the [local phone test setup](local-test-setup.md). This note tracks what the Fumifaster voice agent costs to run: phone numbers, Twilio call minutes, and OpenAI Realtime usage.
 
-**Status (2026-12-03):** Twilio account **upgraded** with $20 prepaid; US number +1 689 588 1826 at $1.15/month; OpenAI project `voice-agent-platform`. The first live call (54 s) cost about **$0.034**: OpenAI $0.022, **confirmed** against OpenAI's usage page, and Twilio about $0.0125, **estimated** from list prices because Twilio had not shown the call's charge yet. See [First call: estimate against the bill](#first-call-estimate-against-the-bill).
+**Status (2026-12-03):** Twilio account **upgraded** with $20 prepaid; US number +1 689 588 1826 at $1.15/month; OpenAI project `voice-agent-platform`. The first live call (54 s) cost about **$0.034**: OpenAI $0.022, **confirmed** against OpenAI's usage page, and Twilio about $0.0125, **estimated**. On 2026-12-04 Twilio's call log showed **$0.004** for the SIP leg to OpenAI, matching the estimate, but **$0.00** for the incoming leg, where the estimate is $0.0085. See [First call: estimate against the bill](#first-call-estimate-against-the-bill).
 
 ## Running costs per item
 
@@ -52,9 +52,13 @@ This table compares the portal's figure with the provider's for each part.
 | Realtime audio input | $0.0009 | $0.001 | Yes, within rounding |
 | Text input and cached input | $0.0003 | $0 | Yes, within rounding |
 | **OpenAI total** | **$0.0217** | **$0.02** (shown rounded) | **Confirmed** |
-| Twilio phone | $0.0034 when recorded; $0.0125 with the corrected rates | Not shown yet | **Open** |
+| Twilio SIP leg to OpenAI (`CA318b…8f24`, 50 s) | $0.0040 | $0.004 | **Confirmed** |
+| Twilio incoming leg to +1 689 588 1826 (`CA2e02…cc91`, 53 s) | $0.0085 | $0.00 | **Open**: lower than estimated |
+| **Twilio total** | **$0.0125** | **$0.004** shown so far | Partly confirmed |
 
-What changed: the phone estimate used the Elastic SIP trunk rate ($0.0034 / min), but calls come in through a TwiML Bin, which Twilio bills as two legs. Since 2026-12-03 the agent prices one phone line per leg (`PHONE_RATE_SKU`, comma-separated), and the first call was re-priced to match. The Twilio side stays an estimate until the call shows a price in Twilio's **Monitor → Logs → Calls** (both the inbound call and its SIP child call); the call log did not load in the console that night and the balance still read $20.00.
+What changed: the phone estimate used the Elastic SIP trunk rate ($0.0034 / min), but calls come in through a TwiML Bin, which Twilio bills as two legs. Since 2026-12-03 the agent prices one phone line per leg (`PHONE_RATE_SKU`, comma-separated), and the first call was re-priced to match. The Twilio side stays an estimate until the call shows a price in Twilio's **Monitor → Logs → Calls** (both the inbound call and its SIP child call); the call log did not load in the console that night.
+
+Twilio check (2026-12-04, **Monitor → Logs → Calls**, call details): the SIP child call shows Cost $0.004, the same as the list price for one started minute. The parent incoming call shows Cost $0.00, and the account balance still reads $20.00. Twilio may post the incoming leg's price later, or may not have charged it; it is not yet known which. The portal keeps the $0.0085 estimate until a later call or the billing usage page settles it, so the recorded cost errs on the high side.
 
 ## Spend log
 
@@ -67,12 +71,12 @@ Add a row whenever money is actually spent or a plan changes.
 | 2026-12-02 | US number +1 689 588 1826 | $1.15 / month | Orlando (689) |
 | 2026-12-02 | OpenAI API key created | $0 | Key expires 2027-01-01 |
 | 2026-12-02 | OpenAI webhook + Tailscale Funnel set up | $0 | No calls yet |
-| 2026-12-03 | First live test call (54 s) | ≈ $0.034 | OpenAI $0.022 confirmed; Twilio ≈ $0.0125 estimated |
+| 2026-12-03 | First live test call (54 s) | ≈ $0.026–0.034 | OpenAI $0.022 confirmed; Twilio SIP leg $0.004 confirmed; incoming leg shows $0.00 (estimate $0.0085) |
 
 ## Open questions
 
 - Mexico: plan is call forwarding from Fumifaster's 998 number (see [local-test-setup.md](local-test-setup.md#mexico-number-plan-paused)); paused.
-- Match the first call's Twilio charge (inbound call plus its SIP child call) in Twilio's call log; the estimate is $0.0125.
+- Why the first call's incoming leg shows $0.00 in Twilio's call log (estimate $0.0085). Recheck it, and the next call's incoming leg, in Twilio's billing usage page; if incoming minutes really are free on this route, drop `twilio/us_local_inbound_voice` from `PHONE_RATE_SKU`.
 - Confirm the Mexico inbound rate over Elastic SIP Trunking (the $0.0100/min figure is the Programmable Voice rate).
 - Replace the OpenAI per-minute estimate with an average once there are 10–20 test calls; the first call is too short to generalize.
 
