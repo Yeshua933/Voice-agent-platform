@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { featureStates, schema, withAdmin, type FeatureKey } from "@vap/db";
 import {
   BUSINESS_ROLE_PERMISSIONS,
@@ -68,16 +68,42 @@ export interface PortalUser {
   viewingAsAdmin: boolean;
   /** Feature switches for the active business (P4), as { key: on }. Empty without one. */
   features: Record<string, boolean>;
+  /** How the active business looks and whether it is suspended (P11). */
+  chrome: BusinessChrome;
+}
+
+export interface BusinessChrome {
+  suspended: boolean;
+  /** Accent colour, only when the "branding" feature is on for the business. */
+  accent: string | null;
+  /** Cache key for the logo (/api/branding/logo), or null when there is none or branding is off. */
+  logoKey: string | null;
+}
+
+async function chromeFor(tenantId: string, branding: boolean): Promise<BusinessChrome> {
+  const [t] = await withAdmin(pool, (db) =>
+    db
+      .select({ suspendedAt: schema.tenants.suspendedAt, accent: schema.tenants.accentColor, logoLength: sql<number | null>`length(${schema.tenants.logoData})` })
+      .from(schema.tenants)
+      .where(eq(schema.tenants.id, tenantId)),
+  );
+  return {
+    suspended: Boolean(t?.suspendedAt),
+    accent: branding ? (t?.accent ?? null) : null,
+    logoKey: branding && t?.logoLength ? `${tenantId}-${t.logoLength}` : null,
+  };
 }
 
 /** The signed-in user, their businesses (organization ID = tenant ID), roles and permissions. */
 export async function currentUser(request: Request): Promise<PortalUser | null> {
   const user = await resolveUser(request);
   if (!user) return null;
-  return { ...user, features: user.active ? await featureStates(pool, user.active.tenantId) : {} };
+  const features = user.active ? await featureStates(pool, user.active.tenantId) : {};
+  const chrome = user.active ? await chromeFor(user.active.tenantId, Boolean(features.branding)) : { suspended: false, accent: null, logoKey: null };
+  return { ...user, features, chrome };
 }
 
-async function resolveUser(request: Request): Promise<Omit<PortalUser, "features"> | null> {
+async function resolveUser(request: Request): Promise<Omit<PortalUser, "features" | "chrome"> | null> {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return null;
   const rows = await authPool.query<{ tenant_id: string; name: string; role: string }>(

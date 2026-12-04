@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
+- Portal P11: per-business logo and accent colour (Settings → Branding, when the platform switches branding on; unreadable colours are refused), a banner for suspended businesses, a new sign-in page, and a phone, dark-mode and keyboard polish pass with a skip-to-content link.
+
 - Portal P10: developer tools in the console: the scoring queue with retry, one call's live-update timeline, the configuration with secrets masked, and replaying a fake call through a private agent (development only).
 
 - Phone cost estimate fixed for the TwiML Bin route: one cost line per billed Twilio leg (call into the local number $0.0085/min plus the SIP leg to OpenAI $0.0040/min), replacing the Elastic SIP trunk rate ($0.0034/min). `PHONE_RATE_SKU` now takes a comma-separated list. The first live call's OpenAI cost matched OpenAI's usage page exactly (2,148 tokens); see docs/costs.md.

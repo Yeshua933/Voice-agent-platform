@@ -9,7 +9,7 @@ reviewed: 2026-12-03
 
 **Up:** [Call portal progress](PROGRESS.md). The build loop (I0–I19) is done; this loop changes the look, the layout and who may do what. Owner gates H1 (real test call), D4 (review model) and H2 (privacy sign-off) from the build loop still apply and are not blocked by this work.
 
-**Status (2026-12-03):** `plan`, P1–P10 done. Direction approved by the owner on 2026-12-03 ("that all looks good"), including the admin/developer console. Nothing below is built yet.
+**Status (2026-12-03):** `plan`, P1–P11 done; P12 (test batch) next. Direction approved by the owner on 2026-12-03 ("that all looks good"), including the admin/developer console. Nothing below is built yet.
 
 ## What changes, in short
 
@@ -235,5 +235,5 @@ Statuses: `todo`, `in_progress`, `done`, `blocked`.
 | P8 | Console: businesses | P4 | done | [PR 32](https://github.com/Yeshua933/Voice-agent-platform/pull/32) | 2026-12-03 | `/console` with its own sidebar; `/admin/*` redirects. Business page tabs: Overview, Features (switch + reason, audited), Users and roles (read-only), Usage and cost, Audit, Danger zone (suspend/unsuspend with typed name; migration 0013 adds `tenants.suspended_at` and `tenant_for_number` ignores suspended businesses). Smoke: owner/support/billing/developer each see the right tabs and controls |
 | P9 | Console: access and audit | P8 | done | [PR 34](https://github.com/Yeshua933/Voice-agent-platform/pull/34) | 2026-12-03 | Features catalog (adoption, kill switch with reason + typed key, per-business rollout sheet), Roles and permissions matrix generated from `lib/access.ts`, Platform team (add/change/remove; no self-change; one platform owner kept), Audit log with who/business/action/date filters in the URL. Every console write is audited. No migration |
 | P10 | Console: developer tools | P9 | done | [PR 36](https://github.com/Yeshua933/Voice-agent-platform/pull/36) | 2026-12-03 | Background jobs (counts, latest 200, retry failed → worker picks it up, audited), Live-update events (one call's timeline: events, line seq/speaker, tools, costs, score; never words), Configuration (settings set or not, secrets never shown, versions, migrations), Replay (fake OpenAI + private agent process; development or REPLAY_ENABLED only; audited). Health stays under Operations |
-| P11 | Branding, sign-in and polish | P7, P10 | todo | | | |
+| P11 | Branding, sign-in and polish | P7, P10 | done | [PR 37](https://github.com/Yeshua933/Voice-agent-platform/pull/37) | 2026-12-03 | Branding (migration 0014: `tenants.accent_color`, `logo_data`; Settings → Branding behind the `branding` feature and `branding:edit`; accent refused below 4.5:1 on white with a darker suggestion; dark mode derives a lighter shade; logo served from `/api/branding/logo` to members only, scripts blocked). Suspended banner. New sign-in page. Sweep: 21 pages at 375 px dark with no horizontal scroll, focus ring on every tab stop, skip-to-content link |
 | P12 | Test batch | P11 | todo | | | |

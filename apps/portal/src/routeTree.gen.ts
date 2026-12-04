@@ -35,11 +35,13 @@ import { Route as AppConsoleReplayRouteImport } from './routes/_app/console.repl
 import { Route as AppConsoleRolesRouteImport } from './routes/_app/console.roles'
 import { Route as AppConsoleTeamRouteImport } from './routes/_app/console.team'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
+import { Route as AppSettingsBrandingRouteImport } from './routes/_app/settings.branding'
 import { Route as AppSettingsBusinessRouteImport } from './routes/_app/settings.business'
 import { Route as AppSettingsNumbersRouteImport } from './routes/_app/settings.numbers'
 import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings.team'
 import { Route as AppSettingsToolsRouteImport } from './routes/_app/settings.tools'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiBrandingLogoRouteImport } from './routes/api/branding/logo'
 import { Route as AppConsoleBusinessesIndexRouteImport } from './routes/_app/console.businesses.index'
 import { Route as AppConsoleBusinessesTenantIdRouteImport } from './routes/_app/console.businesses.$tenantId'
 import { Route as ApiCallsCallIdStreamRouteImport } from './routes/api/calls/$callId.stream'
@@ -173,6 +175,11 @@ const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsBrandingRoute = AppSettingsBrandingRouteImport.update({
+  id: '/branding',
+  path: '/branding',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsBusinessRoute = AppSettingsBusinessRouteImport.update({
   id: '/business',
   path: '/business',
@@ -196,6 +203,11 @@ const AppSettingsToolsRoute = AppSettingsToolsRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBrandingLogoRoute = ApiBrandingLogoRouteImport.update({
+  id: '/api/branding/logo',
+  path: '/api/branding/logo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppConsoleBusinessesIndexRoute =
@@ -239,11 +251,13 @@ export interface FileRoutesByFullPath {
   '/console/replay': typeof AppConsoleReplayRoute
   '/console/roles': typeof AppConsoleRolesRoute
   '/console/team': typeof AppConsoleTeamRoute
+  '/settings/branding': typeof AppSettingsBrandingRoute
   '/settings/business': typeof AppSettingsBusinessRoute
   '/settings/numbers': typeof AppSettingsNumbersRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/tools': typeof AppSettingsToolsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/branding/logo': typeof ApiBrandingLogoRoute
   '/calls/': typeof AppCallsIndexRoute
   '/console/': typeof AppConsoleIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
@@ -271,11 +285,13 @@ export interface FileRoutesByTo {
   '/console/replay': typeof AppConsoleReplayRoute
   '/console/roles': typeof AppConsoleRolesRoute
   '/console/team': typeof AppConsoleTeamRoute
+  '/settings/branding': typeof AppSettingsBrandingRoute
   '/settings/business': typeof AppSettingsBusinessRoute
   '/settings/numbers': typeof AppSettingsNumbersRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/tools': typeof AppSettingsToolsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/branding/logo': typeof ApiBrandingLogoRoute
   '/calls': typeof AppCallsIndexRoute
   '/console': typeof AppConsoleIndexRoute
   '/settings': typeof AppSettingsIndexRoute
@@ -308,11 +324,13 @@ export interface FileRoutesById {
   '/_app/console/replay': typeof AppConsoleReplayRoute
   '/_app/console/roles': typeof AppConsoleRolesRoute
   '/_app/console/team': typeof AppConsoleTeamRoute
+  '/_app/settings/branding': typeof AppSettingsBrandingRoute
   '/_app/settings/business': typeof AppSettingsBusinessRoute
   '/_app/settings/numbers': typeof AppSettingsNumbersRoute
   '/_app/settings/team': typeof AppSettingsTeamRoute
   '/_app/settings/tools': typeof AppSettingsToolsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/branding/logo': typeof ApiBrandingLogoRoute
   '/_app/calls/': typeof AppCallsIndexRoute
   '/_app/console/': typeof AppConsoleIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
@@ -345,11 +363,13 @@ export interface FileRouteTypes {
     | '/console/replay'
     | '/console/roles'
     | '/console/team'
+    | '/settings/branding'
     | '/settings/business'
     | '/settings/numbers'
     | '/settings/team'
     | '/settings/tools'
     | '/api/auth/$'
+    | '/api/branding/logo'
     | '/calls/'
     | '/console/'
     | '/settings/'
@@ -377,11 +397,13 @@ export interface FileRouteTypes {
     | '/console/replay'
     | '/console/roles'
     | '/console/team'
+    | '/settings/branding'
     | '/settings/business'
     | '/settings/numbers'
     | '/settings/team'
     | '/settings/tools'
     | '/api/auth/$'
+    | '/api/branding/logo'
     | '/calls'
     | '/console'
     | '/settings'
@@ -413,11 +435,13 @@ export interface FileRouteTypes {
     | '/_app/console/replay'
     | '/_app/console/roles'
     | '/_app/console/team'
+    | '/_app/settings/branding'
     | '/_app/settings/business'
     | '/_app/settings/numbers'
     | '/_app/settings/team'
     | '/_app/settings/tools'
     | '/api/auth/$'
+    | '/api/branding/logo'
     | '/_app/calls/'
     | '/_app/console/'
     | '/_app/settings/'
@@ -432,6 +456,7 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   ApiLiveRoute: typeof ApiLiveRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiBrandingLogoRoute: typeof ApiBrandingLogoRoute
   ApiCallsCallIdStreamRoute: typeof ApiCallsCallIdStreamRoute
 }
 
@@ -619,6 +644,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsIndexRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/branding': {
+      id: '/_app/settings/branding'
+      path: '/branding'
+      fullPath: '/settings/branding'
+      preLoaderRoute: typeof AppSettingsBrandingRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/business': {
       id: '/_app/settings/business'
       path: '/business'
@@ -652,6 +684,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/branding/logo': {
+      id: '/api/branding/logo'
+      path: '/api/branding/logo'
+      fullPath: '/api/branding/logo'
+      preLoaderRoute: typeof ApiBrandingLogoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/console/businesses/': {
@@ -743,6 +782,7 @@ const AppConsoleRouteWithChildren = AppConsoleRoute._addFileChildren(
 )
 
 interface AppSettingsRouteChildren {
+  AppSettingsBrandingRoute: typeof AppSettingsBrandingRoute
   AppSettingsBusinessRoute: typeof AppSettingsBusinessRoute
   AppSettingsNumbersRoute: typeof AppSettingsNumbersRoute
   AppSettingsTeamRoute: typeof AppSettingsTeamRoute
@@ -751,6 +791,7 @@ interface AppSettingsRouteChildren {
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
+  AppSettingsBrandingRoute: AppSettingsBrandingRoute,
   AppSettingsBusinessRoute: AppSettingsBusinessRoute,
   AppSettingsNumbersRoute: AppSettingsNumbersRoute,
   AppSettingsTeamRoute: AppSettingsTeamRoute,
@@ -788,6 +829,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   ApiLiveRoute: ApiLiveRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiBrandingLogoRoute: ApiBrandingLogoRoute,
   ApiCallsCallIdStreamRoute: ApiCallsCallIdStreamRoute,
 }
 export const routeTree = rootRouteImport
