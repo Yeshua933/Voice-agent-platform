@@ -53,7 +53,9 @@ test("the admin sees every business with cost and score, and viewing one is audi
   await page.goto("/calls");
   await expect(page).toHaveURL(/\/console\/businesses$/);
   const rows = page.getByTestId("admin-tenant-row");
-  await expect(rows).toHaveCount(2);
+  // Every business: the seeded two, plus any that earlier specs created (B14).
+  const [{ n }] = await sql<{ n: number }>("SELECT count(*)::int AS n FROM tenants");
+  await expect(rows).toHaveCount(n);
   await expect(rows.filter({ hasText: "Fumifaster" }).getByTestId("cost-today")).toContainText("$");
   await expect(rows.filter({ hasText: "Demo Plomería" })).toBeVisible();
 

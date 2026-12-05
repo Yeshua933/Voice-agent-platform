@@ -8,7 +8,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "node --env-file-if-exists=../../.env --import tsx --test --test-concurrency=1 \"test/*.test.ts\""
   },
   "dependencies": {
     "@vap/db": "*",
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/pg": "8.23.1",
-    "typescript": "^5.8.0"
+    "typescript": "^5.8.0",
+    "@vap/fake-stripe": "*"
   }
 }

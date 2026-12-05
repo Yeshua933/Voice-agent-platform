@@ -275,11 +275,15 @@ export async function startFakeStripe(options: { port?: number; webhookUrl: stri
         const changes: Obj = {};
         if ("cancel_at_period_end" in form) changes.cancel_at_period_end = form.cancel_at_period_end === "true" || form.cancel_at_period_end === true;
         if (form.metadata) changes.metadata = { ...(s.metadata as Obj), ...(form.metadata as Obj) };
-        const overageId = ((form.items as Obj | undefined)?.["1"] as Obj | undefined)?.price;
-        if (typeof overageId === "string") changes.overage_price = prices.get(overageId) ?? s.overage_price;
+        // Items are matched like Stripe does: a metered price (extra minutes) is the usage line,
+        // any other price is the plan line, whatever their order in the request.
+        const itemPrices = Object.values((form.items as Obj | undefined) ?? {}).map((i) => (i as Obj).price).filter((p): p is string => typeof p === "string");
+        const isMetered = (id: string) => ((prices.get(id)?.recurring as Obj | undefined)?.usage_type ?? "licensed") === "metered";
+        const overageId = itemPrices.find(isMetered);
+        if (overageId) changes.overage_price = prices.get(overageId) ?? s.overage_price;
         const coupon = ((form.discounts as Obj | undefined)?.["0"] as Obj | undefined)?.coupon;
         if (typeof coupon === "string") changes.discount_coupon = coupon;
-        const newPriceId = ((form.items as Obj | undefined)?.["0"] as Obj | undefined)?.price;
+        const newPriceId = itemPrices.find((id) => !isMetered(id));
         if (typeof newPriceId === "string") {
           const p = prices.get(newPriceId);
           if (!p) return notFound(res);
