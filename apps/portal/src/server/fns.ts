@@ -1441,3 +1441,13 @@ export const saveTemplate = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+
+// ---- Knowledge insights for the platform (console plan C1). Read-only; kinds and counts only.
+
+export const getKnowledgeInsights = createServerFn({ method: "GET" })
+  .validator(z.object({ days: z.union([z.literal(7), z.literal(30), z.literal(90)]) }))
+  .handler(async ({ data }) => {
+    await requireAdmin("tenants:read");
+    const { knowledgeInsights } = await import("./insights");
+    return knowledgeInsights(data.days);
+  });
