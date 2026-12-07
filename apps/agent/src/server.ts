@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage } from "node:http";
 import OpenAI from "openai";
 import { connectionString, createPool, loadConfig } from "@vap/db";
+import { agentLanguage } from "@vap/context";
 import { claimCall } from "./calls.js";
 import { CallSession } from "./session.js";
 import { addCallEvent, setCallStatus, sweepAbandonedCalls } from "./transcript.js";
@@ -109,7 +110,7 @@ const server = createServer(async (req, res) => {
 
   const call = claim.call;
   try {
-    await realtime.accept(openaiCallId, call.instructions, call.enabledTools);
+    await realtime.accept(openaiCallId, call.instructions, call.enabledTools, agentLanguage(call.profile));
   } catch {
     console.error(`Call acceptance failed for ${openaiCallId}`);
     await setCallStatus(pool, call, "failed").catch(() => console.error(`Could not mark call ${openaiCallId} failed`));

@@ -3,7 +3,7 @@
 // permissions for the admin console.
 import { createServerFn } from "@tanstack/react-start";
 import { deleteCookie, getRequest, setCookie } from "@tanstack/react-start/server";
-import { TOOL_CATALOG } from "@vap/context";
+import { AGENT_LANGUAGES, AGENT_STYLES, TOOL_CATALOG } from "@vap/context";
 import { z } from "zod";
 import { addRate, allTenants, audit, createBusiness, health, listRates, overview } from "./admin";
 import { auth, signInHandOver } from "./auth";
@@ -177,6 +177,9 @@ export const profileSchema = z.object({
   services: z.array(z.string().trim().min(1).max(120)).min(1, "Add at least one service").max(30),
   sectors: z.array(z.string().trim().min(1).max(80)).max(30),
   greetingDisclosure: z.string().trim().max(300).optional(),
+  // How the agent talks on calls; empty means Mexican Spanish and the original professional style.
+  language: z.enum(AGENT_LANGUAGES).optional(),
+  style: z.enum(AGENT_STYLES).optional(),
   faqs: z
     .array(z.object({ question: z.string().trim().min(1, "Write the question").max(300), answer: z.string().trim().min(1, "Write the answer").max(600) }))
     .max(50)

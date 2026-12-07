@@ -5,9 +5,10 @@ const en = {
   intro: "What the agent knows about this business. Save a draft, check the preview, then publish: the agent uses the new version from its next call. Calls already in progress keep the version they started with.",
   readOnly: "Your role can read the knowledge but not change it.",
   draftOnly: "You can save drafts. An owner or admin publishes them to the agent.",
-  sections: { profile: "Profile", hours: "Hours", services: "Services and sectors", faqs: "Answers to common questions", tools: "Tools the agent may use", privacy: "Privacy" },
+  sections: { profile: "Profile", agent: "Language and style", hours: "Hours", services: "Services and sectors", faqs: "Answers to common questions", tools: "Tools the agent may use", privacy: "Privacy" },
   sectionHelp: {
     profile: "How the agent names the business and where callers can find it.",
+    agent: "The language callers hear and the agent's tone. Each style shows a sample in the chosen language.",
     hours: "Said as written, so use the words callers should hear.",
     services: "What the agent may say the business does, and for whom.",
     faqs: "Answers the agent repeats word for word.",
@@ -72,9 +73,10 @@ const es: typeof en = {
   intro: "Lo que el agente sabe de este negocio. Guarda un borrador, revisa la vista previa y publica: el agente usa la nueva versión desde su siguiente llamada. Las llamadas en curso conservan la versión con la que empezaron.",
   readOnly: "Tu rol puede leer el conocimiento, pero no cambiarlo.",
   draftOnly: "Puedes guardar borradores. Un dueño o administrador los publica al agente.",
-  sections: { profile: "Perfil", hours: "Horario", services: "Servicios y sectores", faqs: "Respuestas a preguntas frecuentes", tools: "Herramientas que el agente puede usar", privacy: "Privacidad" },
+  sections: { profile: "Perfil", agent: "Idioma y estilo", hours: "Horario", services: "Servicios y sectores", faqs: "Respuestas a preguntas frecuentes", tools: "Herramientas que el agente puede usar", privacy: "Privacidad" },
   sectionHelp: {
     profile: "Cómo nombra el agente al negocio y dónde pueden encontrarlo quienes llaman.",
+    agent: "El idioma que escucha quien llama y el tono del agente. Cada estilo muestra un ejemplo en el idioma elegido.",
     hours: "Se dice tal cual, así que usa las palabras que deben escuchar quienes llaman.",
     services: "Lo que el agente puede decir que hace el negocio y para quién.",
     faqs: "Respuestas que el agente repite palabra por palabra.",
