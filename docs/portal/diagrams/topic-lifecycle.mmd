@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> New: a call has an unanswered question
+    New --> Answered: an answer is published
+    New --> Dismissed: owner dismisses, with a reason
+    Answered --> Confirmed: no repeat in the next 14 days
+    Answered --> Reopened: callers still go unanswered
+    Reopened --> Answered: a better answer is published
+    Dismissed --> New: owner restores it
