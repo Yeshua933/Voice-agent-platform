@@ -7,3 +7,4 @@ export * from "./cost-guard.js";
 export * from "./usage.js";
 export * from "./locale.js";
 export * from "./onboarding.js";
+export * from "./topics.js";

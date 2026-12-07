@@ -16,6 +16,9 @@ export type KnowledgeData = Awaited<ReturnType<typeof getContext>>;
 export type Version = KnowledgeData["versions"][number];
 export type Gap = KnowledgeData["gaps"][number];
 
+/** A topic's name in the portal's language: a known kind is translated, others keep their label. */
+export const topicName = (t: { kind: string | null; label: string }) => (t.kind ? (m.topics.kinds[t.kind] ?? t.label) : t.label);
+
 export interface FormValues {
   name: string;
   location: string;
