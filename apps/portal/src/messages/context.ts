@@ -1,6 +1,22 @@
 // Visible text for the business context editor (gate D2).
 import { catalogue, fmt } from "../lib/i18n";
 const en = {
+  learning: {
+    title: "Learning",
+    help: "What Knowledge learns from your calls, and what it shares. Changes apply at once.",
+    items: {
+      knowledge_gaps: { name: "Learn from calls", description: "Find questions the agent could not answer and group them in Caller questions." },
+      knowledge_templates: { name: "Suggested questions", description: "Show common questions for your type of business in Answers." },
+      knowledge_weekly: { name: "Weekly summary email", description: "Owners get one email a week with the topics that still need an answer." },
+      knowledge_share: { name: "Share anonymized questions", description: "Share caller questions, without caller or call details, to improve suggestions for businesses like yours." },
+    } as Record<string, { name: string; description: string }>,
+    killed: "Turned off by the platform",
+    ownerOnly: "An owner or admin can change these.",
+    week: "Last 7 days",
+    newTopics: (n: number) => (n === 1 ? "1 new topic" : `${n} new topics`),
+    answered: (n: number) => `${n} answered`,
+    confirmed: (n: number) => `${n} confirmed`,
+  },
   templates: {
     industries: { pest_control: "Pest control", plumbing: "Plumbing", cleaning: "Cleaning", other: "Other" } as Record<string, string>,
     industry: "Type of business",
@@ -156,6 +172,22 @@ const en = {
 };
 
 const es: typeof en = {
+  learning: {
+    title: "Aprendizaje",
+    help: "Lo que Conocimiento aprende de tus llamadas y lo que comparte. Los cambios aplican al instante.",
+    items: {
+      knowledge_gaps: { name: "Aprender de las llamadas", description: "Encuentra preguntas que el agente no pudo contestar y las agrupa en Preguntas de clientes." },
+      knowledge_templates: { name: "Preguntas sugeridas", description: "Muestra en Respuestas las preguntas comunes para tu tipo de negocio." },
+      knowledge_weekly: { name: "Resumen semanal por correo", description: "Los dueños reciben un correo a la semana con los temas que faltan por contestar." },
+      knowledge_share: { name: "Compartir preguntas anónimas", description: "Comparte las preguntas de clientes, sin datos de quien llama ni de la llamada, para mejorar las sugerencias para negocios como el tuyo." },
+    },
+    killed: "Desactivado por la plataforma",
+    ownerOnly: "Un dueño o administrador puede cambiar esto.",
+    week: "Últimos 7 días",
+    newTopics: (n: number) => (n === 1 ? "1 tema nuevo" : `${n} temas nuevos`),
+    answered: (n: number) => `${n} contestados`,
+    confirmed: (n: number) => `${n} confirmados`,
+  },
   templates: {
     industries: { pest_control: "Control de plagas", plumbing: "Plomería", cleaning: "Limpieza", other: "Otro" },
     industry: "Tipo de negocio",

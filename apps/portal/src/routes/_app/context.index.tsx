@@ -1,8 +1,12 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { greetingText } from "@vap/context";
 import { Check, Circle } from "lucide-react";
 import { Section, lines, toProfile, topicName, useKnowledge } from "../../components/knowledge/editor";
 import { Badge } from "../../components/ui/badge";
+import { Switch } from "../../components/ui/switch";
+import { toast } from "../../components/ui/toaster";
+import { setLearning } from "../../server/fns";
 import { fmt } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
 import { contextMessages as m } from "../../messages/context";
@@ -29,6 +33,7 @@ function Overview() {
         const done = checks.filter((c) => c.done).length;
         return (
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]" data-testid="knowledge-overview">
+            <div className="space-y-4">
             <Section
               title={m.overview.readiness}
               help={m.overview.readinessHelp}
@@ -48,7 +53,10 @@ function Overview() {
                 ))}
               </ul>
             </Section>
+            <Learning />
+            </div>
             <div className="space-y-4">
+              {data.gapsOn && <WeekStats />}
               <Section title={m.overview.status}>
                 <p className="text-sm">{live?.publishedAt ? m.overview.liveSince(live.version, fmt.dateTime(live.publishedAt, { dateStyle: "medium" })) : m.overview.noLive}</p>
                 {draft && (
@@ -100,3 +108,61 @@ function Overview() {
     </form.Subscribe>
   );
 }
+
+/** The business's learning switches (K4): each applies at once, outside the draft. */
+function Learning() {
+  const { data } = useKnowledge();
+  const queryClient = useQueryClient();
+  const l = m.learning;
+  return (
+    <Section title={l.title} help={data.canChangeLearning ? l.help : `${l.help} ${l.ownerOnly}`} testId="learning">
+      <ul className="divide-y divide-border rounded-md border border-border">
+        {data.learning.map((s) => (
+          <li key={s.key} className="flex items-start gap-3 px-3 py-3" data-testid={`learning-${s.key}`}>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium">{l.items[s.key]!.name}</div>
+              <div className="text-xs text-muted-foreground">{s.killed ? l.killed : l.items[s.key]!.description}</div>
+            </div>
+            <Switch
+              aria-label={l.items[s.key]!.name}
+              checked={s.on && !s.killed}
+              disabled={!data.canChangeLearning || s.killed}
+              onCheckedChange={async (on) => {
+                try {
+                  await setLearning({ data: { key: s.key, enabled: on } });
+                  await queryClient.invalidateQueries({ queryKey: ["context"] });
+                } catch (e) {
+                  toast.error((e as Error).message);
+                }
+              }}
+            />
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+/** What changed in the last 7 days: new topics, answered and confirmed. */
+function WeekStats() {
+  const { data } = useKnowledge();
+  const since = Date.now() - 7 * 24 * 3600 * 1000;
+  const recent = (iso: string | null) => Boolean(iso && new Date(iso).getTime() > since);
+  const stats = [
+    { label: m.learning.newTopics(data.topics.filter((t) => recent(t.firstSeenAt)).length), tone: "info" as const },
+    { label: m.learning.answered(data.topics.filter((t) => t.status === "answered" && recent(t.answeredAt)).length), tone: "ok" as const },
+    { label: m.learning.confirmed(data.topics.filter((t) => t.status === "confirmed").length), tone: "ok" as const },
+  ];
+  return (
+    <Section title={m.learning.week} testId="week-stats">
+      <div className="flex flex-wrap gap-2">
+        {stats.map((s) => (
+          <Badge key={s.label} tone={s.tone}>
+            {s.label}
+          </Badge>
+        ))}
+      </div>
+    </Section>
+  );
+}
+

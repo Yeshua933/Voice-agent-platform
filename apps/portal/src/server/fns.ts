@@ -17,7 +17,7 @@ import { PROVIDER_CHECKS, acknowledge, costGuardView, openAlerts, saveSettings, 
 import { callTimeline, configView, jobs, recentCalls, replay, replayAvailable, retryJob } from "./developer";
 import { auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
 import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
-import { GO_LIVE_STEPS, goLive, onboardingStatus, setWorkingAlone, countryLocales, isLocale, resolveLocale, saveCountryLocales, suggestCountry, featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
+import { GO_LIVE_STEPS, openTopicCount, goLive, onboardingStatus, setWorkingAlone, countryLocales, isLocale, resolveLocale, saveCountryLocales, suggestCountry, featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
 import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";
 import { pool } from "./db";
@@ -219,8 +219,13 @@ export const getContext = createServerFn({ method: "GET" }).handler(async () => 
     ids: t.openIds,
     calls: t.questions.filter((q) => q.status === "open" && q.callId).map((q) => ({ id: q.callId!, startedAt: q.at })),
   }));
+  // Learning switches (Knowledge plan K4): the business turns these on or off; a platform kill switch wins.
+  const killed = await withAdmin(pool, (db) => db.execute<{ key: string }>(sql`SELECT key FROM features WHERE killed AND key = ANY(${LEARNING_KEYS as unknown as string[]})`));
+  const learning = LEARNING_KEYS.map((key) => ({ key, on: featureOn(me, key), killed: killed.rows.some((r) => r.key === key) }));
   return {
     gapsOn,
+    learning,
+    canChangeLearning: can(me, "settings:edit"),
     /** Tools the platform has switched on for this business (feature "tools.<name>"). */
     availableTools: TOOL_CATALOG.filter((t) => featureOn(me, `tools.${t.name}`)).map((t) => t.name),
     canEdit: can(me, "context:edit"),
@@ -254,6 +259,21 @@ export const saveContextDraft = createServerFn({ method: "POST" })
     const blocked = (data.enabledTools ?? []).filter((name) => !featureOn(me, `tools.${name}`));
     if (blocked.length) throw new Error(`Not available for this business: ${blocked.join(", ")}`);
     await saveDraft(tenantId, { ...data.profile, businessId: tenantId }, me.email, data.note || null, data.resolvesGaps ?? [], data.enabledTools);
+    return { ok: true };
+  });
+
+// ---- Learning switches (Knowledge plan K4): what the business opts in or out of.
+const LEARNING_KEYS = ["knowledge_gaps", "knowledge_templates", "knowledge_weekly", "knowledge_share"] as const;
+
+export const setLearning = createServerFn({ method: "POST" })
+  .validator(z.object({ key: z.enum(LEARNING_KEYS), enabled: z.boolean() }))
+  .handler(async ({ data }) => {
+    const { me, tenantId } = await requireActive("settings:edit");
+    const [row] = (await withAdmin(pool, (db) => db.execute<{ killed: boolean }>(sql`SELECT killed FROM features WHERE key = ${data.key}`))).rows;
+    if (!row) throw new Error("Unknown setting");
+    if (row.killed) throw new Error("The platform has turned this off for everyone");
+    await setTenantFeature(pool, { tenantId, key: data.key, enabled: data.enabled, reason: "Set by the business in Knowledge", by: me.email });
+    await audit(me.email, `learning:${data.key}=${data.enabled ? "on" : "off"}`, tenantId);
     return { ok: true };
   });
 
@@ -842,14 +862,16 @@ async function periodNotices(tenantId: string, periodStart: string) {
  */
 export const getNotifications = createServerFn({ method: "GET" }).handler(async () => {
   const me = await currentUser(getRequest());
-  if (!me) return { alerts: [], usage: [] };
+  if (!me) return { alerts: [], usage: [], knowledge: 0 };
   const alerts = canPlatform(me, "usage:read") ? await openAlerts() : [];
+  // Knowledge plan K4: caller-question topics that need an answer, for people who can answer them.
+  const knowledge = me.active && can(me, "context:edit") && featureOn(me, "knowledge_gaps") ? await withTenant(pool, me.active.tenantId, (db) => openTopicCount(db)) : 0;
   let usage: Array<{ id: number; kind: string; createdAt: string }> = [];
   if (me.active && can(me, "insights:read")) {
     const u = await usageSummary(pool, me.active.tenantId);
     if (u) usage = await periodNotices(me.active.tenantId, u.periodStart);
   }
-  return { alerts, usage };
+  return { alerts, usage, knowledge };
 });
 
 // ---- Usage (billing plan B2): minutes this period, never money (gate D3).

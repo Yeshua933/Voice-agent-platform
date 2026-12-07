@@ -18,7 +18,15 @@ export interface TemplateData {
   oldAmount?: string;
   newAmount?: string;
   detail?: string;
+  /** Short list lines, e.g. caller-question topics; "kind:price" is named in the reader's language. */
+  items?: string[];
 }
+
+const KINDS: Record<Locale, Record<string, string>> = {
+  "es-MX": { price: "Precios y cotizaciones", hours: "Horarios y días", location: "Ubicación", coverage: "Zona de servicio", appointment: "Citas y disponibilidad", payment: "Pagos", safety: "Seguridad (mascotas, niños, olor)" },
+  "en-US": { price: "Prices and quotes", hours: "Hours and days", location: "Location", coverage: "Service area", appointment: "Appointments and availability", payment: "Payment", safety: "Safety (pets, children, smell)" },
+};
+const itemText = (locale: Locale, item: string) => (item.startsWith("kind:") ? (KINDS[locale][item.slice(5)] ?? item.slice(5)) : `“${item}”`);
 
 interface Text {
   subject: string;
@@ -33,6 +41,16 @@ interface Text {
 type Catalog = Record<string, (d: TemplateData) => Text>;
 
 const es: Catalog = {
+  knowledge_weekly: (d) => ({
+    subject: d.used === 1 ? "1 tema de preguntas de clientes espera respuesta" : `${d.used} temas de preguntas de clientes esperan respuesta`,
+    body: [
+      `Esta semana el agente de ${d.business} no pudo contestar algunas preguntas${d.days ? ` (${d.days} temas nuevos)` : ""}. Los más preguntados:`,
+      ...(d.items ?? []).map((i) => `• ${itemText("es-MX", i)}`),
+      "Contesta cada tema una vez en Conocimiento y publica: el agente lo usará desde la siguiente llamada.",
+    ],
+    action: "Ver preguntas",
+    why: `Recibes este resumen semanal porque eres dueño de ${d.business}. Se apaga desde Conocimiento → Resumen → Aprendizaje.`,
+  }),
   invite: (d) => ({
     subject: `Te invitaron a ${d.business} en el portal de tu recepcionista virtual`,
     body: [`Te agregaron al equipo de ${d.business} con el rol ${d.role}.`, "Entra con este correo; te enviaremos un enlace para iniciar sesión."],
@@ -129,6 +147,16 @@ const es: Catalog = {
 };
 
 const en: Catalog = {
+  knowledge_weekly: (d) => ({
+    subject: d.used === 1 ? "1 caller-question topic needs an answer" : `${d.used} caller-question topics need an answer`,
+    body: [
+      `This week the ${d.business} agent could not answer some questions${d.days ? ` (${d.days} new topics)` : ""}. Most asked:`,
+      ...(d.items ?? []).map((i) => `• ${itemText("en-US", i)}`),
+      "Answer each topic once in Knowledge and publish: the agent uses it from the next call.",
+    ],
+    action: "See the questions",
+    why: `You get this weekly summary because you own ${d.business}. Turn it off in Knowledge → Overview → Learning.`,
+  }),
   invite: (d) => ({
     subject: `You were added to ${d.business} on your virtual receptionist portal`,
     body: [`You were added to the ${d.business} team as ${d.role}.`, "Sign in with this email address; we'll send you a sign-in link."],

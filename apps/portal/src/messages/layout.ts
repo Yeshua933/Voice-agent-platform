@@ -36,6 +36,7 @@ const en = {
   notifications: {
     button: "Notifications",
     empty: "You're all caught up.",
+    knowledge: (n: number) => (n === 1 ? "1 caller-question topic needs an answer" : `${n} caller-question topics need an answer`),
     soon: "Alerts for new follow-ups and failed calls will show here.",
     costAlerts: "Cost alerts",
     alert: (kind: string, pct: number) =>
@@ -106,6 +107,7 @@ const es: typeof en = {
   notifications: {
     button: "Notificaciones",
     empty: "Estás al día.",
+    knowledge: (n: number) => (n === 1 ? "1 tema de preguntas de clientes espera respuesta" : `${n} temas de preguntas de clientes esperan respuesta`),
     soon: "Aquí aparecerán avisos de nuevos seguimientos y llamadas fallidas.",
     costAlerts: "Alertas de costo",
     // Platform alerts are for platform staff; the console stays in English (gate G6).

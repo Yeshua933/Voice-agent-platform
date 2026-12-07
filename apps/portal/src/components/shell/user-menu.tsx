@@ -79,7 +79,8 @@ export function NotificationsMenu() {
   const query = useQuery({ queryKey: ["notifications"], queryFn: () => getNotifications(), refetchInterval: 60_000 });
   const alerts = query.data?.alerts ?? [];
   const usage = query.data?.usage ?? [];
-  const count = alerts.length + usage.length;
+  const knowledge = query.data?.knowledge ?? 0;
+  const count = alerts.length + usage.length + (knowledge > 0 ? 1 : 0);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -93,6 +94,13 @@ export function NotificationsMenu() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80 p-1">
+        {knowledge > 0 && (
+          <DropdownMenuItem asChild>
+            <Link to="/context/questions" className="flex flex-col items-start gap-0.5" data-testid="knowledge-bell-item">
+              <span className="text-sm">{m.notifications.knowledge(knowledge)}</span>
+            </Link>
+          </DropdownMenuItem>
+        )}
         {usage.map((u) => (
           <DropdownMenuItem key={`u${u.id}`} asChild>
             <Link to="/usage" className="flex flex-col items-start gap-0.5" data-testid="usage-bell-item">
@@ -100,7 +108,7 @@ export function NotificationsMenu() {
             </Link>
           </DropdownMenuItem>
         ))}
-        {alerts.length === 0 && usage.length === 0 ? (
+        {alerts.length === 0 && usage.length === 0 && knowledge === 0 ? (
           <div className="p-2">
             <p className="text-sm font-medium">{m.notifications.empty}</p>
             <p className="mt-1 text-sm text-muted-foreground">{m.notifications.soon}</p>

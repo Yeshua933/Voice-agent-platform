@@ -123,6 +123,7 @@ export async function listTopics(tenantId: string) {
           status: knowledgeTopics.status,
           dismissReason: knowledgeTopics.dismissReason,
           answeredVersion: contextVersions.version,
+          answeredAt: knowledgeTopics.answeredAt,
           firstSeenAt: knowledgeTopics.firstSeenAt,
           lastSeenAt: knowledgeTopics.lastSeenAt,
         })
@@ -157,6 +158,7 @@ export async function listTopics(tenantId: string) {
           status: t.status,
           dismissReason: t.dismissReason,
           answeredVersion: t.answeredVersion,
+          answeredAt: t.answeredAt ? t.answeredAt.toISOString() : null,
           firstSeenAt: t.firstSeenAt.toISOString(),
           lastSeenAt: t.lastSeenAt.toISOString(),
           /** The newest wording: what "Answer it" puts in Answers. */

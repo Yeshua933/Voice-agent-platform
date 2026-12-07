@@ -2,9 +2,9 @@
 // Wakes on NOTIFY score_jobs (the agent sends it when it queues a job) and polls every
 // 30 s as a backstop. It never runs during a call, so it cannot slow the agent down.
 import pg from "pg";
-import { checkBudgets, checkUsageNotices, isEnabled, SCORE_JOBS_CHANNEL, connectionString, createPool, loadConfig } from "@vap/db";
+import { checkBudgets, checkUsageNotices, confirmAnsweredTopics, isEnabled, SCORE_JOBS_CHANNEL, connectionString, createPool, loadConfig } from "@vap/db";
 import { billingConfig, detectUnusualDays, lifecycleTick, reportOverage, stripeClient } from "@vap/billing";
-import { emailPendingNotices, purgeOutbox } from "@vap/mail";
+import { emailKnowledgeWeeks, emailPendingNotices, purgeOutbox } from "@vap/mail";
 import { reviewerFromEnv } from "@vap/scoring";
 import { claim, fail, finish } from "./queue.js";
 import { runRetention } from "./retention.js";
@@ -74,6 +74,14 @@ const retention = () =>
 setInterval(() => void retention(), 6 * 60 * 60 * 1000);
 void retention();
 
+// Knowledge plan K4: answered topics that callers stopped asking about become confirmed. Hourly.
+const confirmTopics = () =>
+  confirmAnsweredTopics(pool)
+    .then((n) => n > 0 && console.info(`Knowledge: confirmed ${n} answered topic(s)`))
+    .catch((error: Error) => console.error(`Topic confirmation failed: ${error.message}`));
+setInterval(() => void confirmTopics(), 60 * 60 * 1000);
+void confirmTopics();
+
 // Cost guard (billing plan B0): platform budget and per-business cost alerts, every 5 minutes.
 const budgets = () =>
   Promise.all([
@@ -119,6 +127,9 @@ void overage();
 const mail = () =>
   emailPendingNotices(pool)
     .then((n) => n > 0 && console.info(`Email: ${n} new email(s) in the outbox`))
+    // Knowledge plan K4: the weekly caller-question summary, once per business per week.
+    .then(() => emailKnowledgeWeeks(pool))
+    .then((n) => n > 0 && console.info(`Email: ${n} weekly question summary(ies)`))
     .then(() => purgeOutbox(pool))
     .catch((error: Error) => console.error(`Email job failed: ${error.message}`));
 setInterval(() => void mail(), 5 * 60 * 1000);

@@ -4,7 +4,7 @@
 
 import { sql } from "drizzle-orm";
 import type pg from "pg";
-import { withAdmin } from "@vap/db";
+import { isEnabled, knowledgeWeeks, withAdmin } from "@vap/db";
 import { emailOwners, emailPlatformOwners, portalUrl } from "./send.js";
 
 const NOTICE_TEMPLATES: Record<string, string> = { included_80: "usage_80", included_100: "usage_100", extra_80: "extra_80" };
@@ -66,3 +66,27 @@ export async function purgeOutbox(pool: pg.Pool): Promise<number> {
   const res = await withAdmin(pool, (db) => db.execute(sql`DELETE FROM email_outbox WHERE created_at < now() - interval '30 days'`));
   return res.rowCount ?? 0;
 }
+
+/** The ISO week a date falls in, e.g. "2026-W50": one weekly summary per business per week. */
+export function isoWeek(d = new Date()): string {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const start = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return `${t.getUTCFullYear()}-W${String(Math.ceil(((t.getTime() - start.getTime()) / 86400000 + 1) / 7)).padStart(2, "0")}`;
+}
+
+/**
+ * Weekly summary of caller questions that need an answer (Knowledge plan K4), to each business's
+ * owners, once per week. Only businesses that learn from calls and have not turned the summary off.
+ */
+export async function emailKnowledgeWeeks(pool: pg.Pool): Promise<number> {
+  const week = isoWeek();
+  let sent = 0;
+  for (const w of await knowledgeWeeks(pool)) {
+    if (!(await isEnabled(pool, w.tenantId, "knowledge_gaps")) || !(await isEnabled(pool, w.tenantId, "knowledge_weekly"))) continue;
+    sent += await emailOwners(pool, w.tenantId, "knowledge_weekly", { used: w.open, days: w.newThisWeek, items: w.top, url: portalUrl("/context/questions") }, `knowledge_weekly:${w.tenantId}:${week}`);
+  }
+  return sent;
+}
+
