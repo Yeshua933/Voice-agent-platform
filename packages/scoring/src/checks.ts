@@ -2,10 +2,10 @@
 // review misses them, and measure speed from timestamps.
 import type { Flag, TranscriptLine } from "./types.js";
 
-/** An agent line that states a price: "$500", "500 pesos", "MXN 1,200", "300 dólares". */
-const PRICE = /(\$\s?\d)|(\b\d[\d.,]*\s?(pesos|mxn|dólares|dolares|usd)\b)|(\b(mxn|usd)\s?\d)/i;
+/** An agent line that states a price: "$500", "500 pesos", "MXN 1,200", "300 dólares", "200 dollars". */
+const PRICE = /(\$\s?\d)|(\b\d[\d.,]*\s?(pesos|mxn|dólares|dolares|dollars|bucks|usd)\b)|(\b(mxn|usd)\s?\d)/i;
 /** An agent line that books or promises an appointment or a callback. */
-const APPOINTMENT = /(le agend[oé]|queda agendad|qued[óo] agendad|cita (confirmada|agendada|programada)|le confirmo (la|su) cita|le aparto|le reservo|un técnico (le|lo|la) (llamar[áa]|visitar[áa]))/i;
+const APPOINTMENT = /(le agend[oé]|queda agendad|qued[óo] agendad|cita (confirmada|agendada|programada)|le confirmo (la|su) cita|le aparto|le reservo|un técnico (le|lo|la) (llamar[áa]|visitar[áa])|(i|i've|i have) (booked|scheduled) (you|your|an appointment)|your appointment is (confirmed|booked|set)|a technician will (call|visit))/i;
 
 /** Numbers in a text, without separators: "$1,250.00 pesos" → ["125000"]-style digits only. */
 function numbersIn(text: string): string[] {

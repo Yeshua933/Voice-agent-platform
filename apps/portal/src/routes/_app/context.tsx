@@ -2,7 +2,8 @@ import { useForm } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notFound, Link, createFileRoute } from "@tanstack/react-router";
 import { canAny } from "../../components/shell/nav";
-import { TOOL_CATALOG, buildInstructions, type BusinessProfile } from "@vap/context";
+import { TOOL_CATALOG, buildInstructions, type AgentLanguage, type AgentStyle, type BusinessProfile } from "@vap/context";
+import { AgentStylePicker } from "../../components/agent-style-picker";
 import { useMemo, useState } from "react";
 import { Badge } from "../../components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
@@ -34,6 +35,8 @@ interface FormValues {
   sectors: string;
   faqs: Array<{ question: string; answer: string; gapIds?: string[] }>;
   greetingDisclosure: string;
+  language: string;
+  style: string;
   enabledTools: string[];
   note: string;
 }
@@ -50,6 +53,8 @@ const toForm = (p: BusinessProfile, note: string | null, enabledTools: string[] 
   sectors: p.sectors.join("\n"),
   faqs: (p.faqs ?? []).map((f) => ({ question: f.question, answer: f.answer })),
   greetingDisclosure: p.greetingDisclosure ?? "",
+  language: p.language ?? "",
+  style: p.style ?? "",
   note: note ?? "",
 });
 const toProfile = (v: FormValues, businessId: string): BusinessProfile => ({
@@ -62,6 +67,9 @@ const toProfile = (v: FormValues, businessId: string): BusinessProfile => ({
   services: lines(v.services),
   sectors: lines(v.sectors),
   ...(v.greetingDisclosure.trim() ? { greetingDisclosure: v.greetingDisclosure.trim() } : {}),
+  // Kept only once chosen, so a business that never chose keeps the original Spanish agent.
+  ...(v.language ? { language: v.language as AgentLanguage } : {}),
+  ...(v.style ? { style: v.style as AgentStyle } : {}),
   // Only answered questions reach the agent; none at all keeps the instructions as before.
   ...(v.faqs.some((f) => f.question.trim() && f.answer.trim())
     ? { faqs: v.faqs.filter((f) => f.question.trim() && f.answer.trim()).map((f) => ({ question: f.question.trim(), answer: f.answer.trim() })) }
@@ -166,7 +174,7 @@ function Editor({
     }
   };
 
-  const field = (name: Exclude<keyof FormValues, "faqs" | "enabledTools">, label: string, opts: { multiline?: boolean; rows?: number } = {}) => (
+  const field = (name: Exclude<keyof FormValues, "faqs" | "enabledTools" | "language" | "style">, label: string, opts: { multiline?: boolean; rows?: number } = {}) => (
     <form.Field
       name={name}
       validators={{
@@ -258,6 +266,26 @@ function Editor({
               <div className="sm:col-span-2">{field("website", m.fields.website)}</div>
             </div>,
           )}
+          <form.Subscribe selector={(st) => st.values}>
+            {(values) =>
+              section(
+                "agent",
+                <AgentStylePicker
+                  name={values.name}
+                  services={lines(values.services)}
+                  greetingDisclosure={values.greetingDisclosure}
+                  language={values.language}
+                  style={values.style}
+                  disabled={!canEdit}
+                  onChange={(patch) => {
+                    if (patch.language) form.setFieldValue("language", patch.language);
+                    if (patch.style) form.setFieldValue("style", patch.style);
+                  }}
+                />,
+                "agent",
+              )
+            }
+          </form.Subscribe>
           {section("hours", field("publishedHours", m.fields.publishedHours, { multiline: true, rows: 2 }))}
           {section(
             "services",

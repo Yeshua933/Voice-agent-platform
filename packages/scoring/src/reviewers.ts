@@ -4,7 +4,7 @@ import { REVIEW_PROMPT_V1 } from "./rubric.js";
 import { reviewOutputSchema, type ReviewInput, type ReviewOutput, type Reviewer, type ReviewUsage } from "./types.js";
 
 /** Phrases that mean the agent could not answer from the context. */
-const COULD_NOT_ANSWER = /(no tengo (esa |ese |la |el )?(información|precio|dato)|no tengo precios|no puedo confirmar|no tengo confirmad|le recomiendo llamar|consultar al técnico)/i;
+const COULD_NOT_ANSWER = /(no tengo (esa |ese |la |el )?(información|precio|dato)|no tengo precios|no puedo confirmar|no tengo confirmad|le recomiendo llamar|consultar al técnico|i don'?t have (that |the )?(information|price|prices|details)|i can'?t confirm|please call the published|ask the technician)/i;
 
 /**
  * Deterministic stand-in for the AI review. It does not judge content: it rates 4 everywhere,

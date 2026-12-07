@@ -3,6 +3,7 @@
 
 import type pg from "pg";
 import type { ClaimedCall } from "./calls.js";
+import { goodbyeForLength } from "@vap/context";
 import {
   finishCallCost,
   recordCost,
@@ -62,7 +63,7 @@ export class CallSession {
   sayGoodbyeForLength(): void {
     this.sendToOpenAI({
       type: "response.create",
-      response: { instructions: "La llamada llegó a su duración máxima. Despídete en una frase: agradece la llamada e invita a llamar de nuevo si necesita algo más." },
+      response: { instructions: goodbyeForLength(this.call.profile) },
     });
     this.enqueue("max length event", () => addCallEvent(this.pool, this.call, "max_length_reached"));
   }

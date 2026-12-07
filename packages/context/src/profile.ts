@@ -1,3 +1,5 @@
+import type { AgentLanguage, AgentStyle } from "./style.js";
+
 /** The facts the agent may say about a business. Stored as `context_versions.profile`. */
 export interface BusinessProfile {
   businessId: string;
@@ -15,4 +17,8 @@ export interface BusinessProfile {
    * The wording is the owner's to approve (gate H2). Empty: the greeting is unchanged.
    */
   greetingDisclosure?: string;
+  /** The language the agent speaks on calls. Empty: Mexican Spanish ("es-MX"). */
+  language?: AgentLanguage;
+  /** How the agent talks (see STYLE_WORDS). Empty: "professional", the original agent. */
+  style?: AgentStyle;
 }

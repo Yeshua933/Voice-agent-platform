@@ -1,6 +1,6 @@
 import WebSocket from "ws";
 import type { CallAcceptParams } from "openai/resources/realtime/calls";
-import { enabledToolDefinitions, greeting, type BusinessProfile } from "@vap/context";
+import { enabledToolDefinitions, greeting, transcriptionLanguage, type AgentLanguage, type BusinessProfile } from "@vap/context";
 
 export interface RealtimeUrls {
   /** REST base, default https://api.openai.com/v1. Override only for local fakes. */
@@ -38,14 +38,14 @@ export class RealtimeService {
     if (!response.ok) throw new Error(`${what} failed: HTTP ${response.status}`);
   }
 
-  /** Accept with the business's instructions and caller transcription turned on (text only; no audio is stored). */
-  async accept(callId: string, instructions: string, enabledTools: readonly string[] = []): Promise<void> {
+  /** Accept with the business's instructions and caller transcription in its spoken language (text only; no audio is stored). */
+  async accept(callId: string, instructions: string, enabledTools: readonly string[] = [], language: AgentLanguage = "es-MX"): Promise<void> {
     const tools = enabledToolDefinitions(enabledTools).map((t) => ({ type: "function" as const, name: t.name, description: t.description, parameters: t.parameters }));
     const body: CallAcceptParams = {
       type: "realtime",
       model: this.model,
       instructions,
-      audio: { input: { transcription: { model: this.transcriptionModel, language: "es" } } },
+      audio: { input: { transcription: { model: this.transcriptionModel, language: transcriptionLanguage(language) } } },
       ...(tools.length ? { tools } : {}),
     };
     await this.post(this.callUrl(callId, "accept"), body, "Accept");

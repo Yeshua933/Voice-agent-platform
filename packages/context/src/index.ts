@@ -1,5 +1,18 @@
 // Business context shared by the agent (prompt it sends) and the portal (preview in the context editor).
 export type { BusinessProfile } from "./profile.js";
-export { buildInstructions, greeting, greetingText } from "./prompt.js";
+export { buildInstructions, goodbyeForLength, greeting, greetingText } from "./prompt.js";
+export {
+  AGENT_LANGUAGES,
+  AGENT_STYLES,
+  DEFAULT_AGENT_LANGUAGE,
+  DEFAULT_AGENT_STYLE,
+  STYLE_WORDS,
+  agentLanguage,
+  agentStyle,
+  styleSample,
+  transcriptionLanguage,
+  type AgentLanguage,
+  type AgentStyle,
+} from "./style.js";
 export { fumifaster } from "./fumifaster.js";
 export { TOOL_CATALOG, enabledToolDefinitions, type ToolDefinition } from "./tools.js";

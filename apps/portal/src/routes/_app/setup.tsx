@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
-import { buildInstructions, greetingText, type BusinessProfile } from "@vap/context";
+import { buildInstructions, greetingText, type AgentLanguage, type AgentStyle, type BusinessProfile } from "@vap/context";
+import { AgentStylePicker } from "../../components/agent-style-picker";
 import { Check } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { canAny } from "../../components/shell/nav";
@@ -46,6 +47,8 @@ interface Form {
   sectors: string;
   faqs: Array<{ question: string; answer: string }>;
   greetingDisclosure: string;
+  language: string;
+  style: string;
 }
 
 function toForm(p: BusinessProfile | null): Form {
@@ -59,6 +62,8 @@ function toForm(p: BusinessProfile | null): Form {
     sectors: (p?.sectors ?? []).join("\n"),
     faqs: [...(p?.faqs ?? [])],
     greetingDisclosure: p?.greetingDisclosure ?? "",
+    language: p?.language ?? "",
+    style: p?.style ?? "",
   };
 }
 
@@ -77,6 +82,8 @@ function toProfile(f: Form, businessId: string): DraftProfile {
     sectors: lines(f.sectors),
     faqs: f.faqs.filter((q) => q.question.trim() && q.answer.trim()),
     greetingDisclosure: f.greetingDisclosure.trim() || undefined,
+    language: (f.language || undefined) as AgentLanguage | undefined,
+    style: (f.style || undefined) as AgentStyle | undefined,
   };
 }
 
@@ -244,8 +251,19 @@ function Wizard() {
         {step === 3 && (
           <>
             <p className="text-sm text-muted-foreground">{m.greeting.lead}</p>
+            <AgentStylePicker
+              name={form.name}
+              services={lines(form.services)}
+              greetingDisclosure={form.greetingDisclosure}
+              language={form.language}
+              style={form.style}
+              onChange={(patch) => set(patch)}
+            />
             <Field id="w-disclosure" label={m.greeting.disclosure}>
-              <Textarea id="w-disclosure" className="min-h-20 w-full" placeholder={m.greeting.disclosurePlaceholder} value={form.greetingDisclosure} onChange={(e) => set({ greetingDisclosure: e.target.value })} />
+              <Textarea
+                id="w-disclosure"
+                className="min-h-20 w-full"
+                placeholder={form.language === "en-US" ? m.greeting.disclosurePlaceholderEnglish : m.greeting.disclosurePlaceholder} value={form.greetingDisclosure} onChange={(e) => set({ greetingDisclosure: e.target.value })} />
             </Field>
             <div className="rounded-md bg-muted p-3 text-sm" data-testid="greeting-preview">
               <div className="mb-1 text-xs text-muted-foreground">{m.greeting.preview}</div>“{greetingText(profile)}”

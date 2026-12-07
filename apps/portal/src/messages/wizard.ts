@@ -5,7 +5,7 @@ const en = {
   title: "Set up your agent",
   intro: "Six short steps. Everything saves as you go, so you can stop and come back. Nothing reaches callers until you publish at the end.",
   stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
-  steps: ["Your business", "Hours and services", "Common questions", "Greeting and privacy", "Plan", "Review and publish"],
+  steps: ["Your business", "Hours and services", "Common questions", "Agent and greeting", "Plan", "Review and publish"],
   back: "Back",
   next: "Save and continue",
   saved: "Saved",
@@ -36,9 +36,10 @@ const en = {
     none: "No questions yet.",
   },
   greeting: {
-    lead: "Callers must be told the call is transcribed. Write it the way your privacy notice says it.",
+    lead: "Choose the language and style callers hear. Callers must also be told the call is transcribed: write it the way your privacy notice says it, in the agent's language.",
     disclosure: "Privacy notice in the greeting *",
     disclosurePlaceholder: "Esta llamada se transcribe para atender mejor su consulta; consulte nuestro aviso de privacidad en nuestro sitio.",
+    disclosurePlaceholderEnglish: "This call is transcribed to better help you; see our privacy notice on our website.",
     preview: "What callers hear first",
   },
   plan: {
@@ -65,7 +66,7 @@ const es: typeof en = {
   title: "Configura tu agente",
   intro: "Seis pasos cortos. Todo se guarda conforme avanzas, así que puedes parar y volver. Nada llega a quien llama hasta que publiques al final.",
   stepOf: (n: number, total: number) => `Paso ${n} de ${total}`,
-  steps: ["Tu negocio", "Horario y servicios", "Preguntas frecuentes", "Saludo y privacidad", "Plan", "Revisar y publicar"],
+  steps: ["Tu negocio", "Horario y servicios", "Preguntas frecuentes", "Agente y saludo", "Plan", "Revisar y publicar"],
   back: "Regresar",
   next: "Guardar y continuar",
   saved: "Guardado",
@@ -96,9 +97,10 @@ const es: typeof en = {
     none: "Todavía no hay preguntas.",
   },
   greeting: {
-    lead: "A quien llama se le debe avisar que la llamada se transcribe. Escríbelo como lo dice tu aviso de privacidad.",
+    lead: "Elige el idioma y el estilo que escucha quien llama. También se le debe avisar que la llamada se transcribe: escríbelo como lo dice tu aviso de privacidad, en el idioma del agente.",
     disclosure: "Aviso de privacidad en el saludo *",
     disclosurePlaceholder: "Esta llamada se transcribe para atender mejor su consulta; consulte nuestro aviso de privacidad en nuestro sitio.",
+    disclosurePlaceholderEnglish: "This call is transcribed to better help you; see our privacy notice on our website.",
     preview: "Lo primero que escucha quien llama",
   },
   plan: {
