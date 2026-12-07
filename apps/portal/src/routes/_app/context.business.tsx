@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Section, TextField } from "../../components/knowledge/editor";
+import { IndustrySelect, Section, TextField } from "../../components/knowledge/editor";
 import { contextMessages as m } from "../../messages/context";
 
 export const Route = createFileRoute("/_app/context/business")({ component: BusinessInfo });
@@ -15,6 +15,9 @@ function BusinessInfo() {
           <TextField name="location" label={m.fields.location} className="sm:col-span-2" />
           <TextField name="website" label={m.fields.website} className="sm:col-span-2" />
         </div>
+      </Section>
+      <Section title={m.templates.industrySection} help={m.templates.industryHelp}>
+        <IndustrySelect />
       </Section>
       <Section title={m.sections.hours} help={m.sectionHelp.hours}>
         <TextField name="publishedHours" label={m.fields.publishedHours} multiline rows={2} />

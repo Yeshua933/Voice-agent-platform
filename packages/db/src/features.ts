@@ -6,7 +6,7 @@ import type pg from "pg";
 import { withAdmin } from "./client.js";
 
 /** Feature keys in the catalog today (migration 0012). Tools use "tools.<name>". */
-export type FeatureKey = "follow_ups" | "knowledge_gaps" | "scoring" | "scoring.ai_reviewer" | "branding" | `tools.${string}`;
+export type FeatureKey = "follow_ups" | "knowledge_gaps" | "knowledge_templates" | "scoring" | "scoring.ai_reviewer" | "branding" | `tools.${string}`;
 
 /** Every feature's state for one business, as { key: on }. Unknown keys read as off. */
 export async function featureStates(pool: pg.Pool, tenantId: string): Promise<Record<string, boolean>> {

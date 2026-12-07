@@ -50,6 +50,7 @@ export const consoleGroups: NavGroup[] = [
       { to: "/console/new", label: m.console.nav.new, icon: Plus, platformAnyOf: ["tenants:create"] },
       { to: "/console/onboarding", label: m.console.nav.onboarding, icon: Rocket, platformAnyOf: ["tenants:read"] },
       { to: "/console/languages", label: m.console.nav.languages, icon: Languages, platformAnyOf: ["tenants:create"] },
+      { to: "/console/templates", label: m.console.nav.templates, icon: BookOpen, platformAnyOf: ["tenants:create"] },
     ],
   },
   {

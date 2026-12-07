@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { AgentLanguage, AgentStyle, BusinessProfile } from "@vap/context";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
-import { Input, Textarea } from "../ui/input";
+import { Input, Select, Textarea } from "../ui/input";
 import { contextMessages as m } from "../../messages/context";
 import { discardContextDraft, getContext, profileSchema, publishContext, saveContextDraft } from "../../server/fns";
 import { cn } from "../../lib/utils";
@@ -17,6 +17,12 @@ export type Version = KnowledgeData["versions"][number];
 export type Gap = KnowledgeData["gaps"][number];
 
 /** A topic's name in the portal's language: a known kind is translated, others keep their label. */
+/** Text a template asks the business to replace, e.g. "[list the cities]". */
+export const PLACEHOLDER = /\[[^\]]+\]/;
+
+/** An industry's name in the portal's language; unknown keys are shown readable. */
+export const industryName = (key: string) => m.templates.industries[key] ?? key.replace(/_/g, " ");
+
 export const topicName = (t: { kind: string | null; label: string }) => (t.kind ? (m.topics.kinds[t.kind] ?? t.label) : t.label);
 
 export interface FormValues {
@@ -27,8 +33,9 @@ export interface FormValues {
   publishedHours: string;
   services: string;
   sectors: string;
-  faqs: Array<{ question: string; answer: string; gapIds?: string[] }>;
+  faqs: Array<{ question: string; answer: string; gapIds?: string[]; templateId?: string }>;
   greetingDisclosure: string;
+  industry: string;
   language: string;
   style: string;
   enabledTools: string[];
@@ -54,6 +61,7 @@ export const toForm = (p: BusinessProfile, note: string | null, enabledTools: st
   greetingDisclosure: p.greetingDisclosure ?? "",
   language: p.language ?? "",
   style: p.style ?? "",
+  industry: p.industry ?? "",
   note: note ?? "",
 });
 
@@ -70,6 +78,7 @@ export const toProfile = (v: FormValues, businessId: string): BusinessProfile =>
   // Kept only once chosen, so a business that never chose keeps the original Spanish agent.
   ...(v.language ? { language: v.language as AgentLanguage } : {}),
   ...(v.style ? { style: v.style as AgentStyle } : {}),
+  ...(v.industry ? { industry: v.industry } : {}),
   // Only answered questions reach the agent; none at all keeps the instructions as before.
   ...(v.faqs.some((f) => f.question.trim() && f.answer.trim())
     ? { faqs: v.faqs.filter((f) => f.question.trim() && f.answer.trim()).map((f) => ({ question: f.question.trim(), answer: f.answer.trim() })) }
@@ -266,3 +275,28 @@ export function PublishBar() {
     </form.Subscribe>
   );
 }
+
+/** The business's type, which picks its suggested questions; options come from the template library. */
+export function IndustrySelect({ className }: { className?: string }) {
+  const { form, data, canEdit } = useKnowledge();
+  const industries = [...new Set(["pest_control", "plumbing", "cleaning", ...data.templates.map((t) => t.industry)])];
+  return (
+    <form.Field name="industry">
+      {(f) => (
+        <label className={cn("block space-y-1.5", className)}>
+          <span className="text-sm font-medium">{m.templates.industry}</span>
+          <Select className="w-full sm:w-72" name="industry" value={f.state.value} disabled={!canEdit} onChange={(e) => f.handleChange(e.target.value)}>
+            <option value="">—</option>
+            {industries.map((i) => (
+              <option key={i} value={i}>
+                {industryName(i)}
+              </option>
+            ))}
+            <option value="other">{industryName("other")}</option>
+          </Select>
+        </label>
+      )}
+    </form.Field>
+  );
+}
+
