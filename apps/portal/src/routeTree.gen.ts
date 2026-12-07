@@ -45,6 +45,7 @@ import { Route as AppConsoleRatesRouteImport } from './routes/_app/console.rates
 import { Route as AppConsoleReplayRouteImport } from './routes/_app/console.replay'
 import { Route as AppConsoleRolesRouteImport } from './routes/_app/console.roles'
 import { Route as AppConsoleTeamRouteImport } from './routes/_app/console.team'
+import { Route as AppConsoleTemplatesRouteImport } from './routes/_app/console.templates'
 import { Route as AppContextIndexRouteImport } from './routes/_app/context.index'
 import { Route as AppContextAgentRouteImport } from './routes/_app/context.agent'
 import { Route as AppContextAnswersRouteImport } from './routes/_app/context.answers'
@@ -244,6 +245,11 @@ const AppConsoleTeamRoute = AppConsoleTeamRouteImport.update({
   path: '/team',
   getParentRoute: () => AppConsoleRoute,
 } as any)
+const AppConsoleTemplatesRoute = AppConsoleTemplatesRouteImport.update({
+  id: '/templates',
+  path: '/templates',
+  getParentRoute: () => AppConsoleRoute,
+} as any)
 const AppContextIndexRoute = AppContextIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -376,6 +382,7 @@ export interface FileRoutesByFullPath {
   '/console/replay': typeof AppConsoleReplayRoute
   '/console/roles': typeof AppConsoleRolesRoute
   '/console/team': typeof AppConsoleTeamRoute
+  '/console/templates': typeof AppConsoleTemplatesRoute
   '/context/agent': typeof AppContextAgentRoute
   '/context/answers': typeof AppContextAnswersRoute
   '/context/business': typeof AppContextBusinessRoute
@@ -428,6 +435,7 @@ export interface FileRoutesByTo {
   '/console/replay': typeof AppConsoleReplayRoute
   '/console/roles': typeof AppConsoleRolesRoute
   '/console/team': typeof AppConsoleTeamRoute
+  '/console/templates': typeof AppConsoleTemplatesRoute
   '/context/agent': typeof AppContextAgentRoute
   '/context/answers': typeof AppContextAnswersRoute
   '/context/business': typeof AppContextBusinessRoute
@@ -486,6 +494,7 @@ export interface FileRoutesById {
   '/_app/console/replay': typeof AppConsoleReplayRoute
   '/_app/console/roles': typeof AppConsoleRolesRoute
   '/_app/console/team': typeof AppConsoleTeamRoute
+  '/_app/console/templates': typeof AppConsoleTemplatesRoute
   '/_app/context/agent': typeof AppContextAgentRoute
   '/_app/context/answers': typeof AppContextAnswersRoute
   '/_app/context/business': typeof AppContextBusinessRoute
@@ -544,6 +553,7 @@ export interface FileRouteTypes {
     | '/console/replay'
     | '/console/roles'
     | '/console/team'
+    | '/console/templates'
     | '/context/agent'
     | '/context/answers'
     | '/context/business'
@@ -596,6 +606,7 @@ export interface FileRouteTypes {
     | '/console/replay'
     | '/console/roles'
     | '/console/team'
+    | '/console/templates'
     | '/context/agent'
     | '/context/answers'
     | '/context/business'
@@ -653,6 +664,7 @@ export interface FileRouteTypes {
     | '/_app/console/replay'
     | '/_app/console/roles'
     | '/_app/console/team'
+    | '/_app/console/templates'
     | '/_app/context/agent'
     | '/_app/context/answers'
     | '/_app/context/business'
@@ -943,6 +955,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConsoleTeamRouteImport
       parentRoute: typeof AppConsoleRoute
     }
+    '/_app/console/templates': {
+      id: '/_app/console/templates'
+      path: '/templates'
+      fullPath: '/console/templates'
+      preLoaderRoute: typeof AppConsoleTemplatesRouteImport
+      parentRoute: typeof AppConsoleRoute
+    }
     '/_app/context/': {
       id: '/_app/context/'
       path: '/'
@@ -1124,6 +1143,7 @@ interface AppConsoleRouteChildren {
   AppConsoleReplayRoute: typeof AppConsoleReplayRoute
   AppConsoleRolesRoute: typeof AppConsoleRolesRoute
   AppConsoleTeamRoute: typeof AppConsoleTeamRoute
+  AppConsoleTemplatesRoute: typeof AppConsoleTemplatesRoute
   AppConsoleIndexRoute: typeof AppConsoleIndexRoute
   AppConsoleBusinessesTenantIdRoute: typeof AppConsoleBusinessesTenantIdRoute
   AppConsoleBusinessesIndexRoute: typeof AppConsoleBusinessesIndexRoute
@@ -1148,6 +1168,7 @@ const AppConsoleRouteChildren: AppConsoleRouteChildren = {
   AppConsoleReplayRoute: AppConsoleReplayRoute,
   AppConsoleRolesRoute: AppConsoleRolesRoute,
   AppConsoleTeamRoute: AppConsoleTeamRoute,
+  AppConsoleTemplatesRoute: AppConsoleTemplatesRoute,
   AppConsoleIndexRoute: AppConsoleIndexRoute,
   AppConsoleBusinessesTenantIdRoute: AppConsoleBusinessesTenantIdRoute,
   AppConsoleBusinessesIndexRoute: AppConsoleBusinessesIndexRoute,

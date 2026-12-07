@@ -8,7 +8,7 @@ import { z } from "zod";
 import { addRate, allTenants, audit, createBusiness, health, listRates, overview } from "./admin";
 import { auth, signInHandOver } from "./auth";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
-import { discardDraft, dismissTopic, listTopics, listVersions, mergeTopic, openTopics, publishDraft, renameTopic, restoreAsDraft, restoreTopic, saveDraft, splitQuestion } from "./context";
+import { activeTemplates, discardDraft, dismissTopic, listTopics, listVersions, mergeTopic, openTopics, publishDraft, renameTopic, restoreAsDraft, restoreTopic, saveDraft, splitQuestion } from "./context";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
 import { BUSINESS_ROLES, PLATFORM_ROLES, ROLE_LABELS, type BusinessPermission, type PlatformPermission } from "../lib/access";
 import { readableCallTenant } from "./guard";
@@ -180,8 +180,15 @@ export const profileSchema = z.object({
   // How the agent talks on calls; empty means Mexican Spanish and the original professional style.
   language: z.enum(AGENT_LANGUAGES).optional(),
   style: z.enum(AGENT_STYLES).optional(),
+  industry: z.string().trim().regex(/^[a-z0-9_]{1,40}$/).optional(),
   faqs: z
-    .array(z.object({ question: z.string().trim().min(1, "Write the question").max(300), answer: z.string().trim().min(1, "Write the answer").max(600) }))
+    .array(
+      z.object({
+        question: z.string().trim().min(1, "Write the question").max(300),
+        // Text in [brackets] (from a template) may be saved in a draft, but publishing refuses it.
+        answer: z.string().trim().min(1, "Write the answer").max(600),
+      }),
+    )
     .max(50)
     .optional(),
 });
@@ -197,7 +204,12 @@ async function requireActive(permission?: BusinessPermission) {
 export const getContext = createServerFn({ method: "GET" }).handler(async () => {
   const { me, tenantId } = await requireActive("context:read");
   const gapsOn = featureOn(me, "knowledge_gaps");
-  const [versions, topics] = await Promise.all([listVersions(tenantId), gapsOn ? listTopics(tenantId) : Promise.resolve([])]);
+  const templatesOn = featureOn(me, "knowledge_templates");
+  const [versions, topics, templates] = await Promise.all([
+    listVersions(tenantId),
+    gapsOn ? listTopics(tenantId) : Promise.resolve([]),
+    templatesOn ? activeTemplates(tenantId) : Promise.resolve([]),
+  ]);
   // Topics still needing an answer, in the shape the overview and the answer flow use.
   const gaps = openTopics(topics).map((t) => ({
     topicId: t.id,
@@ -215,6 +227,8 @@ export const getContext = createServerFn({ method: "GET" }).handler(async () => 
     canPublish: can(me, "context:publish"),
     gaps,
     topics,
+    templatesOn,
+    templates,
     versions: versions.map((v) => ({
       ...v,
       profile: v.profile as z.infer<typeof profileSchema>,
@@ -1395,3 +1409,35 @@ export const saveSignupAdmin = createServerFn({ method: "POST" })
     await audit(me.email, `signup_settings: ${data.enabled ? "open" : "invite only"}, ${data.inviteCodes.length} code(s)`, null);
     return { ok: true };
   });
+
+// ---- Answer templates (Knowledge plan K3): the platform's library of common caller questions.
+
+const templateSchema = z.object({
+  id: z.string().uuid().optional(),
+  industry: z.string().trim().regex(/^[a-z0-9_]{1,40}$/, "Lower-case letters, digits and _ only, e.g. pest_control"),
+  language: z.enum(["es-MX", "en-US"]),
+  question: z.string().trim().min(1, "Write the question").max(300),
+  answer: z.string().trim().min(1, "Write the suggested answer").max(600),
+  kind: z.string().trim().max(40).nullable(),
+  sort: z.number().int().min(0).max(10000),
+  active: z.boolean(),
+});
+
+export const getTemplates = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin("tenants:create");
+  const { knowledgeTemplates } = schema;
+  const rows = await withAdmin(pool, (db) => db.select().from(knowledgeTemplates).orderBy(knowledgeTemplates.industry, knowledgeTemplates.language, knowledgeTemplates.sort));
+  return rows.map((r) => ({ ...r, updatedAt: r.updatedAt.toISOString() }));
+});
+
+export const saveTemplate = createServerFn({ method: "POST" })
+  .validator(templateSchema)
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("tenants:create");
+    const { knowledgeTemplates } = schema;
+    const values = { industry: data.industry, language: data.language, question: data.question, answer: data.answer, kind: data.kind || null, sort: data.sort, active: data.active, updatedBy: me.email, updatedAt: new Date() };
+    await withAdmin(pool, (db) => (data.id ? db.update(knowledgeTemplates).set(values).where(eq(knowledgeTemplates.id, data.id)) : db.insert(knowledgeTemplates).values(values)));
+    await audit(me.email, `template_${data.id ? "update" : "add"}: ${data.industry}/${data.language}: ${data.question}`, null);
+    return { ok: true };
+  });
+

@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Lightbulb, Plus, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Section, useKnowledge } from "../../components/knowledge/editor";
+import { IndustrySelect, PLACEHOLDER, Section, industryName, useKnowledge } from "../../components/knowledge/editor";
+import { agentLanguage, type AgentLanguage } from "@vap/context";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Input, Textarea } from "../../components/ui/input";
@@ -26,7 +27,8 @@ function Answers() {
         const shown = search.trim() ? all.filter(({ faq }) => fold(`${faq.question} ${faq.answer}`).includes(fold(search.trim()))) : all;
         const set = (i: number, patch: Partial<(typeof f.state.value)[number]>) => f.handleChange(f.state.value.map((x, j) => (j === i ? { ...x, ...patch } : x)));
         return (
-          <div className="max-w-3xl">
+          <div className="max-w-3xl space-y-4">
+            <Suggestions />
             <Section
               title={m.sections.faqs}
               help={m.faqs.intro}
@@ -79,7 +81,17 @@ function Answers() {
                       onChange={(e) => set(i, { answer: e.target.value })}
                       data-testid="faq-answer"
                     />
-                    {faq.gapIds && <Badge tone="info">{m.faqs.fromGap}</Badge>}
+                    {(faq.gapIds || faq.templateId || PLACEHOLDER.test(faq.answer)) && (
+                      <div className="flex flex-wrap gap-2">
+                        {faq.gapIds && <Badge tone="info">{m.faqs.fromGap}</Badge>}
+                        {faq.templateId && <Badge tone="neutral">{m.templates.fromTemplate}</Badge>}
+                        {PLACEHOLDER.test(faq.answer) && (
+                          <Badge tone="warn" data-testid="needs-words">
+                            {m.templates.needsWords}
+                          </Badge>
+                        )}
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -90,3 +102,61 @@ function Answers() {
     </form.Field>
   );
 }
+
+/** Template questions for the business's type and agent language that it has not added yet. */
+function Suggestions() {
+  const { form, data, canEdit } = useKnowledge();
+  if (!data.templatesOn || !canEdit) return null;
+  return (
+    <form.Subscribe selector={(st) => [st.values.industry, st.values.language, st.values.faqs] as const}>
+      {([industry, language, faqs]) => {
+        const lang = agentLanguage({ language: (language || undefined) as AgentLanguage | undefined });
+        const have = new Set(faqs.flatMap((f) => [fold(f.question.trim()), f.templateId ?? ""]));
+        const pending = data.templates.filter((t) => t.industry === industry && t.language === lang && !have.has(t.id) && !have.has(fold(t.question.trim())));
+        const add = (ts: typeof pending) => form.setFieldValue("faqs", [...form.getFieldValue("faqs"), ...ts.map((t) => ({ question: t.question, answer: t.answer, templateId: t.id }))]);
+        return (
+          <Section
+            title={industry && industry !== "other" ? m.templates.title(industryName(industry)) : m.templates.industry}
+            help={m.templates.help}
+            testId="suggestions"
+            action={
+              pending.length > 1 && (
+                <Button type="button" size="sm" variant="secondary" onClick={() => add(pending)} data-testid="suggestions-add-all">
+                  {m.templates.addAll(pending.length)}
+                </Button>
+              )
+            }
+          >
+            {!industry ? (
+              <div className="space-y-3">
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Lightbulb className="size-4" aria-hidden />
+                  {m.templates.choose}
+                </p>
+                <IndustrySelect />
+              </div>
+            ) : pending.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{m.templates.none}</p>
+            ) : (
+              <ul className="divide-y divide-border rounded-md border border-border">
+                {pending.map((t) => (
+                  <li key={t.id} className="flex items-start gap-3 p-3 text-sm" data-testid="suggestion">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="font-medium">{t.question}</div>
+                      <div className="text-xs text-muted-foreground">{t.answer}</div>
+                    </div>
+                    <Button type="button" size="sm" variant="secondary" onClick={() => add([t])} data-testid="suggestion-add">
+                      <Plus className="size-4" aria-hidden />
+                      {m.templates.add}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        );
+      }}
+    </form.Subscribe>
+  );
+}
+

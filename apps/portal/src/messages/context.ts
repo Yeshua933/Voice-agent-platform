@@ -1,6 +1,20 @@
 // Visible text for the business context editor (gate D2).
 import { catalogue, fmt } from "../lib/i18n";
 const en = {
+  templates: {
+    industries: { pest_control: "Pest control", plumbing: "Plumbing", cleaning: "Cleaning", other: "Other" } as Record<string, string>,
+    industry: "Type of business",
+    industryHelp: "Picks the suggested questions in Answers. The agent does not say it.",
+    industrySection: "Type of business",
+    title: (industry: string) => `Suggested for ${industry}`,
+    help: "Questions callers often ask businesses like yours. Add one, then replace the text in [brackets] with your own words.",
+    add: "Add",
+    addAll: (n: number) => `Add all ${n}`,
+    choose: "Choose your type of business to see suggested questions.",
+    none: "You have added every suggestion for this type of business.",
+    fromTemplate: "From a template",
+    needsWords: "Replace the text in [brackets]",
+  },
   topics: {
     filters: { open: "Needs an answer", answered: "Answered", dismissed: "Dismissed", all: "All" } as Record<string, string>,
     kinds: {
@@ -142,6 +156,20 @@ const en = {
 };
 
 const es: typeof en = {
+  templates: {
+    industries: { pest_control: "Control de plagas", plumbing: "Plomería", cleaning: "Limpieza", other: "Otro" },
+    industry: "Tipo de negocio",
+    industryHelp: "Elige las preguntas sugeridas en Respuestas. El agente no lo menciona.",
+    industrySection: "Tipo de negocio",
+    title: (industry: string) => `Sugeridas para ${industry}`,
+    help: "Preguntas que suelen hacer a negocios como el tuyo. Agrega una y cambia el texto entre [corchetes] por tus propias palabras.",
+    add: "Agregar",
+    addAll: (n: number) => `Agregar las ${n}`,
+    choose: "Elige tu tipo de negocio para ver preguntas sugeridas.",
+    none: "Ya agregaste todas las sugerencias para este tipo de negocio.",
+    fromTemplate: "De una plantilla",
+    needsWords: "Cambia el texto entre [corchetes]",
+  },
   topics: {
     filters: { open: "Por contestar", answered: "Contestadas", dismissed: "Descartadas", all: "Todas" },
     kinds: {

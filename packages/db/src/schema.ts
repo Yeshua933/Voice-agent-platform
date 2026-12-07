@@ -282,6 +282,28 @@ export const knowledgeTopics = pgTable(
   (t) => [uniqueIndex("knowledge_topics_tenant_key_idx").on(t.tenantId, t.key), index("knowledge_topics_tenant_status_idx").on(t.tenantId, t.status)],
 );
 
+/**
+ * Answer templates (Knowledge plan K3): common caller questions per industry and language, managed
+ * by the platform. A business adds them to its Answers; text in [brackets] must be replaced first.
+ */
+export const knowledgeTemplates = pgTable(
+  "knowledge_templates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    industry: text("industry").notNull(),
+    language: text("language").notNull(),
+    question: text("question").notNull(),
+    answer: text("answer").notNull(),
+    /** The caller-question kind it covers (see TOPIC_KINDS), when it matches one. */
+    kind: text("kind"),
+    sort: integer("sort").notNull().default(100),
+    active: boolean("active").notNull().default(true),
+    updatedBy: text("updated_by").notNull().default("seed"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("knowledge_templates_industry_idx").on(t.industry, t.language)],
+);
+
 /** Gaps list: questions the agent could not answer. */
 export const unansweredQuestions = pgTable(
   "unanswered_questions",

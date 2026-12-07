@@ -7,7 +7,10 @@ import { buildInstructions, type BusinessProfile } from "@vap/context";
 import { assignTopics, markTopicsAnswered, schema, withTenant } from "@vap/db";
 import { pool } from "./db";
 
-const { calls, contextVersions, knowledgeTopics, unansweredQuestions } = schema;
+const { calls, contextVersions, knowledgeTemplates, knowledgeTopics, unansweredQuestions } = schema;
+
+/** Text a template asks the business to replace, e.g. "[list the cities]". */
+export const PLACEHOLDER = /\[[^\]]+\]/;
 
 export async function listVersions(tenantId: string) {
   return withTenant(pool, tenantId, (db) =>
@@ -67,6 +70,9 @@ export async function publishDraft(tenantId: string, by: string) {
   return withTenant(pool, tenantId, async (db) => {
     const [draft] = await db.select().from(contextVersions).where(eq(contextVersions.status, "draft")).limit(1);
     if (!draft) throw new Error("There is no draft to publish");
+    // Templates mark what the business must write in [brackets]; the agent must never say them (K3).
+    const unfinished = ((draft.profile as BusinessProfile).faqs ?? []).filter((f) => PLACEHOLDER.test(f.answer));
+    if (unfinished.length) throw new Error(`Replace the text in [brackets] before publishing: “${unfinished[0]!.question}”`);
     await db.update(contextVersions).set({ status: "archived" }).where(eq(contextVersions.status, "published"));
     await db
       .update(contextVersions)
@@ -223,5 +229,16 @@ export async function splitQuestion(tenantId: string, questionId: string, by: st
       .returning({ id: knowledgeTopics.id });
     await db.update(unansweredQuestions).set({ topicId: topic!.id }).where(eq(unansweredQuestions.id, questionId));
   });
+}
+
+/** Active answer templates the business can add (all industries and languages; the page filters). */
+export async function activeTemplates(tenantId: string) {
+  return withTenant(pool, tenantId, (db) =>
+    db
+      .select({ id: knowledgeTemplates.id, industry: knowledgeTemplates.industry, language: knowledgeTemplates.language, question: knowledgeTemplates.question, answer: knowledgeTemplates.answer, kind: knowledgeTemplates.kind })
+      .from(knowledgeTemplates)
+      .where(eq(knowledgeTemplates.active, true))
+      .orderBy(knowledgeTemplates.industry, knowledgeTemplates.sort),
+  );
 }
 
