@@ -20,6 +20,7 @@ import {
   toolCalls,
   transcriptLines,
   unansweredQuestions,
+  knowledgeTopics,
 } from "../src/schema.js";
 import { DEMO_TENANT_ID, FUMIFASTER_TENANT_ID } from "../src/seed.js";
 import { resetDatabase } from "../src/setup.js";
@@ -74,7 +75,8 @@ async function addSampleCall(tenantId: string, openaiCallId: string): Promise<vo
     await db.insert(toolCalls).values({ callId, tenantId, seq: 3, name: "check_service_area", status: "ok" });
     await db.insert(callScores).values({ callId, tenantId, overall: 80, criteria: {}, rubricVersion: "test", model: "fake" });
     await db.insert(callRatings).values({ callId, tenantId, userId: "test-user", thumbsUp: true });
-    await db.insert(unansweredQuestions).values({ tenantId, callId, transcriptSeq: 2, question: "¿Cuánto cuesta?" });
+    const [topic] = await db.insert(knowledgeTopics).values({ tenantId, key: `test:${callId}`, label: "Precios" }).returning({ id: knowledgeTopics.id });
+    await db.insert(unansweredQuestions).values({ tenantId, callId, transcriptSeq: 2, question: "¿Cuánto cuesta?", topicId: topic!.id });
     await db.insert(scoreJobs).values({ tenantId, callId });
     await db.insert(tenantFeatures).values({ tenantId, key: "follow_ups", enabled: true, updatedBy: "test" });
     await db.insert(usageNotices).values({ tenantId, period: "2026-12-01", kind: "included_80", usedMinutes: 800, includedMinutes: 1000, extraLimit: 0 });

@@ -7,7 +7,7 @@ reviewed: 2026-12-07
 
 This plan turns the Knowledge page (`/context`) into a set of tabs that any business can turn on or off, learn from its calls with, and start from sector templates. It sits under [PROGRESS.md](PROGRESS.md) and follows the [billing and onboarding plan](billing-onboarding-plan.md) (B1–B15).
 
-**Status (2026-12-07):** K1 is done (see the tracker below). K2 to K6 are planned and their designs may change.
+**Status (2026-12-07):** K1 and K2 are done (see the tracker below). K3 to K6 are planned and their designs may change.
 
 ## Goal
 
@@ -97,4 +97,5 @@ This table records each phase's status, pull request and what its smoke check sh
 | ID | Status | PR | Updated | Notes |
 |---|---|---|---|---|
 | K1 | done | [PR 59](https://github.com/Yeshua933/Voice-agent-platform/pull/59) | 2026-12-07 | `/context` is now a layout route with six child routes (`/context`, `/business`, `/answers`, `/questions`, `/agent`, `/publish`) sharing one TanStack Form draft (`components/knowledge/editor.tsx`) and one sticky save and publish bar. Overview: readiness checklist with links, status, greeting, top open questions. Answers: search, count, icon actions. Caller questions: "Answer it" adds the row and opens Answers. Caller questions tab hidden when `knowledge_gaps` is off. Smoke on vap_test: unsaved edits survive tab changes, answer from a caller question then publish resolves it, 375 px layout; e2e updated for the tabs, 43 pass. Mermaid sources added; not rendered to SVG in this PR |
+| K2 | done | [PR 60](https://github.com/Yeshua933/Voice-agent-platform/pull/60) | 2026-12-07 | Migration 0028: `knowledge_topics` (RLS; key, kind, label, status new/answered/confirmed/reopened/dismissed, dismiss reason, answered-by version, first and last seen, merged-into) and `unanswered_questions.topic_id`, `detector`, `detector_version`. `@vap/db` topics: word rules in Spanish and English put questions into 7 kinds (prices, hours, location, service area, appointments, payment, safety), others keep their own wording; the worker records the reviewer model and rubric version as the detector and assigns topics; older questions get topics when the page loads. Publishing an answer resolves all the topic's open questions and marks it answered by that version; a new open question reopens it ("Asked again"). Caller questions tab: filters (needs an answer, answered, dismissed, all) with counts, topic cards, rename, merge, dismiss with preset or written reason, restore, move a question to its own topic, which detector found each question. Retention also clears topic names made from caller words. Smoke on vap_test: 6 questions became 5 topics (two price wordings grouped), merge, dismiss, answer and publish, a new price question reopened it. "Confirmed" is set in K4 |
 

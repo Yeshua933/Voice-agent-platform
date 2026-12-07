@@ -35,7 +35,7 @@ function KnowledgeLayout() {
 
 function KnowledgeFrame() {
   const { form, draft, live, canEdit, canPublish, message, data } = useKnowledge();
-  const openQuestions = data.gaps.reduce((n, g) => n + g.ids.length, 0);
+  const openQuestions = data.gaps.length; // topics needing an answer
   const tabs = [
     { to: "/context", label: m.tabs.overview, exact: true },
     { to: "/context/business", label: m.tabs.business },

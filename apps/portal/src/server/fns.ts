@@ -8,7 +8,7 @@ import { z } from "zod";
 import { addRate, allTenants, audit, createBusiness, health, listRates, overview } from "./admin";
 import { auth, signInHandOver } from "./auth";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
-import { discardDraft, listGaps, listVersions, publishDraft, restoreAsDraft, saveDraft } from "./context";
+import { discardDraft, dismissTopic, listTopics, listVersions, mergeTopic, openTopics, publishDraft, renameTopic, restoreAsDraft, restoreTopic, saveDraft, splitQuestion } from "./context";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
 import { BUSINESS_ROLES, PLATFORM_ROLES, ROLE_LABELS, type BusinessPermission, type PlatformPermission } from "../lib/access";
 import { readableCallTenant } from "./guard";
@@ -197,7 +197,16 @@ async function requireActive(permission?: BusinessPermission) {
 export const getContext = createServerFn({ method: "GET" }).handler(async () => {
   const { me, tenantId } = await requireActive("context:read");
   const gapsOn = featureOn(me, "knowledge_gaps");
-  const [versions, gaps] = await Promise.all([listVersions(tenantId), gapsOn ? listGaps(tenantId) : Promise.resolve([])]);
+  const [versions, topics] = await Promise.all([listVersions(tenantId), gapsOn ? listTopics(tenantId) : Promise.resolve([])]);
+  // Topics still needing an answer, in the shape the overview and the answer flow use.
+  const gaps = openTopics(topics).map((t) => ({
+    topicId: t.id,
+    kind: t.kind,
+    label: t.label,
+    question: t.example,
+    ids: t.openIds,
+    calls: t.questions.filter((q) => q.status === "open" && q.callId).map((q) => ({ id: q.callId!, startedAt: q.at })),
+  }));
   return {
     gapsOn,
     /** Tools the platform has switched on for this business (feature "tools.<name>"). */
@@ -205,6 +214,7 @@ export const getContext = createServerFn({ method: "GET" }).handler(async () => 
     canEdit: can(me, "context:edit"),
     canPublish: can(me, "context:publish"),
     gaps,
+    topics,
     versions: versions.map((v) => ({
       ...v,
       profile: v.profile as z.infer<typeof profileSchema>,
@@ -230,6 +240,29 @@ export const saveContextDraft = createServerFn({ method: "POST" })
     const blocked = (data.enabledTools ?? []).filter((name) => !featureOn(me, `tools.${name}`));
     if (blocked.length) throw new Error(`Not available for this business: ${blocked.join(", ")}`);
     await saveDraft(tenantId, { ...data.profile, businessId: tenantId }, me.email, data.note || null, data.resolvesGaps ?? [], data.enabledTools);
+    return { ok: true };
+  });
+
+// ---- Caller-question topics (Knowledge plan K2). Organising topics is editing knowledge.
+
+export const updateTopic = createServerFn({ method: "POST" })
+  .validator(
+    z.discriminatedUnion("action", [
+      z.object({ action: z.literal("rename"), topicId: z.string().uuid(), label: z.string().trim().min(1).max(120) }),
+      z.object({ action: z.literal("dismiss"), topicId: z.string().uuid(), reason: z.string().trim().min(1, "Say why").max(300) }),
+      z.object({ action: z.literal("restore"), topicId: z.string().uuid() }),
+      z.object({ action: z.literal("merge"), topicId: z.string().uuid(), intoId: z.string().uuid() }),
+      z.object({ action: z.literal("split"), questionId: z.string().uuid() }),
+    ]),
+  )
+  .handler(async ({ data }) => {
+    const { me, tenantId } = await requireActive("context:edit");
+    if (!featureOn(me, "knowledge_gaps")) throw new Error("Learning from calls is off for this business");
+    if (data.action === "rename") await renameTopic(tenantId, data.topicId, data.label, me.email);
+    else if (data.action === "dismiss") await dismissTopic(tenantId, data.topicId, data.reason, me.email);
+    else if (data.action === "restore") await restoreTopic(tenantId, data.topicId, me.email);
+    else if (data.action === "merge") await mergeTopic(tenantId, data.topicId, data.intoId, me.email);
+    else await splitQuestion(tenantId, data.questionId, me.email);
     return { ok: true };
   });
 

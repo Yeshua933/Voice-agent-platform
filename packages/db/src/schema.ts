@@ -22,6 +22,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  type AnyPgColumn,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -249,6 +250,38 @@ export const callRatings = pgTable(
   (t) => [primaryKey({ columns: [t.callId, t.userId] })],
 );
 
+/**
+ * Caller-question topics (Knowledge plan K2): unanswered questions grouped by what they ask, with a
+ * life cycle. new → answered (a published version answers it) → confirmed (K4: callers stop asking);
+ * answered or confirmed → reopened when callers ask again; dismissed (with a reason) ↔ new.
+ */
+export const topicStatus = pgEnum("topic_status", ["new", "answered", "confirmed", "reopened", "dismissed"]);
+
+export const knowledgeTopics = pgTable(
+  "knowledge_topics",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
+    /** What groups questions: a category ("price", "hours", …) or the normalised question text. */
+    key: text("key").notNull(),
+    /** A known category, shown in the portal's language; null for a topic named by its question. */
+    kind: text("kind"),
+    /** The name shown; the owner may rename it. */
+    label: text("label").notNull(),
+    status: topicStatus("status").notNull().default("new"),
+    dismissReason: text("dismiss_reason"),
+    answeredByVersionId: uuid("answered_by_version_id").references(() => contextVersions.id),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: text("updated_by"),
+    /** Set when the owner merged this topic into another; its questions and future ones go there. */
+    mergedIntoId: uuid("merged_into_id").references((): AnyPgColumn => knowledgeTopics.id),
+  },
+  (t) => [uniqueIndex("knowledge_topics_tenant_key_idx").on(t.tenantId, t.key), index("knowledge_topics_tenant_status_idx").on(t.tenantId, t.status)],
+);
+
 /** Gaps list: questions the agent could not answer. */
 export const unansweredQuestions = pgTable(
   "unanswered_questions",
@@ -260,9 +293,14 @@ export const unansweredQuestions = pgTable(
     question: text("question").notNull(),
     status: gapStatus("status").notNull().default("open"),
     resolvedByVersionId: uuid("resolved_by_version_id").references(() => contextVersions.id),
+    /** Its topic (K2); set by the worker, or later for questions saved before topics existed. */
+    topicId: uuid("topic_id").references(() => knowledgeTopics.id, { onDelete: "set null" }),
+    /** What found it, e.g. the reviewer's model ("fake-reviewer-v1"), and that detector's version. */
+    detector: text("detector"),
+    detectorVersion: text("detector_version"),
     createdAt: createdAt(),
   },
-  (t) => [index("unanswered_questions_tenant_status_idx").on(t.tenantId, t.status)],
+  (t) => [index("unanswered_questions_tenant_status_idx").on(t.tenantId, t.status), index("unanswered_questions_topic_idx").on(t.topicId)],
 );
 
 /**

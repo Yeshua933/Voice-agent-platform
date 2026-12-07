@@ -2,7 +2,7 @@
 // (row-level security), so a bug here cannot mix businesses.
 import { and, asc, desc, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
 import type pg from "pg";
-import { NOTIFY_CHANNEL, schema, withTenant, type CallNotification, type Db } from "@vap/db";
+import { NOTIFY_CHANNEL, assignTopics, schema, withTenant, type CallNotification, type Db } from "@vap/db";
 import { RUBRIC_VERSION, combine, type Reviewer, type ReviewUsage } from "@vap/scoring";
 
 const { calls, callScores, contextVersions, costLines, priceRates, toolCalls, transcriptLines, unansweredQuestions } = schema;
@@ -103,7 +103,11 @@ export async function scoreCall(pool: pg.Pool, reviewer: Reviewer, tenantId: str
     }
     await db.delete(unansweredQuestions).where(and(eq(unansweredQuestions.callId, callId), eq(unansweredQuestions.status, "open")));
     if (result.unanswered.length) {
-      await db.insert(unansweredQuestions).values(result.unanswered.map((u) => ({ tenantId, callId, transcriptSeq: u.line, question: u.question })));
+      // Each question records what found it, so detectors can be compared (Knowledge plan K2).
+      await db
+        .insert(unansweredQuestions)
+        .values(result.unanswered.map((u) => ({ tenantId, callId, transcriptSeq: u.line, question: u.question, detector: reviewer.model, detectorVersion: RUBRIC_VERSION })));
+      await assignTopics(db, tenantId);
     }
     await db.delete(costLines).where(and(eq(costLines.callId, callId), eq(costLines.part, "scoring")));
     if (usage) {

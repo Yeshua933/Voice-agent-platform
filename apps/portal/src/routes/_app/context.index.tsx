@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { greetingText } from "@vap/context";
 import { Check, Circle } from "lucide-react";
-import { Section, lines, toProfile, useKnowledge } from "../../components/knowledge/editor";
+import { Section, lines, toProfile, topicName, useKnowledge } from "../../components/knowledge/editor";
 import { Badge } from "../../components/ui/badge";
 import { fmt } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
@@ -14,7 +14,7 @@ const PLACEHOLDER = /^pendiente/i;
 /** Where the business stands and what to do next, as a checklist and short cards. */
 function Overview() {
   const { form, live, draft, data, businessId } = useKnowledge();
-  const openQuestions = data.gaps.reduce((n, g) => n + g.ids.length, 0);
+  const openQuestions = data.gaps.length;
   return (
     <form.Subscribe selector={(s) => s.values}>
       {(v) => {
@@ -81,8 +81,11 @@ function Overview() {
                   ) : (
                     <ul className="space-y-2 text-sm">
                       {data.gaps.slice(0, 3).map((g) => (
-                        <li key={g.ids[0]} className="flex items-start justify-between gap-2">
-                          <span className="min-w-0">“{g.question}”</span>
+                        <li key={g.topicId} className="flex items-start justify-between gap-2">
+                          <span className="min-w-0">
+                            <span className="block font-medium">{topicName(g)}</span>
+                            <span className="block text-xs text-muted-foreground">“{g.question}”</span>
+                          </span>
                           <Badge>{m.gaps.times(g.ids.length)}</Badge>
                         </li>
                       ))}
