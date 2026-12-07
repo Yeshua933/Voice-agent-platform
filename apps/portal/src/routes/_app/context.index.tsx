@@ -1,0 +1,99 @@
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { greetingText } from "@vap/context";
+import { Check, Circle } from "lucide-react";
+import { Section, lines, toProfile, useKnowledge } from "../../components/knowledge/editor";
+import { Badge } from "../../components/ui/badge";
+import { fmt } from "../../lib/i18n";
+import { cn } from "../../lib/utils";
+import { contextMessages as m } from "../../messages/context";
+
+export const Route = createFileRoute("/_app/context/")({ component: Overview });
+
+const PLACEHOLDER = /^pendiente/i;
+
+/** Where the business stands and what to do next, as a checklist and short cards. */
+function Overview() {
+  const { form, live, draft, data, businessId } = useKnowledge();
+  const openQuestions = data.gaps.reduce((n, g) => n + g.ids.length, 0);
+  return (
+    <form.Subscribe selector={(s) => s.values}>
+      {(v) => {
+        const checks: Array<{ key: keyof typeof m.overview.checks; done: boolean; to: string }> = [
+          { key: "hours", done: Boolean(v.publishedHours.trim()) && !PLACEHOLDER.test(v.publishedHours.trim()), to: "/context/business" },
+          { key: "services", done: lines(v.services).some((s) => !PLACEHOLDER.test(s)), to: "/context/business" },
+          { key: "answers", done: v.faqs.filter((f) => f.question.trim() && f.answer.trim()).length >= 3, to: "/context/answers" },
+          { key: "privacy", done: Boolean(v.greetingDisclosure.trim()), to: "/context/agent" },
+          { key: "language", done: Boolean(v.language && v.style), to: "/context/agent" },
+          ...(data.gapsOn ? [{ key: "questions" as const, done: openQuestions === 0, to: "/context/questions" }] : []),
+        ];
+        const done = checks.filter((c) => c.done).length;
+        return (
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]" data-testid="knowledge-overview">
+            <Section
+              title={m.overview.readiness}
+              help={m.overview.readinessHelp}
+              action={<Badge tone={done === checks.length ? "ok" : "info"}>{m.overview.ready(done, checks.length)}</Badge>}
+            >
+              <ul className="divide-y divide-border rounded-md border border-border">
+                {checks.map((c) => (
+                  <li key={c.key} className="flex items-center gap-3 px-3 py-2.5 text-sm" data-testid={`check-${c.key}`} data-done={c.done}>
+                    {c.done ? <Check className="size-4 shrink-0 text-ok" aria-hidden /> : <Circle className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+                    <span className={cn("flex-1", c.done && "text-muted-foreground")}>{m.overview.checks[c.key]}</span>
+                    {!c.done && (
+                      <Link to={c.to} className="text-sm font-medium text-primary hover:underline">
+                        {m.overview.fix}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+            <div className="space-y-4">
+              <Section title={m.overview.status}>
+                <p className="text-sm">{live?.publishedAt ? m.overview.liveSince(live.version, fmt.dateTime(live.publishedAt, { dateStyle: "medium" })) : m.overview.noLive}</p>
+                {draft && (
+                  <p className="text-sm text-warn">
+                    {m.overview.draftPending(draft.version)}{" "}
+                    <Link to="/context/publish" className="font-medium text-primary hover:underline">
+                      {m.overview.review}
+                    </Link>
+                  </p>
+                )}
+              </Section>
+              <Section title={m.overview.callerHears}>
+                <p className="rounded-md bg-muted p-3 text-sm" data-testid="overview-greeting">
+                  “{greetingText(toProfile(v, businessId))}”
+                </p>
+              </Section>
+              {data.gapsOn && (
+                <Section
+                  title={m.overview.openQuestions}
+                  action={
+                    openQuestions > 0 && (
+                      <Link to="/context/questions" className="text-sm font-medium text-primary hover:underline">
+                        {m.overview.seeAll}
+                      </Link>
+                    )
+                  }
+                >
+                  {data.gaps.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">{m.overview.noOpenQuestions}</p>
+                  ) : (
+                    <ul className="space-y-2 text-sm">
+                      {data.gaps.slice(0, 3).map((g) => (
+                        <li key={g.ids[0]} className="flex items-start justify-between gap-2">
+                          <span className="min-w-0">“{g.question}”</span>
+                          <Badge>{m.gaps.times(g.ids.length)}</Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Section>
+              )}
+            </div>
+          </div>
+        );
+      }}
+    </form.Subscribe>
+  );
+}

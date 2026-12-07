@@ -6,6 +6,8 @@ Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterat
 
 **Next loop (planned 2026-12-04):** [Billing and onboarding plan](billing-onboarding-plan.md): plans with included minutes and overage, usage, Stripe in test mode, subscription lifecycle, Spanish for businesses, assisted onboarding to the first real call (B1–B14). Waits on owner gates G1–G6.
 
+**Knowledge loop (started 2026-12-07):** [Knowledge framework plan](knowledge-plan.md), K1–K6: tabs, learning from caller questions, sector templates, opt-in switches, platform insights.
+
 **Order (decided 2026-12-02): build first, test last.** Build iterations close with `npm run verify` plus a smoke check; new automated tests, including the fake OpenAI server (I2), wait for the test batch at the end (I2, I18, I19). Rows are picked in table order.
 
 ## Gates

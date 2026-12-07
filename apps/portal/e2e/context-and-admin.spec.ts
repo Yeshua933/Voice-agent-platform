@@ -7,9 +7,11 @@ test.describe.configure({ mode: "serial" });
 
 test("an owner publishes new hours: the live version has them and the next call would use them", async ({ page }) => {
   await signIn(page, OWNER);
-  await page.goto("/context");
+  await page.goto("/context/business");
   const hours = page.locator('textarea[name="publishedHours"]');
   await hours.fill("lunes a viernes, 08:00–18:00; sábados, 09:00–13:00");
+  // The draft is shared by every tab, so the unsaved change shows on Review and publish.
+  await page.getByTestId("knowledge-tabs").getByRole("link", { name: "Review and publish" }).click();
   await expect(page.getByTestId("diff")).toContainText("sábados, 09:00–13:00");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByTestId("versions")).toContainText("Draft");
@@ -29,16 +31,18 @@ test("a gap shows in the panel; answering it and publishing marks it resolved by
   await sql(`INSERT INTO unanswered_questions (tenant_id, call_id, transcript_seq, question) VALUES ('fumifaster', $1, 1, '¿Fumigan bodegas?')`, [callId]);
 
   await signIn(page, OWNER);
-  await page.goto("/context");
+  await page.goto("/context/questions");
   const gap = page.getByTestId("gap").filter({ hasText: "¿Fumigan bodegas?" });
   await expect(gap).toContainText("1 call");
   await gap.getByTestId("gap-answer").click();
+  await expect(page).toHaveURL(/\/context\/answers$/);
   await page.getByTestId("faq-answer").last().fill("Sí, también atendemos bodegas.");
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByTestId("versions")).toContainText("Draft");
+  await expect(page.getByTestId("publish-state")).toContainText("Draft");
   page.once("dialog", (d) => void d.accept());
   await page.getByTestId("publish").click();
   await expect(page.getByTestId("context-message")).toContainText("is live");
+  await page.getByTestId("knowledge-tabs").getByRole("link", { name: /Caller questions/ }).click();
   await expect(page.getByTestId("gaps-panel")).not.toContainText("¿Fumigan bodegas?");
 
   const [row] = await sql<{ status: string; version: number }>(

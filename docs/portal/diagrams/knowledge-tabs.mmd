@@ -1,0 +1,10 @@
+flowchart LR
+    K[Knowledge] --> O[Overview]
+    K --> B[Business info]
+    K --> A[Answers]
+    K --> Q[Caller questions]
+    K --> G[Agent]
+    K --> P[Review and publish]
+    O -. "next steps link to" .-> B & A & Q & G
+    Q -- "Answer it" --> A
+    T[Sector templates] -. "K3: add questions" .-> A

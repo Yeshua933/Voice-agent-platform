@@ -45,6 +45,12 @@ import { Route as AppConsoleRatesRouteImport } from './routes/_app/console.rates
 import { Route as AppConsoleReplayRouteImport } from './routes/_app/console.replay'
 import { Route as AppConsoleRolesRouteImport } from './routes/_app/console.roles'
 import { Route as AppConsoleTeamRouteImport } from './routes/_app/console.team'
+import { Route as AppContextIndexRouteImport } from './routes/_app/context.index'
+import { Route as AppContextAgentRouteImport } from './routes/_app/context.agent'
+import { Route as AppContextAnswersRouteImport } from './routes/_app/context.answers'
+import { Route as AppContextBusinessRouteImport } from './routes/_app/context.business'
+import { Route as AppContextPublishRouteImport } from './routes/_app/context.publish'
+import { Route as AppContextQuestionsRouteImport } from './routes/_app/context.questions'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
 import { Route as AppSettingsBillingRouteImport } from './routes/_app/settings.billing'
 import { Route as AppSettingsBrandingRouteImport } from './routes/_app/settings.branding'
@@ -238,6 +244,36 @@ const AppConsoleTeamRoute = AppConsoleTeamRouteImport.update({
   path: '/team',
   getParentRoute: () => AppConsoleRoute,
 } as any)
+const AppContextIndexRoute = AppContextIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppContextRoute,
+} as any)
+const AppContextAgentRoute = AppContextAgentRouteImport.update({
+  id: '/agent',
+  path: '/agent',
+  getParentRoute: () => AppContextRoute,
+} as any)
+const AppContextAnswersRoute = AppContextAnswersRouteImport.update({
+  id: '/answers',
+  path: '/answers',
+  getParentRoute: () => AppContextRoute,
+} as any)
+const AppContextBusinessRoute = AppContextBusinessRouteImport.update({
+  id: '/business',
+  path: '/business',
+  getParentRoute: () => AppContextRoute,
+} as any)
+const AppContextPublishRoute = AppContextPublishRouteImport.update({
+  id: '/publish',
+  path: '/publish',
+  getParentRoute: () => AppContextRoute,
+} as any)
+const AppContextQuestionsRoute = AppContextQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
+  getParentRoute: () => AppContextRoute,
+} as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -313,7 +349,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AppAdminRouteWithChildren
   '/calls': typeof AppCallsRouteWithChildren
   '/console': typeof AppConsoleRouteWithChildren
-  '/context': typeof AppContextRoute
+  '/context': typeof AppContextRouteWithChildren
   '/follow-ups': typeof AppFollowUpsRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/setup': typeof AppSetupRoute
@@ -340,6 +376,11 @@ export interface FileRoutesByFullPath {
   '/console/replay': typeof AppConsoleReplayRoute
   '/console/roles': typeof AppConsoleRolesRoute
   '/console/team': typeof AppConsoleTeamRoute
+  '/context/agent': typeof AppContextAgentRoute
+  '/context/answers': typeof AppContextAnswersRoute
+  '/context/business': typeof AppContextBusinessRoute
+  '/context/publish': typeof AppContextPublishRoute
+  '/context/questions': typeof AppContextQuestionsRoute
   '/settings/billing': typeof AppSettingsBillingRoute
   '/settings/branding': typeof AppSettingsBrandingRoute
   '/settings/business': typeof AppSettingsBusinessRoute
@@ -351,6 +392,7 @@ export interface FileRoutesByFullPath {
   '/api/branding/logo': typeof ApiBrandingLogoRoute
   '/calls/': typeof AppCallsIndexRoute
   '/console/': typeof AppConsoleIndexRoute
+  '/context/': typeof AppContextIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/console/businesses/$tenantId': typeof AppConsoleBusinessesTenantIdRoute
   '/api/calls/$callId/stream': typeof ApiCallsCallIdStreamRoute
@@ -361,7 +403,6 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/admin': typeof AppAdminRouteWithChildren
-  '/context': typeof AppContextRoute
   '/follow-ups': typeof AppFollowUpsRoute
   '/setup': typeof AppSetupRoute
   '/usage': typeof AppUsageRoute
@@ -387,6 +428,11 @@ export interface FileRoutesByTo {
   '/console/replay': typeof AppConsoleReplayRoute
   '/console/roles': typeof AppConsoleRolesRoute
   '/console/team': typeof AppConsoleTeamRoute
+  '/context/agent': typeof AppContextAgentRoute
+  '/context/answers': typeof AppContextAnswersRoute
+  '/context/business': typeof AppContextBusinessRoute
+  '/context/publish': typeof AppContextPublishRoute
+  '/context/questions': typeof AppContextQuestionsRoute
   '/settings/billing': typeof AppSettingsBillingRoute
   '/settings/branding': typeof AppSettingsBrandingRoute
   '/settings/business': typeof AppSettingsBusinessRoute
@@ -398,6 +444,7 @@ export interface FileRoutesByTo {
   '/api/branding/logo': typeof ApiBrandingLogoRoute
   '/calls': typeof AppCallsIndexRoute
   '/console': typeof AppConsoleIndexRoute
+  '/context': typeof AppContextIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/console/businesses/$tenantId': typeof AppConsoleBusinessesTenantIdRoute
   '/api/calls/$callId/stream': typeof ApiCallsCallIdStreamRoute
@@ -412,7 +459,7 @@ export interface FileRoutesById {
   '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/calls': typeof AppCallsRouteWithChildren
   '/_app/console': typeof AppConsoleRouteWithChildren
-  '/_app/context': typeof AppContextRoute
+  '/_app/context': typeof AppContextRouteWithChildren
   '/_app/follow-ups': typeof AppFollowUpsRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/setup': typeof AppSetupRoute
@@ -439,6 +486,11 @@ export interface FileRoutesById {
   '/_app/console/replay': typeof AppConsoleReplayRoute
   '/_app/console/roles': typeof AppConsoleRolesRoute
   '/_app/console/team': typeof AppConsoleTeamRoute
+  '/_app/context/agent': typeof AppContextAgentRoute
+  '/_app/context/answers': typeof AppContextAnswersRoute
+  '/_app/context/business': typeof AppContextBusinessRoute
+  '/_app/context/publish': typeof AppContextPublishRoute
+  '/_app/context/questions': typeof AppContextQuestionsRoute
   '/_app/settings/billing': typeof AppSettingsBillingRoute
   '/_app/settings/branding': typeof AppSettingsBrandingRoute
   '/_app/settings/business': typeof AppSettingsBusinessRoute
@@ -450,6 +502,7 @@ export interface FileRoutesById {
   '/api/branding/logo': typeof ApiBrandingLogoRoute
   '/_app/calls/': typeof AppCallsIndexRoute
   '/_app/console/': typeof AppConsoleIndexRoute
+  '/_app/context/': typeof AppContextIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/console/businesses/$tenantId': typeof AppConsoleBusinessesTenantIdRoute
   '/api/calls/$callId/stream': typeof ApiCallsCallIdStreamRoute
@@ -491,6 +544,11 @@ export interface FileRouteTypes {
     | '/console/replay'
     | '/console/roles'
     | '/console/team'
+    | '/context/agent'
+    | '/context/answers'
+    | '/context/business'
+    | '/context/publish'
+    | '/context/questions'
     | '/settings/billing'
     | '/settings/branding'
     | '/settings/business'
@@ -502,6 +560,7 @@ export interface FileRouteTypes {
     | '/api/branding/logo'
     | '/calls/'
     | '/console/'
+    | '/context/'
     | '/settings/'
     | '/console/businesses/$tenantId'
     | '/api/calls/$callId/stream'
@@ -512,7 +571,6 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/admin'
-    | '/context'
     | '/follow-ups'
     | '/setup'
     | '/usage'
@@ -538,6 +596,11 @@ export interface FileRouteTypes {
     | '/console/replay'
     | '/console/roles'
     | '/console/team'
+    | '/context/agent'
+    | '/context/answers'
+    | '/context/business'
+    | '/context/publish'
+    | '/context/questions'
     | '/settings/billing'
     | '/settings/branding'
     | '/settings/business'
@@ -549,6 +612,7 @@ export interface FileRouteTypes {
     | '/api/branding/logo'
     | '/calls'
     | '/console'
+    | '/context'
     | '/settings'
     | '/console/businesses/$tenantId'
     | '/api/calls/$callId/stream'
@@ -589,6 +653,11 @@ export interface FileRouteTypes {
     | '/_app/console/replay'
     | '/_app/console/roles'
     | '/_app/console/team'
+    | '/_app/context/agent'
+    | '/_app/context/answers'
+    | '/_app/context/business'
+    | '/_app/context/publish'
+    | '/_app/context/questions'
     | '/_app/settings/billing'
     | '/_app/settings/branding'
     | '/_app/settings/business'
@@ -600,6 +669,7 @@ export interface FileRouteTypes {
     | '/api/branding/logo'
     | '/_app/calls/'
     | '/_app/console/'
+    | '/_app/context/'
     | '/_app/settings/'
     | '/_app/console/businesses/$tenantId'
     | '/api/calls/$callId/stream'
@@ -873,6 +943,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConsoleTeamRouteImport
       parentRoute: typeof AppConsoleRoute
     }
+    '/_app/context/': {
+      id: '/_app/context/'
+      path: '/'
+      fullPath: '/context/'
+      preLoaderRoute: typeof AppContextIndexRouteImport
+      parentRoute: typeof AppContextRoute
+    }
+    '/_app/context/agent': {
+      id: '/_app/context/agent'
+      path: '/agent'
+      fullPath: '/context/agent'
+      preLoaderRoute: typeof AppContextAgentRouteImport
+      parentRoute: typeof AppContextRoute
+    }
+    '/_app/context/answers': {
+      id: '/_app/context/answers'
+      path: '/answers'
+      fullPath: '/context/answers'
+      preLoaderRoute: typeof AppContextAnswersRouteImport
+      parentRoute: typeof AppContextRoute
+    }
+    '/_app/context/business': {
+      id: '/_app/context/business'
+      path: '/business'
+      fullPath: '/context/business'
+      preLoaderRoute: typeof AppContextBusinessRouteImport
+      parentRoute: typeof AppContextRoute
+    }
+    '/_app/context/publish': {
+      id: '/_app/context/publish'
+      path: '/publish'
+      fullPath: '/context/publish'
+      preLoaderRoute: typeof AppContextPublishRouteImport
+      parentRoute: typeof AppContextRoute
+    }
+    '/_app/context/questions': {
+      id: '/_app/context/questions'
+      path: '/questions'
+      fullPath: '/context/questions'
+      preLoaderRoute: typeof AppContextQuestionsRouteImport
+      parentRoute: typeof AppContextRoute
+    }
     '/_app/settings/': {
       id: '/_app/settings/'
       path: '/'
@@ -1045,6 +1157,28 @@ const AppConsoleRouteWithChildren = AppConsoleRoute._addFileChildren(
   AppConsoleRouteChildren,
 )
 
+interface AppContextRouteChildren {
+  AppContextAgentRoute: typeof AppContextAgentRoute
+  AppContextAnswersRoute: typeof AppContextAnswersRoute
+  AppContextBusinessRoute: typeof AppContextBusinessRoute
+  AppContextPublishRoute: typeof AppContextPublishRoute
+  AppContextQuestionsRoute: typeof AppContextQuestionsRoute
+  AppContextIndexRoute: typeof AppContextIndexRoute
+}
+
+const AppContextRouteChildren: AppContextRouteChildren = {
+  AppContextAgentRoute: AppContextAgentRoute,
+  AppContextAnswersRoute: AppContextAnswersRoute,
+  AppContextBusinessRoute: AppContextBusinessRoute,
+  AppContextPublishRoute: AppContextPublishRoute,
+  AppContextQuestionsRoute: AppContextQuestionsRoute,
+  AppContextIndexRoute: AppContextIndexRoute,
+}
+
+const AppContextRouteWithChildren = AppContextRoute._addFileChildren(
+  AppContextRouteChildren,
+)
+
 interface AppSettingsRouteChildren {
   AppSettingsBillingRoute: typeof AppSettingsBillingRoute
   AppSettingsBrandingRoute: typeof AppSettingsBrandingRoute
@@ -1073,7 +1207,7 @@ interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRouteWithChildren
   AppCallsRoute: typeof AppCallsRouteWithChildren
   AppConsoleRoute: typeof AppConsoleRouteWithChildren
-  AppContextRoute: typeof AppContextRoute
+  AppContextRoute: typeof AppContextRouteWithChildren
   AppFollowUpsRoute: typeof AppFollowUpsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppSetupRoute: typeof AppSetupRoute
@@ -1084,7 +1218,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRouteWithChildren,
   AppCallsRoute: AppCallsRouteWithChildren,
   AppConsoleRoute: AppConsoleRouteWithChildren,
-  AppContextRoute: AppContextRoute,
+  AppContextRoute: AppContextRouteWithChildren,
   AppFollowUpsRoute: AppFollowUpsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppSetupRoute: AppSetupRoute,
