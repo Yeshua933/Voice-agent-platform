@@ -34,6 +34,7 @@ import { Route as AppConsoleCostGuardRouteImport } from './routes/_app/console.c
 import { Route as AppConsoleEventsRouteImport } from './routes/_app/console.events'
 import { Route as AppConsoleFeaturesRouteImport } from './routes/_app/console.features'
 import { Route as AppConsoleHealthRouteImport } from './routes/_app/console.health'
+import { Route as AppConsoleInsightsRouteImport } from './routes/_app/console.insights'
 import { Route as AppConsoleJobsRouteImport } from './routes/_app/console.jobs'
 import { Route as AppConsoleLanguagesRouteImport } from './routes/_app/console.languages'
 import { Route as AppConsoleMarginRouteImport } from './routes/_app/console.margin'
@@ -64,6 +65,9 @@ import { Route as ApiBillingWebhookRouteImport } from './routes/api/billing/webh
 import { Route as ApiBrandingLogoRouteImport } from './routes/api/branding/logo'
 import { Route as AppConsoleBusinessesIndexRouteImport } from './routes/_app/console.businesses.index'
 import { Route as AppConsoleBusinessesTenantIdRouteImport } from './routes/_app/console.businesses.$tenantId'
+import { Route as AppConsoleInsightsIndexRouteImport } from './routes/_app/console.insights.index'
+import { Route as AppConsoleInsightsCustomersRouteImport } from './routes/_app/console.insights.customers'
+import { Route as AppConsoleInsightsTopicsRouteImport } from './routes/_app/console.insights.topics'
 import { Route as ApiCallsCallIdStreamRouteImport } from './routes/api/calls/$callId.stream'
 
 const IndexRoute = IndexRouteImport.update({
@@ -188,6 +192,11 @@ const AppConsoleFeaturesRoute = AppConsoleFeaturesRouteImport.update({
 const AppConsoleHealthRoute = AppConsoleHealthRouteImport.update({
   id: '/health',
   path: '/health',
+  getParentRoute: () => AppConsoleRoute,
+} as any)
+const AppConsoleInsightsRoute = AppConsoleInsightsRouteImport.update({
+  id: '/insights',
+  path: '/insights',
   getParentRoute: () => AppConsoleRoute,
 } as any)
 const AppConsoleJobsRoute = AppConsoleJobsRouteImport.update({
@@ -342,6 +351,23 @@ const AppConsoleBusinessesTenantIdRoute =
     path: '/businesses/$tenantId',
     getParentRoute: () => AppConsoleRoute,
   } as any)
+const AppConsoleInsightsIndexRoute = AppConsoleInsightsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppConsoleInsightsRoute,
+} as any)
+const AppConsoleInsightsCustomersRoute =
+  AppConsoleInsightsCustomersRouteImport.update({
+    id: '/customers',
+    path: '/customers',
+    getParentRoute: () => AppConsoleInsightsRoute,
+  } as any)
+const AppConsoleInsightsTopicsRoute =
+  AppConsoleInsightsTopicsRouteImport.update({
+    id: '/topics',
+    path: '/topics',
+    getParentRoute: () => AppConsoleInsightsRoute,
+  } as any)
 const ApiCallsCallIdStreamRoute = ApiCallsCallIdStreamRouteImport.update({
   id: '/api/calls/$callId/stream',
   path: '/api/calls/$callId/stream',
@@ -371,6 +397,7 @@ export interface FileRoutesByFullPath {
   '/console/events': typeof AppConsoleEventsRoute
   '/console/features': typeof AppConsoleFeaturesRoute
   '/console/health': typeof AppConsoleHealthRoute
+  '/console/insights': typeof AppConsoleInsightsRouteWithChildren
   '/console/jobs': typeof AppConsoleJobsRoute
   '/console/languages': typeof AppConsoleLanguagesRoute
   '/console/margin': typeof AppConsoleMarginRoute
@@ -402,8 +429,11 @@ export interface FileRoutesByFullPath {
   '/context/': typeof AppContextIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/console/businesses/$tenantId': typeof AppConsoleBusinessesTenantIdRoute
+  '/console/insights/customers': typeof AppConsoleInsightsCustomersRoute
+  '/console/insights/topics': typeof AppConsoleInsightsTopicsRoute
   '/api/calls/$callId/stream': typeof ApiCallsCallIdStreamRoute
   '/console/businesses/': typeof AppConsoleBusinessesIndexRoute
+  '/console/insights/': typeof AppConsoleInsightsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -455,8 +485,11 @@ export interface FileRoutesByTo {
   '/context': typeof AppContextIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/console/businesses/$tenantId': typeof AppConsoleBusinessesTenantIdRoute
+  '/console/insights/customers': typeof AppConsoleInsightsCustomersRoute
+  '/console/insights/topics': typeof AppConsoleInsightsTopicsRoute
   '/api/calls/$callId/stream': typeof ApiCallsCallIdStreamRoute
   '/console/businesses': typeof AppConsoleBusinessesIndexRoute
+  '/console/insights': typeof AppConsoleInsightsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -483,6 +516,7 @@ export interface FileRoutesById {
   '/_app/console/events': typeof AppConsoleEventsRoute
   '/_app/console/features': typeof AppConsoleFeaturesRoute
   '/_app/console/health': typeof AppConsoleHealthRoute
+  '/_app/console/insights': typeof AppConsoleInsightsRouteWithChildren
   '/_app/console/jobs': typeof AppConsoleJobsRoute
   '/_app/console/languages': typeof AppConsoleLanguagesRoute
   '/_app/console/margin': typeof AppConsoleMarginRoute
@@ -514,8 +548,11 @@ export interface FileRoutesById {
   '/_app/context/': typeof AppContextIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/console/businesses/$tenantId': typeof AppConsoleBusinessesTenantIdRoute
+  '/_app/console/insights/customers': typeof AppConsoleInsightsCustomersRoute
+  '/_app/console/insights/topics': typeof AppConsoleInsightsTopicsRoute
   '/api/calls/$callId/stream': typeof ApiCallsCallIdStreamRoute
   '/_app/console/businesses/': typeof AppConsoleBusinessesIndexRoute
+  '/_app/console/insights/': typeof AppConsoleInsightsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -542,6 +579,7 @@ export interface FileRouteTypes {
     | '/console/events'
     | '/console/features'
     | '/console/health'
+    | '/console/insights'
     | '/console/jobs'
     | '/console/languages'
     | '/console/margin'
@@ -573,8 +611,11 @@ export interface FileRouteTypes {
     | '/context/'
     | '/settings/'
     | '/console/businesses/$tenantId'
+    | '/console/insights/customers'
+    | '/console/insights/topics'
     | '/api/calls/$callId/stream'
     | '/console/businesses/'
+    | '/console/insights/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -626,8 +667,11 @@ export interface FileRouteTypes {
     | '/context'
     | '/settings'
     | '/console/businesses/$tenantId'
+    | '/console/insights/customers'
+    | '/console/insights/topics'
     | '/api/calls/$callId/stream'
     | '/console/businesses'
+    | '/console/insights'
   id:
     | '__root__'
     | '/'
@@ -653,6 +697,7 @@ export interface FileRouteTypes {
     | '/_app/console/events'
     | '/_app/console/features'
     | '/_app/console/health'
+    | '/_app/console/insights'
     | '/_app/console/jobs'
     | '/_app/console/languages'
     | '/_app/console/margin'
@@ -684,8 +729,11 @@ export interface FileRouteTypes {
     | '/_app/context/'
     | '/_app/settings/'
     | '/_app/console/businesses/$tenantId'
+    | '/_app/console/insights/customers'
+    | '/_app/console/insights/topics'
     | '/api/calls/$callId/stream'
     | '/_app/console/businesses/'
+    | '/_app/console/insights/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -876,6 +924,13 @@ declare module '@tanstack/react-router' {
       path: '/health'
       fullPath: '/console/health'
       preLoaderRoute: typeof AppConsoleHealthRouteImport
+      parentRoute: typeof AppConsoleRoute
+    }
+    '/_app/console/insights': {
+      id: '/_app/console/insights'
+      path: '/insights'
+      fullPath: '/console/insights'
+      preLoaderRoute: typeof AppConsoleInsightsRouteImport
       parentRoute: typeof AppConsoleRoute
     }
     '/_app/console/jobs': {
@@ -1088,6 +1143,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConsoleBusinessesTenantIdRouteImport
       parentRoute: typeof AppConsoleRoute
     }
+    '/_app/console/insights/': {
+      id: '/_app/console/insights/'
+      path: '/'
+      fullPath: '/console/insights/'
+      preLoaderRoute: typeof AppConsoleInsightsIndexRouteImport
+      parentRoute: typeof AppConsoleInsightsRoute
+    }
+    '/_app/console/insights/customers': {
+      id: '/_app/console/insights/customers'
+      path: '/customers'
+      fullPath: '/console/insights/customers'
+      preLoaderRoute: typeof AppConsoleInsightsCustomersRouteImport
+      parentRoute: typeof AppConsoleInsightsRoute
+    }
+    '/_app/console/insights/topics': {
+      id: '/_app/console/insights/topics'
+      path: '/topics'
+      fullPath: '/console/insights/topics'
+      preLoaderRoute: typeof AppConsoleInsightsTopicsRouteImport
+      parentRoute: typeof AppConsoleInsightsRoute
+    }
     '/api/calls/$callId/stream': {
       id: '/api/calls/$callId/stream'
       path: '/api/calls/$callId/stream'
@@ -1124,6 +1200,21 @@ const AppCallsRouteWithChildren = AppCallsRoute._addFileChildren(
   AppCallsRouteChildren,
 )
 
+interface AppConsoleInsightsRouteChildren {
+  AppConsoleInsightsCustomersRoute: typeof AppConsoleInsightsCustomersRoute
+  AppConsoleInsightsTopicsRoute: typeof AppConsoleInsightsTopicsRoute
+  AppConsoleInsightsIndexRoute: typeof AppConsoleInsightsIndexRoute
+}
+
+const AppConsoleInsightsRouteChildren: AppConsoleInsightsRouteChildren = {
+  AppConsoleInsightsCustomersRoute: AppConsoleInsightsCustomersRoute,
+  AppConsoleInsightsTopicsRoute: AppConsoleInsightsTopicsRoute,
+  AppConsoleInsightsIndexRoute: AppConsoleInsightsIndexRoute,
+}
+
+const AppConsoleInsightsRouteWithChildren =
+  AppConsoleInsightsRoute._addFileChildren(AppConsoleInsightsRouteChildren)
+
 interface AppConsoleRouteChildren {
   AppConsoleAuditRoute: typeof AppConsoleAuditRoute
   AppConsoleBillingRoute: typeof AppConsoleBillingRoute
@@ -1132,6 +1223,7 @@ interface AppConsoleRouteChildren {
   AppConsoleEventsRoute: typeof AppConsoleEventsRoute
   AppConsoleFeaturesRoute: typeof AppConsoleFeaturesRoute
   AppConsoleHealthRoute: typeof AppConsoleHealthRoute
+  AppConsoleInsightsRoute: typeof AppConsoleInsightsRouteWithChildren
   AppConsoleJobsRoute: typeof AppConsoleJobsRoute
   AppConsoleLanguagesRoute: typeof AppConsoleLanguagesRoute
   AppConsoleMarginRoute: typeof AppConsoleMarginRoute
@@ -1157,6 +1249,7 @@ const AppConsoleRouteChildren: AppConsoleRouteChildren = {
   AppConsoleEventsRoute: AppConsoleEventsRoute,
   AppConsoleFeaturesRoute: AppConsoleFeaturesRoute,
   AppConsoleHealthRoute: AppConsoleHealthRoute,
+  AppConsoleInsightsRoute: AppConsoleInsightsRouteWithChildren,
   AppConsoleJobsRoute: AppConsoleJobsRoute,
   AppConsoleLanguagesRoute: AppConsoleLanguagesRoute,
   AppConsoleMarginRoute: AppConsoleMarginRoute,
