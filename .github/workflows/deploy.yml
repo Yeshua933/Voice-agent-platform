@@ -1,0 +1,59 @@
+name: Build and deploy
+
+# Builds one image on GitHub and pushes it to GHCR. The deploy job runs on the
+# self-hosted runner on the Lightsail host and only when the repository variable
+# DEPLOY_ENABLED is "true", so nothing waits for a runner before one exists.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: vap-prod-deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/yeshua933/voice-agent-platform
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Check the compose file
+        run: VAP_IMAGE=x POSTGRES_USER=x POSTGRES_PASSWORD=x touch deploy/.env && docker compose -f deploy/docker-compose.prod.yml config -q
+
+  deploy:
+    if: github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
+    needs: build
+    runs-on: [self-hosted, linux, x64, voice-prod]
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Deploy
+        run: deploy/deploy.sh "${{ env.IMAGE }}:${{ github.sha }}"
