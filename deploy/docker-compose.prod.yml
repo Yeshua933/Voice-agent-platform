@@ -1,0 +1,115 @@
+# Production stack on the shared Lightsail host (vault: voice-agent-platform/infrastructure/deploy-plan.md).
+# Run from /opt/voice-agent-platform with a .env beside this file (never committed):
+#   VAP_IMAGE=ghcr.io/yeshua933/voice-agent-platform:<sha> docker compose -f docker-compose.prod.yml up -d
+# The shared Traefik (budget stack) owns ports 80/443 and the letsencrypt resolver.
+# No service publishes a host port: todo-app-web already holds 3100.
+name: voice-agent-platform
+
+x-app: &app
+  image: ${VAP_IMAGE:-voice-agent-platform:local}
+  env_file: .env
+  environment:
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+  restart: unless-stopped
+  networks: [internal]
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [internal]
+    restart: unless-stopped
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # One-shot: creates the database and runtime role if missing, then applies migrations. No seed.
+  migrate:
+    image: ${VAP_IMAGE:-voice-agent-platform:local}
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+    command: ["node", "--import", "tsx", "packages/db/scripts/cli.ts", "migrate"]
+    networks: [internal]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  agent:
+    <<: *app
+    command: ["node", "--import", "tsx", "apps/agent/src/server.ts"]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      PORT: "3000"
+    networks: [internal, traefik]
+    mem_limit: 256m
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: firefly-iii_firefly-network
+      traefik.http.routers.vap-agent.rule: Host(`${VAP_HOST:-voice.whitetower.app}`) && (Path(`/webhooks/openai`) || Path(`/health`))
+      traefik.http.routers.vap-agent.priority: "100"
+      traefik.http.routers.vap-agent.entrypoints: websecure
+      traefik.http.routers.vap-agent.tls: "true"
+      traefik.http.routers.vap-agent.tls.certresolver: letsencrypt
+      traefik.http.routers.vap-agent.service: vap-agent
+      traefik.http.services.vap-agent.loadbalancer.server.port: "3000"
+
+  portal:
+    <<: *app
+    working_dir: /app/apps/portal
+    command: ["node", "server.mjs"]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      PORTAL_HOST: 0.0.0.0
+      PORTAL_PORT: "3300"
+      AGENT_URL: http://agent:3000
+    networks: [internal, traefik]
+    mem_limit: 384m
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: firefly-iii_firefly-network
+      traefik.http.middlewares.vap-https.redirectscheme.scheme: https
+      traefik.http.middlewares.vap-https.redirectscheme.permanent: "true"
+      traefik.http.middlewares.vap-compress.compress: "true"
+      traefik.http.routers.vap-web.rule: Host(`${VAP_HOST:-voice.whitetower.app}`)
+      traefik.http.routers.vap-web.entrypoints: web
+      traefik.http.routers.vap-web.middlewares: vap-https
+      traefik.http.routers.vap-web.service: vap-portal
+      traefik.http.routers.vap-portal.rule: Host(`${VAP_HOST:-voice.whitetower.app}`)
+      traefik.http.routers.vap-portal.priority: "10"
+      traefik.http.routers.vap-portal.entrypoints: websecure
+      traefik.http.routers.vap-portal.middlewares: vap-compress
+      traefik.http.routers.vap-portal.tls: "true"
+      traefik.http.routers.vap-portal.tls.certresolver: letsencrypt
+      traefik.http.routers.vap-portal.service: vap-portal
+      traefik.http.services.vap-portal.loadbalancer.server.port: "3300"
+
+  worker:
+    <<: *app
+    command: ["node", "--import", "tsx", "apps/worker/src/worker.ts"]
+    mem_limit: 256m
+
+volumes:
+  pgdata:
+
+networks:
+  internal: {}
+  traefik:
+    name: firefly-iii_firefly-network
+    external: true

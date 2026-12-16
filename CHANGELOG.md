@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 2026-12-16 (production deploy files)
+
+- Deploy: one Docker image for the agent, portal and scoring worker, a production compose file for the shared Lightsail host behind Traefik at `voice.whitetower.app` (Postgres internal only, migrations as a one-shot step, memory limits), a deploy script and a GitHub Actions workflow that builds to GHCR and deploys from a self-hosted runner once `DEPLOY_ENABLED` is set. See `docs/deploy.md`. Not deployed yet.
+
 ## Unreleased — 2026-12-03 (portal I19, test batch)
 
 - Billing B14: test batch. `npm run verify` now also checks the cost guard in the agent, the minute and limit rules, held days, notices and alerts sent once, plan features, the language order, onboarding and go-live, every subscription step with a fake Stripe (no charge without a confirmed amount, nothing past the limit, trials that end without a charge), price-change notice, emails in both languages, complete Spanish catalogues, and browser tests for billing, onboarding, sign-up and languages.
