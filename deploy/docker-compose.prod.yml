@@ -9,7 +9,7 @@ x-app: &app
   image: ${VAP_IMAGE:-voice-agent-platform:local}
   env_file: .env
   environment:
-    POSTGRES_HOST: postgres
+    POSTGRES_HOST: vap-postgres
     POSTGRES_PORT: "5432"
   restart: unless-stopped
   networks: [internal]
@@ -26,7 +26,10 @@ services:
       POSTGRES_DB: postgres
     volumes:
       - pgdata:/var/lib/postgresql/data
-    networks: [internal]
+    # Unique name: on the shared Traefik network "postgres" resolves to Firefly's database.
+    networks:
+      internal:
+        aliases: [vap-postgres]
     restart: unless-stopped
     mem_limit: 384m
     healthcheck:
@@ -40,7 +43,7 @@ services:
     image: ${VAP_IMAGE:-voice-agent-platform:local}
     env_file: .env
     environment:
-      POSTGRES_HOST: postgres
+      POSTGRES_HOST: vap-postgres
       POSTGRES_PORT: "5432"
     command: ["node", "--import", "tsx", "packages/db/scripts/cli.ts", "migrate"]
     networks: [internal]
@@ -53,10 +56,13 @@ services:
     <<: *app
     command: ["node", "--import", "tsx", "apps/agent/src/server.ts"]
     environment:
-      POSTGRES_HOST: postgres
+      POSTGRES_HOST: vap-postgres
       POSTGRES_PORT: "5432"
       PORT: "3000"
-    networks: [internal, traefik]
+    networks:
+      internal:
+        aliases: [vap-agent]
+      traefik: {}
     mem_limit: 256m
     labels:
       traefik.enable: "true"
@@ -74,11 +80,11 @@ services:
     working_dir: /app/apps/portal
     command: ["node", "server.mjs"]
     environment:
-      POSTGRES_HOST: postgres
+      POSTGRES_HOST: vap-postgres
       POSTGRES_PORT: "5432"
       PORTAL_HOST: 0.0.0.0
       PORTAL_PORT: "3300"
-      AGENT_URL: http://agent:3000
+      AGENT_URL: http://vap-agent:3000
     networks: [internal, traefik]
     mem_limit: 384m
     labels:
