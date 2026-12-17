@@ -5,7 +5,17 @@ import path from "node:path";
 import { extractDocTitle, markdownToHtml, renderStandaloneHtml } from "@vap/context";
 import type { PlatformPermission, PlatformRole } from "../lib/access";
 
-export type DocCategory = "overview" | "business" | "pilots" | "financials" | "technical" | "customer_help";
+export type DocCategory =
+  | "overview"
+  | "business"
+  | "product"
+  | "design"
+  | "marketing"
+  | "operations"
+  | "legal"
+  | "financials"
+  | "technical"
+  | "customer_help";
 
 export interface DocMeta {
   id: string;
@@ -114,15 +124,19 @@ interface RawConsoleEntry {
 }
 
 function classifyVaultPath(rel: string): Pick<RawConsoleEntry, "category" | "ownerOnly" | "needsUsage" | "needsConfig" | "partnerAllowed"> {
+  if (rel.startsWith("private/") || rel.includes("platform-licensing") || rel.includes("us-wellness-growth-venture")) {
+    return { category: "overview", ownerOnly: true, partnerAllowed: false };
+  }
   if (rel.startsWith("financials/")) return { category: "financials", needsUsage: true, partnerAllowed: false };
-  if (rel.startsWith("infrastructure/") || rel.startsWith("ai/") || rel.startsWith("portal/")) {
+  if (rel.startsWith("technical/") || rel.startsWith("infrastructure/") || rel.startsWith("ai/") || rel.startsWith("portal/")) {
     return { category: "technical", needsConfig: true, partnerAllowed: false };
   }
-  if (rel.startsWith("business/")) {
-    const privateGov = rel.includes("platform-licensing") || rel.includes("us-wellness-growth-venture");
-    return { category: "business", ownerOnly: privateGov, partnerAllowed: !privateGov };
-  }
-  if (rel.startsWith("pilots/")) return { category: "pilots", partnerAllowed: true };
+  if (rel.startsWith("business/")) return { category: "business", partnerAllowed: true };
+  if (rel.startsWith("product/")) return { category: "product", partnerAllowed: true };
+  if (rel.startsWith("design/")) return { category: "design", partnerAllowed: true };
+  if (rel.startsWith("marketing/")) return { category: "marketing", partnerAllowed: true };
+  if (rel.startsWith("operations/") || rel.startsWith("pilots/")) return { category: "operations", partnerAllowed: true };
+  if (rel.startsWith("legal/")) return { category: "legal", partnerAllowed: true };
   if (rel === "BACKLOG.md" || rel === "ACTIVE.md") return { category: "overview", needsConfig: true, partnerAllowed: false };
   return { category: "overview", partnerAllowed: true };
 }
@@ -152,7 +166,7 @@ function catalogEntries(): RawConsoleEntry[] {
     entries.push({
       id: `repo/${rel}`,
       absPath: path.join(docsRoot, rel),
-      category: isDemo ? "pilots" : isCosts ? "financials" : "technical",
+      category: isDemo ? "operations" : isCosts ? "financials" : "technical",
       source: "repo",
       pathLabel: `docs/${rel}`,
       needsUsage: isCosts,

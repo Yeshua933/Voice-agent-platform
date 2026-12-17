@@ -18,24 +18,33 @@ test("customer help docs stay localized and block path traversal", () => {
   assert.equal(readHelpDoc("../../README", "en-US"), null);
 });
 
-test("console docs exclude private founder notes and enforce platform_owner vs partner visibility", () => {
+test("console docs map startup domains cleanly, exclude private/, and enforce partner visibility", () => {
   const ownerDocs = listConsoleDocs("platform_owner", PLATFORM_ROLE_PERMISSIONS.platform_owner);
   const partnerDocs = listConsoleDocs("partner", PLATFORM_ROLE_PERMISSIONS.partner);
 
-  assert.ok(ownerDocs.some((d) => d.id === "project/financials/startup-investment-and-server-costs.md"));
-  assert.ok(ownerDocs.some((d) => d.id === "repo/deploy.md"));
-  // Private founder-only Vault notes must never be synced into the app repository.
+  assert.ok(ownerDocs.some((d) => d.id === "project/financials/startup-investment-and-server-costs.md" && d.category === "financials"));
+  assert.ok(ownerDocs.some((d) => d.id === "project/technical/production-readiness.md" && d.category === "technical"));
+  assert.ok(ownerDocs.some((d) => d.id === "repo/deploy.md" && d.category === "technical"));
+
+  // Private founder-only Vault notes (`private/`) must never be synced into the app repository.
+  assert.equal(ownerDocs.some((d) => d.id.startsWith("project/private/")), false);
   assert.equal(ownerDocs.some((d) => d.id.includes("platform-licensing")), false);
   assert.equal(ownerDocs.some((d) => d.id.includes("us-wellness-growth-venture")), false);
 
-  // Partner sees commercial, branding, demo, and pilot docs...
-  assert.ok(partnerDocs.some((d) => d.id === "project/business/product-offering-and-client-presentation.md"));
-  assert.ok(partnerDocs.some((d) => d.id === "project/business/naming-branding-and-domains.md"));
-  assert.ok(partnerDocs.some((d) => d.id === "repo/demos/README.md"));
+  // Partner sees business, product, design, marketing, operations, legal, and demo docs...
+  assert.ok(partnerDocs.some((d) => d.id === "project/business/README.md" && d.category === "business"));
+  assert.ok(partnerDocs.some((d) => d.id === "project/product/platform-overview.md" && d.category === "product"));
+  assert.ok(partnerDocs.some((d) => d.id === "project/design/naming-and-domains.md" && d.category === "design"));
+  assert.ok(partnerDocs.some((d) => d.id === "project/marketing/client-presentation-and-offering.md" && d.category === "marketing"));
+  assert.ok(partnerDocs.some((d) => d.id === "project/operations/client-onboarding-sop.md" && d.category === "operations"));
+  assert.ok(partnerDocs.some((d) => d.id === "project/legal/privacy-and-call-consent.md" && d.category === "legal"));
+  assert.ok(partnerDocs.some((d) => d.id === "repo/demos/README.md" && d.category === "operations"));
 
-  // ...and never sees raw financials, deploy internals, or private licensing notes.
+  // ...and never sees raw financials, technical internals, ACTIVE/BACKLOG, or private notes.
   assert.equal(partnerDocs.some((d) => d.category === "financials"), false);
   assert.equal(partnerDocs.some((d) => d.category === "technical"), false);
+  assert.equal(partnerDocs.some((d) => d.id === "project/ACTIVE.md" || d.id === "project/BACKLOG.md"), false);
   assert.equal(readConsoleDoc("project/financials/startup-investment-and-server-costs.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
+  assert.equal(readConsoleDoc("project/technical/production-readiness.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
   assert.equal(readConsoleDoc("repo/deploy.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
 });

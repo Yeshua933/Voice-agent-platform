@@ -12,7 +12,7 @@ aliases:
 
 **One-line:** Launching the Mexico voice receptionist with the live Lightsail deployment requires about $95–$170 US dollars (USD) (MXN 1,900–3,400) in initial cash investment and $20–$36 USD/month (MXN 400–720/month) in fixed server and phone-number overhead before per-minute call usage.
 
-**Up:** [Financials](README.md) · [Project map](../README.md) · [Deploy plan](../infrastructure/deploy-plan.md).
+**Up:** [Financials](README.md) · [Project map](../README.md) · [Deploy plan](../technical/infrastructure/deploy-plan.md).
 
 **Status (2026-12-17):** Planning budget anchored to the live 4 GB Lightsail server upgraded on 2026-12-16 and list prices checked 2026-12-15. Currency uses 1 USD = MXN 19.93 (2026-12-16 mid-market rate from [Financials](README.md)). Replace estimates with measured bills after the first 10–20 live production calls. Review by 2027-02-15.
 
@@ -41,7 +41,7 @@ The table below details the estimated Month 0–1 cash investment to launch Fumi
 | Twilio prepaid balance (initial upgrade) | $20 | MXN 399 | Already funded on 2026-12-02 (US test number $1.15/month active) |
 | Twilio Mexico local number + extra minute buffer | $20–$30 | MXN 399–598 | Pending approval: $6.25/month local number + calling buffer |
 | OpenAI Realtime API credit buffer (pilot + 20 test scenarios + hotel demos) | $25–$50 | MXN 498–997 | Pending spend limit setup ($5/day, $50/month cap); rotate key before 2027-01-01 |
-| New brand domain name (`.com` via Cloudflare Registrar; optional `.mx`) | $12–$55 | MXN 239–1,096 | Pending [Naming, branding, and domains](../business/naming-branding-and-domains.md) (~$12/year `.com`; add ~$40/year if buying `.mx`) |
+| New brand domain name (`.com` via Cloudflare Registrar; optional `.mx`) | $12–$55 | MXN 239–1,096 | Pending [Naming, branding, and domains](../design/naming-and-domains.md) (~$12/year `.com`; add ~$40/year if buying `.mx`) |
 | Transactional email (Resend) | $0 | MXN 0 | Free tier covers up to 3,000 emails/month (100/day); verified 2026-12-16 |
 | Basic brand graphics / video editing tools | $0–$20 | MXN 0–399 | Optional (Canva/CapCut free or starter tier) |
 | **Total initial investment (bootstrap launch)** | **$91–$191** | **MXN 1,815–3,810** | Covers live launch, Fumifaster pilot, and first sales demos |

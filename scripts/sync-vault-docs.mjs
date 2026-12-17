@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Syncs project Markdown documentation from the Vault into `docs/project/` so the in-app
-// Owner/Admin Documentation viewer always stays in sync with plain Markdown source files.
-// Founder-private governance notes listed in EXCLUDED_RELATIVE_PATHS remain Vault-only.
+// Owner/Admin/Partner Documentation hub always stays in sync with plain Markdown source files.
+// Everything under `private/` (and any legacy excluded paths) remains Vault-only and is never copied.
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -10,7 +10,8 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const targetDir = path.join(repoRoot, "docs", "project");
 
-// Vault-only private founder notes that must never be copied into the app repository.
+// Vault-only private founder folders/notes that must never be copied into the app repository.
+const EXCLUDED_TOP_LEVEL_DIRS = new Set(["private"]);
 const EXCLUDED_RELATIVE_PATHS = new Set([
   "business/platform-licensing-and-ventures.md",
   "business/us-wellness-growth-venture.md",
@@ -32,6 +33,8 @@ rmSync(targetDir, { recursive: true, force: true });
 mkdirSync(targetDir, { recursive: true });
 
 let count = 0;
+let skippedPrivate = 0;
+
 function copyMarkdown(fromDir, toDir, prefix = "") {
   for (const entry of readdirSync(fromDir)) {
     const src = path.join(fromDir, entry);
@@ -39,8 +42,16 @@ function copyMarkdown(fromDir, toDir, prefix = "") {
     const rel = prefix ? `${prefix}/${entry}` : entry;
     const stat = statSync(src);
     if (stat.isDirectory()) {
+      if (!prefix && EXCLUDED_TOP_LEVEL_DIRS.has(entry)) {
+        skippedPrivate++;
+        continue;
+      }
       copyMarkdown(src, dst, rel);
-    } else if (entry.endsWith(".md") && !EXCLUDED_RELATIVE_PATHS.has(rel)) {
+    } else if (entry.endsWith(".md")) {
+      if (EXCLUDED_RELATIVE_PATHS.has(rel)) {
+        skippedPrivate++;
+        continue;
+      }
       mkdirSync(path.dirname(dst), { recursive: true });
       cpSync(src, dst);
       count++;
@@ -49,4 +60,6 @@ function copyMarkdown(fromDir, toDir, prefix = "") {
 }
 
 copyMarkdown(sourceDir, targetDir);
-console.log(`Synced ${count} Markdown files from ${sourceDir} into docs/project/ (excluded ${EXCLUDED_RELATIVE_PATHS.size} private Vault notes).`);
+console.log(
+  `Synced ${count} Markdown files from ${sourceDir} into docs/project/ (skipped ${skippedPrivate} private Vault folder/file entries).`,
+);

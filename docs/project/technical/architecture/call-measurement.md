@@ -8,9 +8,9 @@ reviewed: 2026-12-02
 
 **One-line:** How the portal will show what each part of a call costs to run, every tool the agent calls, and a quality score computed after the call ends.
 
-**Up:** [Call portal plan](transcript-portal.md). That note owns the architecture, live streaming and build order; this one covers measuring each call. Screens are in [UI layout options](transcript-portal-ui-options.md#chosen-layout).
+**Up:** [Call portal plan](transcript-portal.md). That note owns the architecture, live streaming and build order; this one covers measuring each call. Screens are in [UI layout options](../../design/portal-ui-options.md#chosen-layout).
 
-**Historical design.** For the implementation as of 2026-12-17, see [features and production verification](production-readiness.md). The status and examples below describe the original plan.
+**Historical design.** For the implementation as of 2026-12-17, see [features and production verification](../production-readiness.md). The status and examples below describe the original plan.
 
 **Status (2026-12-02):** **Planned.** Nothing here is implemented. The agent has no tools yet (roadmap phase 3), and no call has been made, so every cost figure below is an example, not a measurement.
 
@@ -99,7 +99,7 @@ Each AI-review criterion stores a 1–5 rating, a one-sentence reason, and the t
 
 - **Versioned rubric:** the criteria and prompt are stored with a version number. Each score records the rubric version and model used. Changing the rubric never silently changes old scores; old calls can be re-scored on purpose.
 - **Human rating:** the owner can mark a call 👍/👎 with a note. Comparing these with the AI score shows whether the rubric needs work.
-- **Gaps feed the context editor:** questions the review finds unanswered go to the gaps list in the [workflow](transcript-portal-ui-options.md#start-from-the-workflow-not-the-screens).
+- **Gaps feed the context editor:** questions the review finds unanswered go to the gaps list in the [workflow](../../design/portal-ui-options.md#start-from-the-workflow-not-the-screens).
 - **Cost of scoring is part of the call's cost**, shown as its own line.
 - **Privacy:** the review sends the transcript text to the model provider, so the privacy notice must cover it. Send only the transcript and the context version, never the caller's number.
 

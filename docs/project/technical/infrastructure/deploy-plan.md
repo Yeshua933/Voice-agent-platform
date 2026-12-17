@@ -8,11 +8,11 @@ aliases: deploy plan, go live hosting, voice.whitetower.app, put the voice platf
 
 > **Summary:** Run the agent, portal, scoring worker and Postgres as containers on the shared 4 GB Lightsail host, behind the shared Traefik on one hostname, then point OpenAI's webhook at it; Twilio does not change.
 
-**Up:** [Infrastructure](README.md) · [Fumifaster go-live](../pilots/fumifaster/go-live.md). Host facts: [[SyncedProjects/budget/documentation/production-architecture#Lightsail host (checked 2026-12-16)|Lightsail host]].
+**Up:** [Infrastructure](README.md) · [Fumifaster go-live](../../operations/pilots/fumifaster/go-live.md). Host facts: [[SyncedProjects/budget/documentation/production-architecture#Lightsail host (checked 2026-12-16)|Lightsail host]].
 
-**Deployment check on 2026-12-17** — [Application deployment](https://github.com/Yeshua933/Voice-agent-platform/actions/runs/50063992278) completed and the running image matched `26a683d`. On `voice.whitetower.app`, `/health` and `/sign-in` returned 200. Signed-out requests to `/setup` and `/console/onboarding` returned 307 to sign-in. Earlier checks saw the same protection on `/calls` and a 200 response on `/sign-up` with trials unavailable. Health only checks agent liveness. [Production verification](../portal/production-readiness.md) lists the remaining checks.
+**Deployment check on 2026-12-17** — [Application deployment](https://github.com/Yeshua933/Voice-agent-platform/actions/runs/50063992278) completed and the running image matched `26a683d`. On `voice.whitetower.app`, `/health` and `/sign-in` returned 200. Signed-out requests to `/setup` and `/console/onboarding` returned 307 to sign-in. Earlier checks saw the same protection on `/calls` and a 200 response on `/sign-up` with trials unavailable. Health only checks agent liveness. [Production verification](../production-readiness.md) lists the remaining checks.
 
-**Status (2026-12-16)** — The production agent, portal, worker and database were running on Lightsail. The public health and sign-in pages returned HTTP 200. Resend delivered the founder sign-in email. Billing still uses the fake provider. See [pilot readiness](../pilots/fumifaster/go-live.md) before forwarding calls. Voice webhook cutover and a live call were not verified in this check. The original plan below was checked against `71070a5`, the live host and public DNS on 2026-12-16.
+**Status (2026-12-16)** — The production agent, portal, worker and database were running on Lightsail. The public health and sign-in pages returned HTTP 200. Resend delivered the founder sign-in email. Billing still uses the fake provider. See [pilot readiness](../../operations/pilots/fumifaster/go-live.md) before forwarding calls. Voice webhook cutover and a live call were not verified in this check. The original plan below was checked against `71070a5`, the live host and public DNS on 2026-12-16.
 
 ## First platform owner
 
@@ -65,7 +65,7 @@ The steps run in order. Steps marked **needs OK** change something outside the r
 3. **DNS (needs OK).** Add the Cloudflare A record. Expected result: `dig +short voice.whitetower.app` returns 44.197.34.173.
 4. **Deploy and smoke check.** Expected results: `https://voice.whitetower.app/health` answers 200, the portal login page loads, the worker log shows it polling, and host memory still has more than 1 GB available.
 5. **Cutover (needs OK).** In the OpenAI project `voice-agent-platform`, change the webhook URL from the Funnel address to `https://voice.whitetower.app/webhooks/openai`; if OpenAI issues a new signing secret, put it in the server `.env` and LastPass. Make one test call to +1 689 588 1826. Rollback: point the webhook back at the Funnel URL and start the agent on Fedora.
-6. **Operations.** Turn on backups, then update [go-live](../pilots/fumifaster/go-live.md), `docs/local-test-setup.md` and the costs log.
+6. **Operations.** Turn on backups, then update [go-live](../../operations/pilots/fumifaster/go-live.md), `docs/local-test-setup.md` and the costs log.
 
 ## Risks and checks
 
@@ -75,4 +75,4 @@ The steps run in order. Steps marked **needs OK** change something outside the r
 
 ## Not covered
 
-Mexican number, owner-confirmed facts and the privacy notice are tracked in [go-live](../pilots/fumifaster/go-live.md), not here.
+Mexican number, owner-confirmed facts and the privacy notice are tracked in [go-live](../../operations/pilots/fumifaster/go-live.md), not here.

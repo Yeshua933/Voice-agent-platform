@@ -132,4 +132,4 @@ This table uses the planning rate, a local number and a dedicated $12 server for
 
 Track actual cost per answered call, per qualified lead and per converted customer. Gross contribution = subscription + extra minutes − direct service costs. Price packages with included minutes and a per-minute charge for extras; never promise unlimited calls. Validate willingness to pay with Fumifaster before setting real prices (gate G1). Replace the planning AI rate with the average of the first 10–20 test calls.
 
-Go-live steps and the number choice: [Fumifaster go-live](../pilots/fumifaster/go-live.md). Server sizing, initial cash investment (inversion inicial), and Mexico launch budget: [Startup investment and server costs](startup-investment-and-server-costs.md).
+Go-live steps and the number choice: [Fumifaster go-live](../operations/pilots/fumifaster/go-live.md). Server sizing, initial cash investment (inversion inicial), and Mexico launch budget: [Startup investment and server costs](startup-investment-and-server-costs.md).
