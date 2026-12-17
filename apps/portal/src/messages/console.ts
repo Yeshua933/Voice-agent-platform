@@ -82,6 +82,7 @@ export const accessMessages = {
     roleHelp: {
       platform_owner: "Everything, including staff, roles and kill switches.",
       developer: "Health, jobs, events, config, replay and feature switches; can view businesses.",
+      partner: "All businesses and transcripts. Can manage follow-ups and submit changes for owner review. No billing or system controls.",
       support: "Can view businesses (read-only) and the audit log. No costs.",
       billing: "Pricing, usage and cost for every business. No transcripts.",
     } as Record<string, string>,

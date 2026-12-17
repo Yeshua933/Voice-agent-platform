@@ -91,6 +91,7 @@ const es: typeof en = {
     viewer: "Solo lectura",
     platform_owner: "Dueño de la plataforma",
     developer: "Desarrollador",
+    partner: "Socio comercial",
     support: "Soporte",
     billing: "Facturación",
     view_as: "Viendo como personal de la plataforma",

@@ -21,11 +21,11 @@ function Tenants() {
   const queryClient = useQueryClient();
   const rows = useQuery({ queryKey: ["admin", "overview"], queryFn: () => getAdminOverview(), refetchInterval: 15_000 });
 
-  const viewAs = async (tenantId: string) => {
+  const viewAs = async (tenantId: string, setup = false) => {
     await setActiveBusiness({ data: { tenantId } });
     queryClient.clear();
     await router.invalidate();
-    await router.navigate({ to: "/calls" });
+    await router.navigate({ to: setup ? "/setup" : "/calls" });
   };
 
   return (
@@ -66,9 +66,12 @@ function Tenants() {
               </Td>
               <Td className="text-xs text-muted-foreground">{r.numbers ?? "—"}</Td>
               <Td>
+                {shell.platformRole === "partner" && (
+                  <Button size="sm" className="mr-2" onClick={() => void viewAs(r.id, true)} data-testid={`setup-${r.id}`}>Set up business</Button>
+                )}
                 {canViewAs && (
                   <Button size="sm" variant="outline" onClick={() => void viewAs(r.id)} data-testid={`view-as-${r.id}`}>
-                    {t.view}
+                    {shell.platformRole === "partner" ? "Open business" : t.view}
                   </Button>
                 )}
               </Td>

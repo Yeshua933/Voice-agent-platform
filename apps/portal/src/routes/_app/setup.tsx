@@ -22,7 +22,7 @@ import { getWizard, publishContext, saveContextDraft, setWizardStep } from "../.
  */
 export const Route = createFileRoute("/_app/setup")({
   beforeLoad: ({ context }) => {
-    if (!canAny(context.shell, ["context:edit"])) throw notFound();
+    if (context.shell.platformRole!=="partner" && !canAny(context.shell, ["context:edit"])) throw notFound();
   },
   component: Wizard,
 });
@@ -144,6 +144,7 @@ function BusinessWizard({ tenantId }: { tenantId: string }) {
 
   const go = async (to: number) => {
     if (incompleteFaq) return;
+    if(data.partner){setStep(to);setPublished(null);return;}
     setBusy(true);
     try {
       // Every step saves the draft, so the business can stop and come back.
@@ -163,6 +164,7 @@ function BusinessWizard({ tenantId }: { tenantId: string }) {
     setBusy(true);
     try {
       await saveContextDraft({ data: { profile, note: m.steps[STEPS - 1] } });
+      if(data.partner){setPublished(0);toast.success(m.partnerSent);await queryClient.invalidateQueries();return;}
       const { version } = await publishContext({ data: { tenantId } });
       setPublished(version);
       toast.success(m.review.published(version));
@@ -179,7 +181,7 @@ function BusinessWizard({ tenantId }: { tenantId: string }) {
     <section className="mx-auto max-w-3xl space-y-5" data-testid="wizard">
       <div>
         <h1 className="text-xl font-semibold">{m.title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{m.intro}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{data.partner?m.partnerIntro:m.intro}</p>
       </div>
       <ol className="flex flex-wrap gap-2" aria-label={m.title}>
         {m.steps.map((label, i) => (
@@ -214,7 +216,7 @@ function BusinessWizard({ tenantId }: { tenantId: string }) {
               <Field id="w-name" label={m.profile.name}>
                 <Input id="w-name" className="w-full" value={form.name} onChange={(e) => set({ name: e.target.value })} />
               </Field>
-              <Field id="w-phone" label={m.profile.phone}>
+              <Field id="w-phone" label={m.profile.phone} help={m.profile.phoneHelp}>
                 <Input id="w-phone" className="w-full" inputMode="tel" value={form.publicPhone} onChange={(e) => set({ publicPhone: e.target.value })} />
               </Field>
               <Field id="w-location" label={m.profile.location} help={m.profile.locationHelp}>
@@ -320,10 +322,10 @@ function BusinessWizard({ tenantId }: { tenantId: string }) {
             </div>
             {published !== null && (
               <p className="text-sm font-medium text-ok" role="status">
-                {m.review.published(published)}
+                {data.partner?m.partnerSent:m.review.published(published)}
               </p>
             )}
-            {!data.canPublish && <p className="text-sm text-muted-foreground">{m.review.ownerPublishes}</p>}
+            {!data.canPublish && !data.partner && <p className="text-sm text-muted-foreground">{m.review.ownerPublishes}</p>}
           </>
         )}
 
@@ -343,14 +345,14 @@ function BusinessWizard({ tenantId }: { tenantId: string }) {
           <span className="flex-1" />
           {step < STEPS - 1 ? (
             <Button disabled={busy || !stepReady(step, form)} onClick={() => go(step + 1)} data-testid="wizard-next">
-              {m.next}
+              {data.partner?m.partnerNext:m.next}
             </Button>
           ) : published !== null ? (
             <Button onClick={() => navigate({ to: "/calls" })}>{m.review.done}</Button>
           ) : (
-            data.canPublish && (
+            (data.canPublish || data.partner) && (
               <Button disabled={busy || missing !== undefined} onClick={publish} data-testid="wizard-publish">
-                {busy ? m.review.publishing : m.review.publish}
+                {busy ? m.review.publishing : data.partner?m.partnerSubmit:m.review.publish}
               </Button>
             )
           )}

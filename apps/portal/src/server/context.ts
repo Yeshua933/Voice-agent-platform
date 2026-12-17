@@ -4,7 +4,7 @@
 // "Business context editor (improvement loop)".
 import { and, desc, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import { buildInstructions, type BusinessProfile } from "@vap/context";
-import { assignTopics, markTopicsAnswered, schema, withTenant } from "@vap/db";
+import { type Db, assignTopics, markTopicsAnswered, schema, withTenant } from "@vap/db";
 import { pool } from "./db";
 
 const { calls, contextVersions, knowledgeTemplates, knowledgeTopics, unansweredQuestions } = schema;
@@ -42,10 +42,11 @@ export async function saveDraft(
   note: string | null,
   resolvesGaps?: string[],
   enabledTools?: string[],
+  tx?: Db,
 ) {
   const instructions = buildInstructions(profile);
-  return withTenant(pool, tenantId, async (db) => {
-    const [draft] = await db.select({ id: contextVersions.id }).from(contextVersions).where(eq(contextVersions.status, "draft")).limit(1);
+  const run = async (db: Db) => {
+    const [draft] = await db.select({ id: contextVersions.id }).from(contextVersions).where(eq(contextVersions.status, "draft")).limit(1).for("update");
     if (draft) {
       await db
         .update(contextVersions)
@@ -62,13 +63,14 @@ export async function saveDraft(
       .values({ tenantId, version: next!, status: "draft", profile, instructions, note, resolvesGaps: resolvesGaps ?? [], enabledTools: tools, createdBy: by })
       .returning({ id: contextVersions.id });
     return row!.id;
-  });
+  };
+  return tx ? run(tx) : withTenant(pool, tenantId, run);
 }
 
 /** Make the draft live: the published version becomes archived, the draft published. */
-export async function publishDraft(tenantId: string, by: string) {
-  return withTenant(pool, tenantId, async (db) => {
-    const [draft] = await db.select().from(contextVersions).where(eq(contextVersions.status, "draft")).limit(1);
+export async function publishDraft(tenantId: string, by: string, tx?: Db) {
+  const run = async (db: Db) => {
+    const [draft] = await db.select().from(contextVersions).where(eq(contextVersions.status, "draft")).limit(1).for("update");
     if (!draft) throw new Error("There is no draft to publish");
     // Templates mark what the business must write in [brackets]; the agent must never say them (K3).
     const unfinished = ((draft.profile as BusinessProfile).faqs ?? []).filter((f) => PLACEHOLDER.test(f.answer));
@@ -89,7 +91,8 @@ export async function publishDraft(tenantId: string, by: string) {
       await markTopicsAnswered(db, gapIds, draft.id, by);
     }
     return draft.version;
-  });
+  };
+  return tx ? run(tx) : withTenant(pool, tenantId, run);
 }
 
 /** Start a draft from an older version. History is never rewritten: publishing it adds a new version. */

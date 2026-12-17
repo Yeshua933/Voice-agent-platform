@@ -21,7 +21,7 @@ function ReviewAndPublish() {
       <form.Subscribe selector={(s) => s.values}>
         {(values) => <Preview profile={toProfile(values, businessId)} liveInstructions={live?.instructions ?? ""} />}
       </form.Subscribe>
-      <Versions versions={data.versions} canEdit={canEdit} />
+      <Versions versions={data.versions} canEdit={canEdit && !data.partner} />
     </div>
   );
 }

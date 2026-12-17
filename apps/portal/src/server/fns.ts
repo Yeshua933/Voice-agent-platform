@@ -1,6 +1,7 @@
 // Server functions used by the pages. Each one re-checks the session and asks for a named
 // permission (lib/access.ts): business permissions for the active business, platform
 // permissions for the admin console.
+import { decide, myDraft, queue, submit } from "./approvals";
 import { createServerFn } from "@tanstack/react-start";
 import { deleteCookie, getRequest, setCookie } from "@tanstack/react-start/server";
 import { AGENT_LANGUAGES, AGENT_STYLES, TOOL_CATALOG } from "@vap/context";
@@ -15,7 +16,7 @@ import { readableCallTenant } from "./guard";
 import { compPlan, listPlans, savePlan, subscriptionFor } from "./plans";
 import { PROVIDER_CHECKS, acknowledge, costGuardView, openAlerts, saveSettings, setProviderCheck } from "./cost-guard";
 import { callTimeline, configView, jobs, recentCalls, replay, replayAvailable, retryJob } from "./developer";
-import { assignFirstBusinessOwner, auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
+import { assignFirstBusinessOwner, auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, changeStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended } from "./console";
 import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
 import { allowTestCaller, readyForTest, GO_LIVE_STEPS, goLive, onboardingStatus, setWorkingAlone, countryLocales, isLocale, resolveLocale, saveCountryLocales, suggestCountry, featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
 import { eq, sql } from "drizzle-orm";
@@ -211,6 +212,14 @@ export const getContext = createServerFn({ method: "GET" }).handler(async () => 
     gapsOn ? listTopics(tenantId) : Promise.resolve([]),
     templatesOn ? activeTemplates(tenantId) : Promise.resolve([]),
   ]);
+  const partner = me.platformRole === "partner";
+  const proposal = partner ? await myDraft(me.email, tenantId) : null;
+  if (proposal && versions[0]) {
+    const source = versions[0];
+    if (source.status === "draft") versions.shift();
+    versions.unshift({...source,status:"draft",id:proposal.id,profile:proposal.profile,note:proposal.note,resolvesGaps:proposal.gaps,
+      createdAt:proposal.at,createdBy:me.email,publishedBy:null,publishedAt:null,instructions:"",version:source.status==="draft"?source.version:source.version+1});
+  }
   // Topics still needing an answer, in the shape the overview and the answer flow use.
   const gaps = openTopics(topics).map((t) => ({
     topicId: t.id,
@@ -223,8 +232,9 @@ export const getContext = createServerFn({ method: "GET" }).handler(async () => 
   return {
     gapsOn,
     /** Tools the platform has switched on for this business (feature "tools.<name>"). */
-    availableTools: TOOL_CATALOG.filter((t) => featureOn(me, `tools.${t.name}`)).map((t) => t.name),
-    canEdit: can(me, "context:edit"),
+    partner, pendingReview: Boolean(proposal),
+    availableTools: partner ? [] : TOOL_CATALOG.filter((t) => featureOn(me, `tools.${t.name}`)).map((t) => t.name),
+    canEdit: partner || can(me, "context:edit"),
     canPublish: can(me, "context:publish"),
     gaps,
     topics,
@@ -253,7 +263,12 @@ export const saveContextDraft = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const { me, tenantId } = await requireActive("context:edit", data.profile.businessId);
+    const { me, tenantId } = await requireActive("context:read", data.profile.businessId);
+    if(me.platformRole==="partner"){
+      await submit(me.email,tenantId,{kind:"publish",profile:data.profile,note:data.note??null,gaps:data.resolvesGaps??[]});
+      return {ok:true};
+    }
+    if(!can(me,"context:edit")) throw new Error("Draft editing is restricted");
     const blocked = (data.enabledTools ?? []).filter((name) => !featureOn(me, `tools.${name}`));
     if (blocked.length) throw new Error(`Not available for this business: ${blocked.join(", ")}`);
     await saveDraft(tenantId, { ...data.profile, businessId: tenantId }, me.email, data.note || null, data.resolvesGaps, data.enabledTools);
@@ -369,7 +384,8 @@ export const setFollowUp = createServerFn({ method: "POST" })
       if (!people.some((p) => p.email === data.assignedTo)) throw new Error("Not a member of this business");
     }
     const sending = data.status === "to_call_back" ? { reason: `Sent from the inbox by ${me.email}` } : {};
-    await updateFollowUp(tenantId, data.callId, { status: data.status, note: data.note, assignedTo: data.assignedTo, ...(data.status === "to_call_back" && data.note === undefined ? sending : {}) });
+    if(me.platformRole==="partner" && me.active?.tenantId!==tenantId) throw new Error("Switch to this business first");
+    await updateFollowUp(tenantId, data.callId, { status: data.status, note: data.note, assignedTo: data.assignedTo, ...(data.status === "to_call_back" && data.note === undefined ? sending : {}) }, me.platformRole==="partner"?me.email:undefined);
     return { ok: true };
   });
 
@@ -438,13 +454,18 @@ export const createAdminBusiness = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const me = await requireAdmin("tenants:create");
+    const me = await requireAdmin("requests:submit");
     if ((await allTenants()).some((t) => t.id === data.id)) throw new Error("A business with that ID already exists");
+    if(me.platformRole==="partner"){
+      await submit(me.email,data.id,{kind:"create",input:{...data,planKey:"piloto"}});
+      return {ok:true,welcomed:false,pending:true};
+    }
+    if(!canPlatform(me,"tenants:create")) throw new Error("Not found");
     await createBusiness(data, me.email);
     // B8: a welcome email to the new owner, in the business's language.
     const welcomed = await emailOwners(pool, data.id, "welcome", { url: portalUrl("/sign-in") }, `welcome:${data.id}`).catch(() => 0);
     await audit(me.email, "create_business", data.id);
-    return { ok: true, welcomed: welcomed > 0 };
+    return { ok: true, pending:false, welcomed: welcomed > 0 };
   });
 
 // ---- Feature switches (P4). The console page comes in P8; this is the function it will call.
@@ -668,13 +689,8 @@ export const savePlatformStaff = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const me = await requireAdmin("platform_team:manage");
     if (data.email === me.email.toLowerCase()) throw new Error("You can't change your own platform role. Ask another platform owner.");
-    const staff = await platformStaffList();
-    const current = staff.find((s) => s.email === data.email);
-    if (current?.role === "platform_owner" && data.role !== "platform_owner" && staff.filter((s) => s.role === "platform_owner").length === 1)
-      throw new Error("The platform needs at least one platform owner");
     await ensureUser(data.email);
-    await upsertStaff(data.email, data.role, me.email);
-    await audit(me.email, `${current ? "platform_role" : "platform_staff_add"}:${data.email}=${data.role}`, null);
+    await changeStaff(data.email, data.role, me.email);
     return { ok: true };
   });
 
@@ -683,12 +699,7 @@ export const removePlatformStaff = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const me = await requireAdmin("platform_team:manage");
     if (data.email === me.email.toLowerCase()) throw new Error("You can't remove yourself. Ask another platform owner.");
-    const staff = await platformStaffList();
-    const current = staff.find((s) => s.email === data.email);
-    if (!current) throw new Error("Not found");
-    if (current.role === "platform_owner" && staff.filter((s) => s.role === "platform_owner").length === 1) throw new Error("The platform needs at least one platform owner");
-    await deleteStaff(data.email);
-    await audit(me.email, `platform_staff_remove:${data.email}`, null);
+    await changeStaff(data.email, null, me.email);
     return { ok: true };
   });
 
@@ -875,6 +886,7 @@ export const getUsage = createServerFn({ method: "GET" }).handler(async () => {
 
 export const getPlans = createServerFn({ method: "GET" }).handler(async () => {
   const me = await requireAdmin("tenants:read");
+  if(me.platformRole==="partner") throw new Error("Not found");
   const catalog = await withAdmin(pool, (db) => db.execute<{ key: string; name: string }>(sql`SELECT key, name FROM features ORDER BY key`));
   return { plans: await listPlans(), features: catalog.rows, canEdit: canPlatform(me, "billing:manage") };
 });
@@ -914,6 +926,7 @@ export const getBusinessPlan = createServerFn({ method: "GET" })
   .validator(tenantIdSchema)
   .handler(async ({ data }) => {
     const me = await requireAdmin("tenants:read");
+    if(me.platformRole==="partner") throw new Error("Not found");
     return { subscription: await subscriptionFor(data.tenantId), usage: await usageSummary(pool, data.tenantId), canEdit: canPlatform(me, "billing:manage") };
   });
 
@@ -1254,7 +1267,7 @@ export const getOnboarding = createServerFn({ method: "GET" }).handler(async () 
     canGoLive: can(me, "settings:edit"),
     canTest: can(me, "settings:edit") && readyForTest(status),
     can: {
-      knowledge: can(me, "context:edit"),
+      knowledge: me.platformRole==="partner" || can(me, "context:edit"),
       billing: can(me, "billing:change"),
       team: can(me, "team:manage"),
       numbers: can(me, "numbers:manage"),
@@ -1288,7 +1301,10 @@ export const getOnboardingBoard = createServerFn({ method: "GET" }).handler(asyn
 // publishes it with publishContext, so both stay one source of truth.
 
 export const getWizard = createServerFn({ method: "GET" }).validator(activeBusinessInput).handler(async ({ data }) => {
-  const { me, tenantId } = await requireActive("context:edit", data.tenantId);
+  const { me, tenantId } = await requireActive("context:read", data.tenantId);
+  const partner=me.platformRole==="partner";
+  if(!partner && !can(me,"context:edit")) throw new Error("Not found");
+  const proposal=partner? await myDraft(me.email,tenantId):null;
   const versions = await listVersions(tenantId);
   const draft = versions.find((v) => v.status === "draft");
   const live = versions.find((v) => v.status === "published");
@@ -1296,10 +1312,11 @@ export const getWizard = createServerFn({ method: "GET" }).validator(activeBusin
   const [row] = await withAdmin(pool, (db) => db.select({ wizardStep: schema.onboarding.wizardStep }).from(schema.onboarding).where(eq(schema.onboarding.subjectTenantId, tenantId)));
   const sub = await subscriptionFor(tenantId);
   return {
-    profile: (source?.profile ?? null) as z.infer<typeof profileSchema> | null,
+    partner,
+    profile: (proposal?.profile ?? source?.profile ?? null) as z.infer<typeof profileSchema> | null,
     hasDraft: Boolean(draft),
     liveVersion: live?.version ?? null,
-    step: row?.wizardStep ?? 0,
+    step: partner?0:row?.wizardStep ?? 0,
     plan: sub ? { name: sub.planName, status: sub.status } : null,
     canPublish: can(me, "context:publish"),
     canBilling: can(me, "billing:change"),
@@ -1490,3 +1507,23 @@ export const getKnowledgeInsights = createServerFn({ method: "GET" })
     const { knowledgeInsights } = await import("./insights");
     return knowledgeInsights(data.days);
   });
+
+export const listApprovals = createServerFn({method:"GET"}).handler(async()=>{
+  const me=await requireAdmin("requests:submit");
+  return queue(me.email,canPlatform(me,"requests:review"));
+});
+export const requestActivation = createServerFn({method:"POST"}).validator(tenantIdSchema).handler(async({data})=>{
+  const me=await requireAdmin("requests:submit");
+  if(me.platformRole!=="partner") throw new Error("Partner required");
+  await submit(me.email,data.tenantId,{kind:"activate"});
+  return {ok:true};
+});
+export const reviewRequest = createServerFn({method:"POST"}).validator(z.object({id:z.string().uuid(),approve:z.boolean()})).handler(async({data})=>{
+  const me=await requireAdmin("requests:review");
+  const {created}=await decide(data.id,me.email,data.approve);
+  if(created){
+    const sent=await emailOwners(pool,created,"welcome",{url:portalUrl("/sign-in")},`welcome:${created}`).catch(()=>0);
+    if(!sent) return "Approved. Welcome mail failed. Ask the owner to request a sign-in link.";
+  }
+  return data.approve?"Approved and applied":"Rejected";
+});

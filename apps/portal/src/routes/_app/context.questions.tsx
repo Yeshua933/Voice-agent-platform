@@ -89,7 +89,7 @@ function CallerQuestions() {
                     <TopicCard
                       key={topic.id}
                       topic={topic}
-                      canEdit={canEdit}
+                      canEdit={canEdit && !data.partner}
                       isAdded={topic.openIds.length > 0 && topic.openIds.every((id) => added.has(id))}
                       onAnswer={() => answer(topic)}
                       onDialog={(kind) => setDialog({ kind, topic })}

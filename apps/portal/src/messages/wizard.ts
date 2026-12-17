@@ -3,6 +3,10 @@ import { catalogue } from "../lib/i18n";
 
 const en = {
   title: "Set up your agent",
+  partnerIntro:"Complete all six steps in this tab. Your proposal is saved only when you submit it for platform owner review.",
+  partnerNext:"Continue",
+  partnerSubmit:"Submit for approval",
+  partnerSent:"Sent for review. The agent has not changed.",
   intro: "Six short steps. Everything saves as you go, so you can stop and come back. Nothing reaches callers until you publish at the end.",
   stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
   steps: ["Your business", "Hours and services", "Common questions", "Agent and greeting", "Plan", "Review and publish"],
@@ -20,6 +24,7 @@ const en = {
     locationHelp: "Leave empty if callers should not be told an address.",
     website: "Website",
     websiteHelp: "Optional. A full address, e.g. https://example.com",
+    phoneHelp:"Use the public business line, including country code. This does not assign an AI number, port a line or turn on forwarding.",
     phone: "Phone callers can use *",
   },
   hours: {
@@ -67,6 +72,10 @@ const en = {
 
 const es: typeof en = {
   title: "Configura tu agente",
+  partnerIntro:"Completa los seis pasos en esta pestaña. La propuesta se guarda al enviarla para revisión del dueño de la plataforma.",
+  partnerNext:"Continuar",
+  partnerSubmit:"Enviar a revisión",
+  partnerSent:"Propuesta enviada. El agente sigue sin cambios.",
   intro: "Seis pasos cortos. Todo se guarda conforme avanzas, así que puedes parar y volver. Nada llega a quien llama hasta que publiques al final.",
   stepOf: (n: number, total: number) => `Paso ${n} de ${total}`,
   steps: ["Tu negocio", "Horario y servicios", "Preguntas frecuentes", "Agente y saludo", "Plan", "Revisar y publicar"],
@@ -84,6 +93,7 @@ const es: typeof en = {
     locationHelp: "Déjala vacía si no quieres que el agente dé una dirección.",
     website: "Sitio web",
     websiteHelp: "Opcional. La dirección completa, p. ej. https://ejemplo.com",
+    phoneHelp:"Usa el teléfono público del negocio con código de país. Este campo no asigna un número al agente, no porta la línea ni activa el desvío.",
     phone: "Teléfono para quien llama *",
   },
   hours: {

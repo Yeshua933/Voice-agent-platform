@@ -47,7 +47,8 @@ export const consoleGroups: NavGroup[] = [
     label: m.console.groups.businesses,
     items: [
       { to: "/console/businesses", label: m.console.nav.businesses, icon: Building2, platformAnyOf: ["tenants:read"] },
-      { to: "/console/new", label: m.console.nav.new, icon: Plus, platformAnyOf: ["tenants:create"] },
+      { to: "/console/new", label: m.console.nav.new, icon: Plus, platformAnyOf: ["tenants:create", "requests:submit"] },
+      { to: "/console/approvals", label: "Approvals", icon: ListChecks, platformAnyOf: ["requests:review", "requests:submit"] },
       { to: "/console/onboarding", label: m.console.nav.onboarding, icon: Rocket, platformAnyOf: ["tenants:read"] },
       { to: "/console/languages", label: m.console.nav.languages, icon: Languages, platformAnyOf: ["tenants:create"] },
       { to: "/console/templates", label: m.console.nav.templates, icon: BookOpen, platformAnyOf: ["tenants:create"] },
@@ -92,6 +93,7 @@ export const consoleGroups: NavGroup[] = [
 ];
 
 export function consoleItemAllowed(shell: Shell, item: NavItem): boolean {
+  if(shell.platformRole==="partner" && item.to==="/console/plans") return false;
   return (item.platformAnyOf ?? []).some((p) => shell.platformPermissions.includes(p));
 }
 

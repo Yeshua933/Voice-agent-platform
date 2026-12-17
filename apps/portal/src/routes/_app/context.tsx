@@ -56,7 +56,7 @@ function KnowledgeFrame() {
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <h1 className="text-xl font-semibold">{m.title}</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{canEdit ? (canPublish ? m.intro : `${m.intro} ${m.draftOnly}`) : m.readOnly}</p>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{data.partner ? "Submit proposed changes for owner review. The live agent and shared draft stay unchanged until approval." : canEdit ? (canPublish ? m.intro : `${m.intro} ${m.draftOnly}`) : m.readOnly}</p>
         </div>
         <div className="flex gap-2">
           {live && <Badge tone="ok">{m.liveBadge(live.version)}</Badge>}

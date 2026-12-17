@@ -107,6 +107,9 @@ function Audit() {
               </Td>
               <Td>
                 <code className="break-all text-xs">{r.action}</code>
+                {r.prior && <details><summary className="cursor-pointer">Change history</summary>
+                  <div className="max-w-md whitespace-pre-wrap break-words text-xs">Before<br/>{r.prior}<br/>After<br/>{r.result}</div>
+                </details>}
               </Td>
             </Tr>
           ))}
