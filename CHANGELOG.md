@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 — Multi-select domain filters in `/console/docs`
+
+- Added multi-select domain filter chips (`All domains` + each visible domain with live counts) under the language filter in `/console/docs` (`apps/portal/src/components/docs/doc-viewer.tsx`, `apps/portal/src/lib/docs-filter.ts`, `apps/portal/src/messages/docs.ts`), combinable with search text and the `EN / ES / All` language filter plus a one-click **Clear filters** action.
+
 ## 2026-12-17 — Admin Console Spanish/English support and `/console/docs` language filter
 
 - Added full English (`en-US`) and Mexican Spanish (`es-MX`) support across the Admin Console navigation, breadcrumbs, notifications, `admin.ts`, `console.ts`, `layout.ts`, and `docs.ts`, enforced by `apps/portal/test/i18n.test.ts`.
