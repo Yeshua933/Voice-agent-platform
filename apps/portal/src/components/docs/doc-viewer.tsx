@@ -1,6 +1,7 @@
 // Reusable Markdown <-> HTML documentation viewer used by both `/help` and `/console/docs`.
-import { Check, ChevronDown, ChevronRight, Code2, Copy, Download, Eye, FileText, Printer, Search } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Code2, Copy, Download, Eye, FileText, Printer, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { countDocsByCategory, filterDocs, type DocLanguageFilter } from "../../lib/docs-filter";
 import { cn } from "../../lib/utils";
 import { docsMessages as m } from "../../messages/docs";
 import type { DocCategory, DocDetail, DocMeta } from "../../server/docs";
@@ -46,13 +47,24 @@ export function DocViewer({
   testId: string;
 }) {
   const [query, setQuery] = useState("");
-  const [langFilter, setLangFilter] = useState<"en" | "es" | "all">(grouped ? "en" : "all");
+  const [langFilter, setLangFilter] = useState<DocLanguageFilter>(grouped ? "en" : "all");
+  const [selectedDomains, setSelectedDomains] = useState<DocCategory[]>([]);
   const [mode, setMode] = useState<"html" | "markdown">("html");
   const [copied, setCopied] = useState(false);
   const [collapsed, setCollapsed] = useState<Partial<Record<DocCategory, boolean>>>({ customer_help: true });
 
   const toggleSection = (cat: DocCategory) => {
     setCollapsed((prev) => ({ ...prev, [cat]: !prev[cat] }));
+  };
+
+  const toggleDomain = (cat: DocCategory) => {
+    setSelectedDomains((prev) => (prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]));
+  };
+
+  const clearFilters = () => {
+    setQuery("");
+    setSelectedDomains([]);
+    setLangFilter(grouped ? "en" : "all");
   };
 
   const langCounts = useMemo(() => {
@@ -65,12 +77,18 @@ export function DocViewer({
     return { en, es, all: docs.length };
   }, [docs]);
 
-  const filtered = useMemo(() => {
-    const byLang = langFilter === "all" ? docs : docs.filter((d) => d.language === langFilter);
-    const q = query.trim().toLowerCase();
-    if (!q) return byLang;
-    return byLang.filter((d) => `${d.title} ${d.pathLabel} ${d.excerpt}`.toLowerCase().includes(q));
-  }, [docs, langFilter, query]);
+  const domainCounts = useMemo(() => countDocsByCategory(docs, langFilter), [docs, langFilter]);
+  const availableDomains = useMemo(
+    () => CATEGORY_ORDER.filter((cat) => (domainCounts[cat] ?? 0) > 0),
+    [domainCounts],
+  );
+
+  const filtered = useMemo(
+    () => filterDocs(docs, { query, language: langFilter, categories: selectedDomains }),
+    [docs, langFilter, query, selectedDomains],
+  );
+
+  const hasActiveFilters = query.trim().length > 0 || selectedDomains.length > 0 || (grouped && langFilter !== "en");
 
   const sections = useMemo(() => {
     if (!grouped) return [{ category: "customer_help" as DocCategory, items: filtered }];
@@ -155,14 +173,77 @@ export function DocViewer({
             </div>
           )}
 
-          <Card className="max-h-[70vh] overflow-y-auto p-2">
+          {grouped && availableDomains.length > 1 && (
+            <div className="space-y-1.5" role="group" aria-label={m.domainFilter.label} data-testid="docs-domain-filter">
+              <div className="flex flex-wrap gap-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedDomains([])}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors",
+                    selectedDomains.length === 0
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-surface text-muted-foreground hover:text-foreground",
+                  )}
+                  aria-pressed={selectedDomains.length === 0}
+                  data-testid="docs-domain-all"
+                >
+                  {m.domainFilter.all}
+                </button>
+                {availableDomains.map((cat) => {
+                  const active = selectedDomains.includes(cat);
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => toggleDomain(cat)}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors",
+                        active
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-surface text-muted-foreground hover:text-foreground",
+                      )}
+                      aria-pressed={active}
+                      data-testid={`docs-domain-${cat}`}
+                    >
+                      <span>{m.categoryShort[cat]}</span>
+                      <span className={cn("text-[10px] tabular-nums", active ? "opacity-90" : "opacity-65")}>
+                        {domainCounts[cat]}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {hasActiveFilters && (
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                  <span>{m.domainFilter.showing(filtered.length, langCounts[langFilter])}</span>
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline"
+                    data-testid="docs-clear-filters"
+                  >
+                    <X className="size-3" aria-hidden />
+                    {m.domainFilter.clear}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          <Card className="max-h-[65vh] overflow-y-auto p-2">
             {filtered.length === 0 ? (
               <p className="px-2 py-4 text-center text-xs text-muted-foreground">{m.emptyList}</p>
             ) : (
               <div className="space-y-2">
                 {sections.map((section) => {
                   const hasActive = section.items.some((d) => d.id === activeId);
-                  const isCollapsed = grouped && !query.trim() && !hasActive && Boolean(collapsed[section.category]);
+                  const isCollapsed =
+                    grouped &&
+                    !query.trim() &&
+                    selectedDomains.length === 0 &&
+                    !hasActive &&
+                    Boolean(collapsed[section.category]);
                   return (
                     <div key={section.category} className="space-y-1">
                       {grouped && (

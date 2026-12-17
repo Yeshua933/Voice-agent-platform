@@ -29,6 +29,12 @@ const en = {
     es: "Spanish",
     all: "All",
   },
+  domainFilter: {
+    label: "Filter by domain (multi-select)",
+    all: "All domains",
+    clear: "Clear filters",
+    showing: (shown: number, total: number) => `Showing ${shown} of ${total}`,
+  },
   langBadge: {
     en: "EN",
     es: "ES",
@@ -38,6 +44,18 @@ const en = {
     repo: "Repo",
     help: "Customer Help",
   },
+  categoryShort: {
+    overview: "Start",
+    business: "Business",
+    product: "Product",
+    design: "Design",
+    marketing: "Marketing",
+    operations: "Ops",
+    legal: "Legal",
+    financials: "Finance",
+    technical: "Tech",
+    customer_help: "Help",
+  } as Record<DocCategory, string>,
   categories: {
     overview: "Start here & roadmap",
     business: "Business model",
@@ -79,6 +97,12 @@ const es: typeof en = {
     es: "Español",
     all: "Todos",
   },
+  domainFilter: {
+    label: "Filtrar por dominio (selección múltiple)",
+    all: "Todos",
+    clear: "Limpiar filtros",
+    showing: (shown: number, total: number) => `Mostrando ${shown} de ${total}`,
+  },
   langBadge: {
     en: "EN",
     es: "ES",
@@ -87,6 +111,18 @@ const es: typeof en = {
     vault: "Vault",
     repo: "Repo",
     help: "Ayuda cliente",
+  },
+  categoryShort: {
+    overview: "Inicio",
+    business: "Negocio",
+    product: "Producto",
+    design: "Diseño",
+    marketing: "Marketing",
+    operations: "Ops",
+    legal: "Legal",
+    financials: "Finanzas",
+    technical: "Técnico",
+    customer_help: "Ayuda",
   },
   categories: {
     overview: "Inicio y hoja de ruta",

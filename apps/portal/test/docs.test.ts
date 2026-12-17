@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLATFORM_ROLE_PERMISSIONS } from "../src/lib/access";
+import { countDocsByCategory, filterDocs } from "../src/lib/docs-filter";
 import { listConsoleDocs, listHelpDocs, readConsoleDoc, readHelpDoc } from "../src/server/docs";
 
 test("customer help docs stay localized and block path traversal", () => {
@@ -62,4 +63,29 @@ test("console docs sort README first, include CHANGELOG, exclude private/, and e
   assert.equal(readConsoleDoc("project/financials/startup-investment-and-server-costs.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
   assert.equal(readConsoleDoc("project/technical/production-readiness.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
   assert.equal(readConsoleDoc("repo/deploy.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
+});
+
+test("docs multi-filter combines language, multiple domains, and search text", () => {
+  const docs = listConsoleDocs("platform_owner", PLATFORM_ROLE_PERMISSIONS.platform_owner);
+
+  // English-only filter excludes all Spanish docs.
+  const enOnly = filterDocs(docs, { language: "en" });
+  assert.ok(enOnly.length > 0);
+  assert.equal(enOnly.some((d) => d.language === "es"), false);
+
+  // Multi-domain selection returns docs from both selected domains and nothing else.
+  const marketingAndDesign = filterDocs(docs, { language: "en", categories: ["marketing", "design"] });
+  assert.ok(marketingAndDesign.some((d) => d.category === "marketing"));
+  assert.ok(marketingAndDesign.some((d) => d.category === "design"));
+  assert.ok(marketingAndDesign.every((d) => d.category === "marketing" || d.category === "design"));
+
+  // Combined search + multi-domain + language narrows accurately.
+  const narrowed = filterDocs(docs, { language: "en", categories: ["operations", "legal"], query: "onboarding" });
+  assert.ok(narrowed.some((d) => d.id === "project/operations/client-onboarding-sop.md"));
+  assert.ok(narrowed.every((d) => d.category === "operations" || d.category === "legal"));
+
+  // Category counts respect the selected language filter.
+  const esCounts = countDocsByCategory(docs, "es");
+  assert.ok((esCounts.customer_help ?? 0) >= 5);
+  assert.equal(esCounts.technical, undefined);
 });
