@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Call routing during setup
+
+- Setup businesses accept only the designated test caller for ten minutes. Enter the calling phone in Getting started after verifying the owner, plan, published knowledge, disclosure and active number. Go live requires an ended call on the current published version. Repeated clicks create one audit entry.
+
 ## 2026-12-16 — Onboarding reliability
 
 - Business setup, owner membership and signup verification now commit together. Signup requires a usable trial, and staff can still assign Piloto. Sign-in and signup report email delivery failures. Stored production emails omit authentication links.

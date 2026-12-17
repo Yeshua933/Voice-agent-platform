@@ -1,12 +1,14 @@
 // Getting started (billing plan B10): the business's onboarding steps on its Calls page, until it
 // goes live. Steps tick themselves from the business's data; links go where each step is done.
+import { useState } from "react";
+import { Input } from "../ui/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, Circle } from "lucide-react";
 import { fmt } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
 import { onboardingMessages as m } from "../../messages/onboarding";
-import { getOnboarding, goLiveBusiness, setOnboardingAlone } from "../../server/fns";
+import { enableTestCaller, getOnboarding, goLiveBusiness, setOnboardingAlone } from "../../server/fns";
 import { Button } from "../ui/button";
 import { toast } from "../ui/toaster";
 import { Card } from "../ui/card";
@@ -26,6 +28,36 @@ function action(key: string, can: Data["can"]) {
   if (key === "team" && can.team) return link("/settings/team", m.actions.team);
   if (key === "phone_number" && can.numbers) return link("/settings/numbers", m.actions.numbers);
   return null;
+}
+
+function TestCaller() {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  return (
+    <form className="w-full space-y-2 pl-6" onSubmit={async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const caller = String(new FormData(form).get("caller")).replace(/[ ()-]/g, "");
+      setBusy(true);
+      setMessage("");
+      try {
+        const result = await enableTestCaller({ data: { caller } });
+        setMessage(result.ok ? m.testReady : m.testError);
+        if (result.ok) form.reset();
+      } catch {
+        setMessage(m.testError);
+      } finally {
+        setBusy(false);
+      }
+    }}>
+      <label className="block text-sm" htmlFor="test-caller">{m.testLabel}</label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input className="max-w-56" type="tel" id="test-caller" name="caller" required placeholder="+529981234567" autoComplete="off" />
+        <Button size="sm" variant="secondary" type="submit" disabled={busy}>{m.testButton}</Button>
+      </div>
+      {message && <p role="status" className="text-sm">{message}</p>}
+    </form>
+  );
 }
 
 export function GettingStarted({ tenantId }: { tenantId: string | undefined }) {
@@ -52,6 +84,7 @@ export function GettingStarted({ tenantId }: { tenantId: string | undefined }) {
             {s.done ? <CheckCircle2 className="size-4 shrink-0 text-ok" aria-hidden /> : <Circle className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
             <span className={cn("min-w-0 flex-1", s.done && "text-muted-foreground line-through")}>{m.steps[s.key] ?? s.key}</span>
             {s.done && s.at ? <span className="text-xs text-muted-foreground">{m.doneBy(fmt.date(s.at))}</span> : action(s.key, d.can)}
+            {s.key === "test_call" && d.canTest && <TestCaller key={tenantId} />}
             {s.key === "team" && !s.done && d.can.team && (
               <label className="flex w-full items-center gap-2 pl-6 text-xs text-muted-foreground">
                 <Switch

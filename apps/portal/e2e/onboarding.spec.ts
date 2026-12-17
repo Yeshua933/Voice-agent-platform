@@ -84,6 +84,10 @@ test.describe.serial("onboarding", () => {
     await expect(card.locator("[data-step=test_call]")).toHaveAttribute("data-done", "false");
     await expect(op.getByTestId("go-live").getByRole("button", { name: "Empezar a atender" })).toBeDisabled();
 
+    await card.locator("#test-caller").fill("+15555550199");
+    await card.getByRole("button", { name: "Permitir llamadas de prueba" }).click();
+    await expect(card.getByRole("status").filter({ hasText: "Pruebas habilitadas" })).toBeVisible();
+
     // A replayed call to the assigned number (fake OpenAI, a real agent process) is the test call.
     await page.goto("/console/replay");
     await page.waitForLoadState("networkidle");

@@ -42,3 +42,9 @@ On upgrades, check existing owners before running the command. Existing staff ro
 ## Rollback
 
 Run `deploy/deploy.sh` with the previous image tag (stored in `/opt/voice-agent-platform/.deployed-image` before the change). The database volume `voice-agent-platform_pgdata` survives restarts and redeploys.
+
+## Test a setup business
+
+In the business portal, open Calls → Getting started. A verified business owner, published hours and services, a disclosure in the greeting, a ready plan and an active number are required. Enter the phone you will call from with its country code and choose **Allow test calls**. Call the assigned number within ten minutes with caller ID enabled. A new entry replaces the previous caller. The portal and agent must share the same `BETTER_AUTH_SECRET`. Only a keyed hash of the test number is stored for this check.
+
+The check relies on the caller ID presented by the carrier. It is a routing filter, not proof of identity. If forwarding changes caller ID, test the direct number first. For the local console replay use the fixture caller `+15555550199`. After publishing a new version during setup, finish a new test call on that version. Confirm the team step and choose **Go live** only after the business approves the answers and forwarding is ready. Existing live businesses retain their current routing.

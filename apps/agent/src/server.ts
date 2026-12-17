@@ -74,10 +74,11 @@ const server = createServer(async (req, res) => {
   }
   const openaiCallId = event.data.call_id;
   const number = calledNumber(event.data.sip_headers);
+  const caller = callerNumber(event.data.sip_headers);
 
   // Cost guard (B0): refuse before anything is recorded or accepted. Fails open: if the settings
   // cannot be read, the call goes ahead (a missed call costs the business more than a minute does).
-  const refusal = await guardRefusal(openaiCallId, callerNumber(event.data.sip_headers)).catch(() => null);
+  const refusal = await guardRefusal(openaiCallId, caller).catch(() => null);
   if (refusal) {
     console.warn(`Rejecting call ${openaiCallId}: ${refusal}`);
     await realtime.reject(openaiCallId).catch(() => console.error(`Could not reject call ${openaiCallId}`));
@@ -88,7 +89,7 @@ const server = createServer(async (req, res) => {
   let claim: Awaited<ReturnType<typeof claimCall>>;
   try {
     claim = number
-      ? await claimCall(pool, { openaiCallId, calledNumber: number, callerMasked: maskedCaller(event.data.sip_headers) })
+      ? await claimCall(pool, { openaiCallId, calledNumber: number, caller, callerMasked: maskedCaller(event.data.sip_headers) })
       : { kind: "unknown_number" };
   } catch {
     console.error(`Could not record call ${openaiCallId}`);
@@ -100,9 +101,9 @@ const server = createServer(async (req, res) => {
     res.writeHead(200).end();
     return;
   }
-  if (claim.kind === "unknown_number" || claim.kind === "no_published_context") {
+  if (claim.kind !== "claimed") {
     // Logged by ID only: never log phone numbers or caller details.
-    console.warn(`Rejecting call ${openaiCallId}: ${claim.kind === "unknown_number" ? "unknown called number" : "no published context"}`);
+    console.warn(`Rejecting call ${openaiCallId}: ${claim.kind}`);
     await realtime.reject(openaiCallId).catch(() => console.error(`Could not reject call ${openaiCallId}`));
     res.writeHead(200).end();
     return;
