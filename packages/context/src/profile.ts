@@ -19,6 +19,7 @@ export interface BusinessProfile {
   greetingDisclosure?: string;
   /** The language the agent speaks on calls. Empty: Mexican Spanish ("es-MX"). */
   language?: AgentLanguage;
+  englishOnRequest?: boolean;
   /** How the agent talks (see STYLE_WORDS). Empty: "professional", the original agent. */
   style?: AgentStyle;
   /** The type of business, e.g. "pest_control": picks its answer templates (K3). Not sent to the agent. */

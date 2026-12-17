@@ -13,6 +13,7 @@ export function AgentStylePicker({
   services,
   greetingDisclosure,
   language: rawLanguage,
+  englishOnRequest,
   style: rawStyle,
   disabled,
   onChange,
@@ -21,9 +22,10 @@ export function AgentStylePicker({
   services: readonly string[];
   greetingDisclosure?: string;
   language?: string;
+  englishOnRequest?: boolean;
   style?: string;
   disabled?: boolean;
-  onChange: (patch: { language?: AgentLanguage; style?: AgentStyle }) => void;
+  onChange: (patch: { englishOnRequest?: boolean; language?: AgentLanguage; style?: AgentStyle }) => void;
 }) {
   const language = agentLanguage({ language: rawLanguage as AgentLanguage });
   const style = agentStyle({ style: rawStyle as AgentStyle });
@@ -46,6 +48,12 @@ export function AgentStylePicker({
         </Select>
         <span className="block text-xs text-muted-foreground">{m.languageHelp}</span>
       </label>
+      {language === "es-MX" && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="englishOnRequest" disabled={disabled} checked={Boolean(englishOnRequest)} onChange={e => onChange({ englishOnRequest: e.target.checked })} />
+          {m.englishOnRequest}
+        </label>
+      )}
       <fieldset className="space-y-1.5">
         <legend className="text-sm font-medium">{m.style}</legend>
         <p className="text-xs text-muted-foreground">{m.styleHelp}</p>

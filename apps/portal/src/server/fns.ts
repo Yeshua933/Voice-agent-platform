@@ -180,6 +180,7 @@ export const profileSchema = z.object({
   greetingDisclosure: z.string().trim().max(300).optional(),
   // How the agent talks on calls; empty means Mexican Spanish and the original professional style.
   language: z.enum(AGENT_LANGUAGES).optional(),
+  englishOnRequest: z.boolean().optional(),
   style: z.enum(AGENT_STYLES).optional(),
   industry: z.string().trim().regex(/^[a-z0-9_]{1,40}$/).optional(),
   faqs: z

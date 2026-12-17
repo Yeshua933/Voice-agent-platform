@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 — English on request
+
+- Spanish-first agents can switch to English on request. The option is off by default in Setup and Knowledge. Bilingual calls omit the single-language transcription hint. Added a fictional hotel chain walkthrough for private presentations.
+
 ## 2026-12-17 — Business Partner and owner approvals
 
 - Partners can review customer calls, manage follow-ups and prepare pilot onboarding and knowledge changes across businesses. Platform owners review pilot creation, publication and activation in Console → Approvals. Partner submissions remain separate from shared drafts and live routing.

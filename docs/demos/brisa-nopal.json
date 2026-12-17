@@ -1,0 +1,78 @@
+{
+  "businessId": "brisa-nopal-demo",
+  "name": "Hoteles Brisa Nopal",
+  "location": "Cadena ficticia en México con tres hoteles de demostración en Cancún, Playa del Carmen y Mérida",
+  "website": "",
+  "publicPhone": "Sin línea pública. Demostración privada",
+  "publishedHours": "Recepción las 24 horas, todos los días. Entrada a partir de las 15:00 y salida hasta las 12:00, hora local de cada hotel",
+  "services": [
+    "Orientación para elegir hotel",
+    "Información de habitaciones y servicios",
+    "Horarios de llegada, desayuno y salida",
+    "Políticas de mascotas, accesibilidad y traslados"
+  ],
+  "sectors": [
+    "Viajes en familia",
+    "Parejas",
+    "Viajes de negocios"
+  ],
+  "industry": "hotel",
+  "language": "es-MX",
+  "englishOnRequest": true,
+  "style": "warm",
+  "greetingDisclosure": "Esta es una demostración ficticia. La llamada se transcribe. No comparta datos personales.",
+  "faqs": [
+    {
+      "question": "¿Qué hotel me recomiendan?",
+      "answer": "Mar, en Cancún, es ideal para familias y playa. Patio, en Playa del Carmen, es solo para adultos. Ceiba, en Mérida, tiene espacios de trabajo. ¿Qué tipo de viaje tiene en mente?"
+    },
+    {
+      "question": "¿Qué incluye Mar en Cancún?",
+      "answer": "Tiene acceso a la playa, alberca infantil y habitaciones familiares para dos adultos y dos menores de hasta 12 años. El desayuno está incluido."
+    },
+    {
+      "question": "¿Qué ofrece Patio en Playa del Carmen?",
+      "answer": "Es para huéspedes de 18 años en adelante. Tiene terraza con alberca y bicicletas de cortesía sujetas a disponibilidad. El desayuno se paga aparte."
+    },
+    {
+      "question": "¿Qué ofrece Ceiba en Mérida?",
+      "answer": "Tiene un patio con jardín, wifi incluido y sala de trabajo de 7 de la mañana a 9 de la noche. El desayuno está incluido."
+    },
+    {
+      "question": "¿A qué hora sirven el desayuno?",
+      "answer": "En los tres hoteles se sirve de 7 a 11 de la mañana, hora local."
+    },
+    {
+      "question": "¿Puedo llegar antes de las tres?",
+      "answer": "La entrada anticipada depende de disponibilidad. Los tres hoteles ofrecen resguardo de equipaje el día de llegada."
+    },
+    {
+      "question": "¿Puedo viajar con mi perro?",
+      "answer": "Solo Ceiba admite un perro de hasta 10 kilos por habitación, con autorización previa. No puedo confirmar un lugar ni el costo."
+    },
+    {
+      "question": "¿Hay habitaciones accesibles?",
+      "answer": "Mar y Ceiba cuentan con habitaciones de acceso sin escalones. Hay que confirmar disponibilidad y necesidades específicas con recepción."
+    },
+    {
+      "question": "¿Incluyen el traslado del aeropuerto?",
+      "answer": "Ninguna propiedad incluye traslado. No puedo cotizar ni programar transporte."
+    },
+    {
+      "question": "¿Cuánto cuesta una habitación y pueden reservarla?",
+      "answer": "Es una demostración sin acceso a tarifas ni inventario real. No puedo crear, modificar ni cancelar reservaciones, cobrar ni recibir datos personales."
+    },
+    {
+      "question": "¿Qué política de cancelación tienen?",
+      "answer": "Depende de la tarifa contratada. Consulte las condiciones de su confirmación. No comparta aquí su número de reserva."
+    },
+    {
+      "question": "¿Dónde está el hotel exactamente?",
+      "answer": "Son hoteles ficticios para esta demostración. No hay una dirección real, sitio de venta ni teléfono público."
+    },
+    {
+      "question": "Can we speak English?",
+      "answer": "Of course. Which hotel would you like to hear about, Mar in Cancún, Patio in Playa del Carmen or Ceiba in Mérida?"
+    }
+  ]
+}

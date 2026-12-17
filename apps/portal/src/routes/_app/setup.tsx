@@ -47,6 +47,7 @@ interface Form {
   sectors: string;
   faqs: Array<{ question: string; answer: string }>;
   greetingDisclosure: string;
+  englishOnRequest: boolean;
   language: string;
   style: string;
 }
@@ -62,6 +63,7 @@ function toForm(p: BusinessProfile | null): Form {
     sectors: (p?.sectors ?? []).join("\n"),
     faqs: [...(p?.faqs ?? [])],
     greetingDisclosure: p?.greetingDisclosure ?? "",
+    englishOnRequest: Boolean(p?.englishOnRequest),
     language: p?.language ?? "",
     style: p?.style ?? "",
   };
@@ -82,6 +84,7 @@ function toProfile(f: Form, businessId: string): DraftProfile {
     sectors: lines(f.sectors),
     faqs: f.faqs.filter((q) => q.question.trim() && q.answer.trim()),
     greetingDisclosure: f.greetingDisclosure.trim() || undefined,
+    ...(f.englishOnRequest && f.language !== "en-US" ? { englishOnRequest: true } : {}),
     language: (f.language || undefined) as AgentLanguage | undefined,
     style: (f.style || undefined) as AgentStyle | undefined,
   };
@@ -273,6 +276,7 @@ function BusinessWizard({ tenantId }: { tenantId: string }) {
               services={lines(form.services)}
               greetingDisclosure={form.greetingDisclosure}
               language={form.language}
+              englishOnRequest={form.englishOnRequest}
               style={form.style}
               onChange={(patch) => set(patch)}
             />
