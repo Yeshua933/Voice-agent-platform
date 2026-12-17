@@ -4,10 +4,9 @@
 // account per email, and one trial per email domain (per address for webmail) and per phone.
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { and, eq, gt, sql } from "drizzle-orm";
-import { isLocale, schema, withAdmin } from "@vap/db";
+import { isLocale, schema, withAdmin, type Db } from "@vap/db";
 import { portalUrl, sendEmail } from "@vap/mail";
 import { createBusiness } from "./admin";
-import { authPool } from "./auth";
 import { pool } from "./db";
 
 const { platformSettings, plans, signupRequests } = schema;
@@ -44,20 +43,28 @@ const domainOf = (email: string) => email.split("@")[1] ?? "";
 export class SignupRefused extends Error {}
 
 /** Is a trial for this email (its domain, for company domains) or phone already taken? */
-async function trialTaken(email: string, phone: string): Promise<boolean> {
+async function trialTaken(db: Db, email: string, phone: string): Promise<boolean> {
   const domain = domainOf(email);
   const sameDomain = FREE_EMAIL.has(domain) ? sql`lower(email) = ${email}` : sql`email_domain = ${domain}`;
-  const res = await withAdmin(pool, (db) =>
-    db.execute<{ n: number }>(sql`
+  const res = await db.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n FROM signup_requests
-       WHERE verified_at IS NOT NULL AND (${sameDomain} OR phone = ${phone})`),
-  );
+       WHERE verified_at IS NOT NULL AND (${sameDomain} OR phone = ${phone})`);
   return (res.rows[0]?.n ?? 0) > 0;
 }
 
-async function hasAccount(email: string): Promise<boolean> {
-  const res = await withAdmin(pool, (db) => db.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM "user" WHERE lower(email) = ${email}`));
-  return (res.rows[0]?.n ?? 0) > 0;
+async function hasAccount(db: Db, email: string): Promise<boolean> {
+  const res = await db.execute(sql`SELECT 1 FROM "user" WHERE lower(email) = ${email}`);
+  return Boolean(res.rowCount);
+}
+
+export async function trialPlan(db: Db) {
+  // The production stack has no fake checkout service. Pilots are assigned by staff.
+  if (import.meta.env.PROD && process.env.BILLING_PROVIDER !== "stripe") return null;
+  const [plan] = await db.select({ key: plans.key }).from(plans)
+    .where(and(eq(plans.public, true), eq(plans.active, true), eq(plans.placeholder, false),
+      gt(plans.trialDays, 0), gt(plans.priceMxn, "0")))
+    .orderBy(plans.sort, plans.key).limit(1);
+  return plan;
 }
 
 export interface SignupInput {
@@ -83,8 +90,11 @@ export async function requestSignup(input: SignupInput, ip: string, locale: stri
   );
   const c = counts.rows[0]!;
   if (c.ip >= SIGNUP_LIMITS.perIpPerHour || c.email >= SIGNUP_LIMITS.perEmailPerDay) throw new SignupRefused("too_many");
-  if (await hasAccount(email)) throw new SignupRefused("has_account");
-  if (await trialTaken(email, input.phone)) throw new SignupRefused("trial_taken");
+  await withAdmin(pool, async (db) => {
+    if (!(await trialPlan(db))) throw new SignupRefused("unavailable");
+    if (await hasAccount(db, email)) throw new SignupRefused("has_account");
+    if (await trialTaken(db, email, input.phone)) throw new SignupRefused("trial_taken");
+  });
 
   const token = randomBytes(32).toString("base64url");
   const lang = isLocale(locale) ? locale : "en-US";
@@ -100,7 +110,7 @@ export async function requestSignup(input: SignupInput, ip: string, locale: stri
       tokenHash: sha256(token),
     }),
   );
-  await sendEmail(pool, {
+  const sent = await sendEmail(pool, {
     to: email,
     template: "signup_verify",
     locale: lang,
@@ -108,6 +118,7 @@ export async function requestSignup(input: SignupInput, ip: string, locale: stri
     dedupeKey: `signup:${sha256(token)}`,
     secretUrl: true,
   });
+  if (!sent) throw new SignupRefused("delivery");
 }
 
 function slug(name: string): string {
@@ -123,31 +134,20 @@ function slug(name: string): string {
 
 /** The email is proven: create the business and its owner. Returns the owner's email. */
 export async function completeSignup(token: string): Promise<{ email: string; tenantId: string }> {
-  const [req] = await withAdmin(pool, (db) =>
-    db
-      .select()
-      .from(signupRequests)
-      .where(and(eq(signupRequests.tokenHash, sha256(token)), gt(signupRequests.createdAt, new Date(Date.now() - SIGNUP_LIMITS.tokenHours * 3_600_000)))),
-  );
-  if (!req) throw new SignupRefused("link_invalid");
-  // One use only: the link signs the owner in, so it must not keep working after that.
-  if (req.verifiedAt) throw new SignupRefused("link_invalid");
-  // Checked again: two links could have been requested before either was used.
-  if ((await hasAccount(req.email)) || (await trialTaken(req.email, req.phone))) throw new SignupRefused("trial_taken");
-
-  // Self-serve businesses start on the first public plan, as a free trial they start themselves
-  // on the Billing page (no card, nothing charged on its own).
-  const [plan] = await withAdmin(pool, (db) =>
-    db.select({ key: plans.key }).from(plans).where(and(eq(plans.public, true), eq(plans.active, true), sql`${plans.trialDays} > 0`)).orderBy(plans.placeholder, plans.sort).limit(1),
-  );
-  // Self-serve never gets the free pilot plan; without a plan that has a trial, sign-up is closed.
-  if (!plan) throw new SignupRefused("closed");
-  const claimed = await withAdmin(pool, (db) =>
-    db.update(signupRequests).set({ verifiedAt: new Date() }).where(and(eq(signupRequests.id, req.id), sql`${signupRequests.verifiedAt} IS NULL`)).returning({ id: signupRequests.id }),
-  );
-  if (!claimed[0]) throw new SignupRefused("link_invalid");
-  const tenantId = slug(req.businessName);
-  try {
+  return withAdmin(pool, async (db) => {
+    const [req] = await db.select().from(signupRequests)
+      .where(and(eq(signupRequests.tokenHash, sha256(token)), gt(signupRequests.createdAt, new Date(Date.now() - SIGNUP_LIMITS.tokenHours * 3_600_000))))
+      .for("update");
+    if (!req || req.verifiedAt) throw new SignupRefused("link_invalid");
+    // Serialize competing verifications for the same company or phone, even for distinct tokens.
+    const domain = domainOf(req.email);
+    const identity = FREE_EMAIL.has(domain) ? req.email : domain;
+    await db.execute(sql`SELECT pg_advisory_xact_lock(1, hashtext(${identity}))`);
+    await db.execute(sql`SELECT pg_advisory_xact_lock(2, hashtext(${req.phone}))`);
+    if ((await hasAccount(db, req.email)) || (await trialTaken(db, req.email, req.phone))) throw new SignupRefused("trial_taken");
+    const plan = await trialPlan(db);
+    if (!plan) throw new SignupRefused("unavailable");
+    const tenantId = slug(req.businessName);
     await createBusiness(
       {
         id: tenantId,
@@ -160,15 +160,11 @@ export async function completeSignup(token: string): Promise<{ email: string; te
         locale: req.locale,
       },
       `self-serve:${req.email}`,
+      { db },
     );
-  } catch (error) {
-    // Nothing was created: release the request so the person can try again.
-    await withAdmin(pool, (db) => db.update(signupRequests).set({ verifiedAt: null }).where(eq(signupRequests.id, req.id)));
-    throw error;
-  }
-  await authPool.query(`UPDATE "user" SET "emailVerified" = true WHERE lower("email") = lower($1)`, [req.email]);
-  await withAdmin(pool, (db) => db.update(signupRequests).set({ subjectTenantId: tenantId }).where(eq(signupRequests.id, req.id)));
-  return { email: req.email, tenantId };
+    await db.update(signupRequests).set({ verifiedAt: new Date(), subjectTenantId: tenantId }).where(eq(signupRequests.id, req.id));
+    return { email: req.email, tenantId };
+  });
 }
 
 /** Requests for the console: the latest, with their outcome. */

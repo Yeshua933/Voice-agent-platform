@@ -46,9 +46,11 @@ function SignUp() {
             </span>
           </div>
           <h1 className="text-2xl font-semibold">{m.title}</h1>
-          <p className="text-sm text-muted-foreground">{m.subtitle}</p>
+          <p className="text-sm text-muted-foreground">{options.available ? m.subtitle : m.reasons.unavailable}</p>
         </div>
-        {sent ? (
+        {!options.available ? (
+          <Link to="/sign-in" className="block text-center font-medium text-primary hover:underline">{m.signIn}</Link>
+        ) : sent ? (
           <div className="flex gap-3 rounded-md bg-primary-soft p-4 text-sm" role="status" data-testid="signup-sent">
             <MailCheck className="size-5 shrink-0 text-primary" aria-hidden />
             {m.sent(sent)}

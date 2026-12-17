@@ -56,15 +56,18 @@ export interface EmailInput {
   secretUrl?: boolean;
 }
 
-/** Render and keep one email. Returns false when it was already sent for this key. */
+/** Render the stored copy separately so HTML escaping cannot preserve a secret URL. */
+export function outboxCopy(input: EmailInput, production: boolean) {
+  const secret = input.secretUrl || input.template === "sign_in_link" || input.template === "signup_verify";
+  return render(input.template, input.locale, production && secret ? { ...input.data, url: "#" } : input.data);
+}
+
+/** Returns false on duplicate or failed delivery. */
 export async function sendEmail(pool: pg.Pool, input: EmailInput): Promise<boolean> {
   const provider = mailProvider();
   const rendered = render(input.template, input.locale, input.data);
   const { subject } = rendered;
-  // A sign-in link is a key to the account: outside development the outbox never keeps it.
-  const hide = input.secretUrl && process.env.NODE_ENV === "production" && input.data.url;
-  const text = hide ? rendered.text.replaceAll(input.data.url!, "[link hidden]") : rendered.text;
-  const html = hide ? rendered.html.replaceAll(input.data.url!, "#") : rendered.html;
+  const { text, html } = outboxCopy(input, process.env.NODE_ENV === "production");
   const rows = await withAdmin(pool, (db) =>
     db
       .insert(emailOutbox)
@@ -95,6 +98,7 @@ export async function sendEmail(pool: pg.Pool, input: EmailInput): Promise<boole
       console.error(`email ${input.template} to recipient failed: ${update.error}`);
     }
     await withAdmin(pool, (db) => db.update(emailOutbox).set(update).where(sql`${emailOutbox.id} = ${rows[0]!.id}`));
+    return update.status === "sent";
   }
   return true;
 }

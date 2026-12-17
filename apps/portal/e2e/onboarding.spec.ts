@@ -17,10 +17,29 @@ test.afterAll(async () => fake.close());
 const stage = async (id: string) => (await sql<{ stage: string }>("SELECT stage FROM onboarding WHERE subject_tenant_id = $1", [id]))[0]?.stage;
 
 test.describe.serial("onboarding", () => {
+  test("a failed organization insert rolls back the whole business and number", async ({ page }) => {
+    await signIn(page, ADMIN);
+    await sql(`INSERT INTO "organization" (id, name, slug, "createdAt") VALUES ('collision', 'Collision', 'collision', now())`);
+    try {
+      await page.goto("/console/new");
+      await page.waitForLoadState("networkidle");
+      await expect(page.locator("select[name=planKey] option[value=basico]")).toHaveCount(0);
+      for (const [name, value] of Object.entries({ id: "collision", name: "Collision", phone: "+529981110701", ownerEmail: "owner@collision.test" })) {
+        await page.locator(`input[name=${name}]`).fill(value);
+      }
+      await page.getByRole("button", { name: "Create business" }).click();
+      await expect(page.locator('[data-testid="new-business"] [role="status"]')).toBeVisible();
+      expect(await sql("SELECT 1 FROM tenants WHERE id = 'collision'")).toEqual([]);
+      expect(await sql("SELECT 1 FROM phone_numbers WHERE e164 = '+529981110701'")).toEqual([]);
+    } finally {
+      await sql(`DELETE FROM "organization" WHERE id = 'collision'`);
+    }
+  });
+
   test("staff create a business; the owner follows the checklist and the wizard; a test call; go live", async ({ page, browser }) => {
     test.setTimeout(180_000);
     await signIn(page, ADMIN);
-    await createBusiness(page, { id: "arranque", name: "Arranque Plomería", phone: "+529981110700", owner: "duena@arranque.test" });
+    await createBusiness(page, { id: "arranque", name: "Arranque Plomería", phone: "+529981110700", owner: "Duena@Arranque.test" });
     expect(await stage("arranque")).toBe("setup");
     await page.goto("/console/onboarding");
     await expect(page.locator("[data-tenant=arranque]")).toContainText("Setting up");
@@ -118,6 +137,16 @@ test.describe.serial("onboarding", () => {
     await page.getByLabel(/Invite codes/).fill("SOCIO-2026");
     await page.getByTestId("signup-settings").getByRole("button", { name: "Save" }).click();
     await expect.poll(async () => (await sql<{ v: { inviteCodes: string[] } }>("SELECT value AS v FROM platform_settings WHERE key = 'signup'"))[0]?.v.inviteCodes).toEqual(["SOCIO-2026"]);
+
+    // A placeholder trial must not let a user create a business they cannot activate.
+    const offered = await sql<{ key: string }>("UPDATE plans SET public = false WHERE public AND NOT placeholder RETURNING key");
+    try {
+      await sp.goto("/sign-up?code=SOCIO-2026");
+      await expect(sp.getByText(/Las pruebas gratis no están disponibles/)).toBeVisible();
+      await expect(sp.getByTestId("signup-form")).toHaveCount(0);
+    } finally {
+      await sql("UPDATE plans SET public = true WHERE key = ANY($1)", [offered.map((p) => p.key)]);
+    }
 
     // Nothing is created until the emailed link is opened; it works once.
     await submit(sp, { business: "Taller Ruiz", email: "ruiz@taller.test", phone: "+529981230000", code: "SOCIO-2026" });

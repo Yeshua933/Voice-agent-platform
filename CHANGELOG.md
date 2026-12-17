@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Onboarding reliability
+
+- Business setup, owner membership and signup verification now commit together. Signup requires a usable trial, and staff can still assign Piloto. Sign-in and signup report email delivery failures. Stored production emails omit authentication links.
+
 ## Unreleased — 2026-12-16 (first platform owner)
 
 - Run the one-time `bootstrap-owner` command on the server to create the first platform owner. Sign-in now reads roles only from `platform_staff`. Existing staff keep their roles and `PLATFORM_ADMIN_EMAILS` no longer grants or restores access. Failed email links explain how to retry or create a business account.
