@@ -1,5 +1,5 @@
 // Reusable Markdown <-> HTML documentation viewer used by both `/help` and `/console/docs`.
-import { Check, Code2, Copy, Download, Eye, FileText, Printer, Search } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Code2, Copy, Download, Eye, FileText, Printer, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cn } from "../../lib/utils";
 import { docsMessages as m } from "../../messages/docs";
@@ -48,6 +48,11 @@ export function DocViewer({
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<"html" | "markdown">("html");
   const [copied, setCopied] = useState(false);
+  const [collapsed, setCollapsed] = useState<Partial<Record<DocCategory, boolean>>>({ customer_help: true });
+
+  const toggleSection = (cat: DocCategory) => {
+    setCollapsed((prev) => ({ ...prev, [cat]: !prev[cat] }));
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -113,37 +118,58 @@ export function DocViewer({
             {filtered.length === 0 ? (
               <p className="px-2 py-4 text-center text-xs text-muted-foreground">{m.emptyList}</p>
             ) : (
-              <div className="space-y-3">
-                {sections.map((section) => (
-                  <div key={section.category} className="space-y-1">
-                    {grouped && (
-                      <div className="px-2 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        {m.categories[section.category]}
-                      </div>
-                    )}
-                    <ul className="space-y-0.5">
-                      {section.items.map((doc) => {
-                        const selected = doc.id === activeId;
-                        return (
-                          <li key={doc.id}>
-                            <button
-                              type="button"
-                              onClick={() => onSelect(doc.id)}
-                              className={cn(
-                                "flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
-                                selected ? "bg-primary/10 font-medium text-primary" : "text-foreground hover:bg-muted/60",
-                              )}
-                              data-testid={`doc-item-${doc.id}`}
-                            >
-                              <FileText className="mt-0.5 size-3.5 shrink-0 opacity-70" aria-hidden />
-                              <span className="min-w-0 flex-1 leading-snug">{doc.title}</span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ))}
+              <div className="space-y-2">
+                {sections.map((section) => {
+                  const hasActive = section.items.some((d) => d.id === activeId);
+                  const isCollapsed = grouped && !query.trim() && !hasActive && Boolean(collapsed[section.category]);
+                  return (
+                    <div key={section.category} className="space-y-1">
+                      {grouped && (
+                        <button
+                          type="button"
+                          onClick={() => toggleSection(section.category)}
+                          className="flex w-full items-center justify-between rounded px-2 py-1 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                          aria-expanded={!isCollapsed}
+                        >
+                          <span className="flex items-center gap-1">
+                            {isCollapsed ? (
+                              <ChevronRight className="size-3 shrink-0" aria-hidden />
+                            ) : (
+                              <ChevronDown className="size-3 shrink-0" aria-hidden />
+                            )}
+                            {m.categories[section.category]}
+                          </span>
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums">
+                            {section.items.length}
+                          </span>
+                        </button>
+                      )}
+                      {!isCollapsed && (
+                        <ul className="space-y-0.5">
+                          {section.items.map((doc) => {
+                            const selected = doc.id === activeId;
+                            return (
+                              <li key={doc.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => onSelect(doc.id)}
+                                  className={cn(
+                                    "flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
+                                    selected ? "bg-primary/10 font-medium text-primary" : "text-foreground hover:bg-muted/60",
+                                  )}
+                                  data-testid={`doc-item-${doc.id}`}
+                                >
+                                  <FileText className="mt-0.5 size-3.5 shrink-0 opacity-70" aria-hidden />
+                                  <span className="min-w-0 flex-1 leading-snug">{doc.title}</span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </Card>
@@ -157,8 +183,16 @@ export function DocViewer({
           ) : (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                <div className="min-w-0">
-                  <div className="truncate text-xs text-muted-foreground">{activeDoc.pathLabel}</div>
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  {grouped && (
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                      {m.categories[activeDoc.category]}
+                    </span>
+                  )}
+                  <span className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground">
+                    {m.sources[activeDoc.source]}
+                  </span>
+                  <span className="truncate text-xs text-muted-foreground">{activeDoc.pathLabel}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <div className="inline-flex rounded-md border border-border bg-muted/40 p-0.5" role="group" aria-label="View format">

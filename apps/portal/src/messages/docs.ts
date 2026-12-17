@@ -23,6 +23,11 @@ const en = {
   exportHtml: "Export HTML",
   exported: "Downloaded standalone HTML file.",
   print: "Print",
+  sources: {
+    vault: "Vault",
+    repo: "Repo",
+    help: "Customer Help",
+  },
   categories: {
     overview: "Start here & roadmap",
     business: "Business model",
@@ -55,6 +60,11 @@ const es: typeof en = {
   exportHtml: "Exportar HTML",
   exported: "Archivo HTML descargado.",
   print: "Imprimir",
+  sources: {
+    vault: "Vault",
+    repo: "Repo",
+    help: "Ayuda cliente",
+  },
   categories: {
     overview: "Inicio y hoja de ruta",
     business: "Modelo de negocio",

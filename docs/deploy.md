@@ -1,8 +1,8 @@
 # Deploying to the Lightsail host
 
-How to run the agent, portal, scoring worker and Postgres in production on the shared Lightsail host at `voice.whitetower.app`. The plan, the decisions and the cutover live in the vault note `SyncedProjects/voice-agent-platform/infrastructure/deploy-plan.md`.
+How to run the agent, portal, scoring worker and Postgres in production on the shared Lightsail host (4 GB RAM, 2 vCPU) at `voice.whitetower.app`. The full deployment plan, host sizing, and cutover checklist live in Vault note `SyncedProjects/voice-agent-platform/technical/infrastructure/deploy-plan.md` (synced locally at `docs/project/technical/infrastructure/deploy-plan.md`).
 
-**Verified 2026-12-16** — The first platform owner was provisioned inside the running container and verified by email. Production deployed [PR #66](https://github.com/Yeshua933/Voice-agent-platform/pull/66), [PR #67](https://github.com/Yeshua933/Voice-agent-platform/pull/67) and [PR #68](https://github.com/Yeshua933/Voice-agent-platform/pull/68). The portal, agent, worker and database were running. A production voice call and webhook cutover remain unverified.
+**Verified 2026-12-17** — Production is deployed on Lightsail through [PR #79](https://github.com/Yeshua933/Voice-agent-platform/pull/79) (`Business Partner` + approvals, `English on request`, 20-FAQ `Hoteles Brisa Nopal` demo + `load-demo-draft`, configurable `/dashboard`, `/console/docs` + `/help` + startup domain layout, production email + password sign-in with `/reset-password`, and live Resend email delivery). Public `/health`, `/sign-in`, and `/reset-password` return `200`; protected `/dashboard`, `/console/docs`, and `/help` redirect signed-out requests (`307`). Production OpenAI webhook cutover and a live production telephone call remain pending final sign-off.
 
 **Earlier local check** — Checked with a local Podman run of the image: migrations ran, `/health` answered 200, the portal served `/sign-in`, the worker started with the fake reviewer. Memory at idle: agent about 115 MB, portal about 145 MB, worker about 95 MB, Postgres about 45 MB.
 
@@ -56,3 +56,21 @@ The check relies on the caller ID presented by the carrier. It is a routing filt
 A migration marked older businesses live. Check the onboarding board before forwarding calls. For an imported live business with no recorded calls, a platform owner can choose **Move to setup** in Console → Onboarding. Confirming this action blocks ordinary calls until the business goes live again.
 
 If the organization has zero members, open Console → Businesses → the business → Users and roles. Enter a verified portal email, review the address and business, then choose **Assign owner**. This grants business access only. Both recovery actions are audited. Use the existing team settings for organizations that already have members.
+
+## Load or refresh a demo draft on production
+
+To update a demo business's Knowledge draft and default Dashboard configuration from a checked-in JSON profile without auto-publishing:
+
+```sh
+cd /opt/voice-agent-platform
+docker compose -f docker-compose.prod.yml exec -T portal node --import tsx /app/packages/db/scripts/cli.ts load-demo-draft brisa-nopal-demo /app/docs/demos/brisa-nopal.json
+```
+
+Review and publish the draft from the portal before testing calls.
+
+## Password setup for invited users
+
+Production enables email + password sign-in for invited/provisioned accounts while keeping public self-signup off. After inviting a partner or client owner in Console → Team or Settings → Team:
+
+1. They can click **Set or forgot password?** on `https://voice.whitetower.app/sign-in` to receive a Resend password setup link for `/reset-password`.
+2. Or sign in once via magic link and open **Account menu → Set or change password** to create their password directly inside the portal.
