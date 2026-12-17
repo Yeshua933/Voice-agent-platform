@@ -38,3 +38,12 @@ test("only tools in the catalog can be turned on", () => {
   assert.deepEqual(enabledToolDefinitions(["test_lookup", "not_a_tool"]).map((t) => t.name), ["test_lookup"]);
   assert.ok(TOOL_CATALOG.every((t) => typeof t.parameters === "object"));
 });
+
+test("English on request keeps a Spanish greeting, factual restrictions and existing defaults", () => {
+  const profile = { ...fumifaster, englishOnRequest: true };
+  assert.equal(greeting(profile).response.instructions, greeting(fumifaster).response.instructions);
+  assert.equal(buildInstructions({ ...fumifaster, englishOnRequest: false }), buildInstructions(fumifaster));
+  assert.match(buildInstructions(profile), /cambia a inglés/);
+  assert.match(buildInstructions(profile), /No inventes precios/);
+  assert.doesNotMatch(buildInstructions({ ...profile, language: "en-US" }), /cambia a inglés/);
+});

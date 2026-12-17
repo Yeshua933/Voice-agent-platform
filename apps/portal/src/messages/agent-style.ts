@@ -3,6 +3,7 @@
 import { catalogue } from "../lib/i18n";
 
 const en = {
+  englishOnRequest: "Switch to English when the caller asks",
   language: "Language the agent speaks",
   languageHelp: "Callers hear this language, whatever language this portal shows.",
   languages: { "es-MX": "Spanish (Mexico)", "en-US": "English (US)" } as Record<string, string>,
@@ -21,6 +22,7 @@ const en = {
 };
 
 const es: typeof en = {
+  englishOnRequest: "Cambiar a inglés si la persona lo pide",
   language: "Idioma en que habla el agente",
   languageHelp: "Quien llama escucha este idioma, sin importar el idioma de este portal.",
   languages: { "es-MX": "Español (México)", "en-US": "Inglés (EE. UU.)" },

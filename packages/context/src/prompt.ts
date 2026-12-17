@@ -74,6 +74,9 @@ export function buildInstructions(profile: BusinessProfile): string {
     `${w.services(profile.services.join(", "))}${profile.sectors.length ? w.sectors(profile.sectors.join(", ")) : ""}`,
     ...faqLines,
     ...w.rules,
+    ...(profile.englishOnRequest && agentLanguage(profile) === "es-MX"
+      ? ["Empieza en español mexicano. Si solicitan inglés, cambia a inglés natural y continúa en inglés hasta que pidan español. Traduce fielmente las respuestas aprobadas. Conserva todas las restricciones en ambos idiomas."]
+      : []),
   ].join("\n");
 }
 

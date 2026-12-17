@@ -39,13 +39,13 @@ export class RealtimeService {
   }
 
   /** Accept with the business's instructions and caller transcription in its spoken language (text only; no audio is stored). */
-  async accept(callId: string, instructions: string, enabledTools: readonly string[] = [], language: AgentLanguage = "es-MX"): Promise<void> {
+  async accept(callId: string, instructions: string, enabledTools: readonly string[] = [], language: AgentLanguage | null = "es-MX"): Promise<void> {
     const tools = enabledToolDefinitions(enabledTools).map((t) => ({ type: "function" as const, name: t.name, description: t.description, parameters: t.parameters }));
     const body: CallAcceptParams = {
       type: "realtime",
       model: this.model,
       instructions,
-      audio: { input: { transcription: { model: this.transcriptionModel, language: transcriptionLanguage(language) } } },
+      audio: { input: { transcription: { model: this.transcriptionModel, ...(language ? { language: transcriptionLanguage(language) } : {}) } } },
       ...(tools.length ? { tools } : {}),
     };
     await this.post(this.callUrl(callId, "accept"), body, "Accept");

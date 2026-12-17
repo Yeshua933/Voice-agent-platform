@@ -36,6 +36,7 @@ export interface FormValues {
   faqs: Array<{ question: string; answer: string; gapIds?: string[]; templateId?: string }>;
   greetingDisclosure: string;
   industry: string;
+  englishOnRequest: boolean;
   language: string;
   style: string;
   enabledTools: string[];
@@ -59,6 +60,7 @@ export const toForm = (p: BusinessProfile, note: string | null, enabledTools: st
   sectors: p.sectors.join("\n"),
   faqs: (p.faqs ?? []).map((f) => ({ question: f.question, answer: f.answer })),
   greetingDisclosure: p.greetingDisclosure ?? "",
+  englishOnRequest: Boolean(p.englishOnRequest),
   language: p.language ?? "",
   style: p.style ?? "",
   industry: p.industry ?? "",
@@ -76,6 +78,7 @@ export const toProfile = (v: FormValues, businessId: string): BusinessProfile =>
   sectors: lines(v.sectors),
   ...(v.greetingDisclosure.trim() ? { greetingDisclosure: v.greetingDisclosure.trim() } : {}),
   // Kept only once chosen, so a business that never chose keeps the original Spanish agent.
+  ...(v.englishOnRequest && v.language !== "en-US" ? { englishOnRequest: true } : {}),
   ...(v.language ? { language: v.language as AgentLanguage } : {}),
   ...(v.style ? { style: v.style as AgentStyle } : {}),
   ...(v.industry ? { industry: v.industry } : {}),

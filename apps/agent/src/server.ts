@@ -111,7 +111,9 @@ const server = createServer(async (req, res) => {
 
   const call = claim.call;
   try {
-    await realtime.accept(openaiCallId, call.instructions, call.enabledTools, agentLanguage(call.profile));
+    const language = agentLanguage(call.profile);
+    const bilingual = language === "es-MX" && call.profile.englishOnRequest;
+    await realtime.accept(openaiCallId, call.instructions, call.enabledTools, bilingual ? null : language);
   } catch {
     console.error(`Call acceptance failed for ${openaiCallId}`);
     await setCallStatus(pool, call, "failed").catch(() => console.error(`Could not mark call ${openaiCallId} failed`));

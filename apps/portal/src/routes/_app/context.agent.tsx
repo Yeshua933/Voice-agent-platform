@@ -21,9 +21,11 @@ function AgentTab() {
                 services={lines(v.services)}
                 greetingDisclosure={v.greetingDisclosure}
                 language={v.language}
+                englishOnRequest={v.englishOnRequest}
                 style={v.style}
                 disabled={!canEdit}
                 onChange={(patch) => {
+                  if (patch.englishOnRequest !== undefined) form.setFieldValue("englishOnRequest", patch.englishOnRequest);
                   if (patch.language) form.setFieldValue("language", patch.language);
                   if (patch.style) form.setFieldValue("style", patch.style);
                 }}

@@ -77,3 +77,17 @@ test("the language follows the person, the business, then the country; the conso
   }
   await ctx.close();
 });
+
+test("a Spanish-first business can opt into English without publishing or changing another tenant",async({page})=>{
+  await signIn(page,"owner@demo.test");
+  await page.goto("/context/agent");
+  await page.waitForLoadState("networkidle");
+  const option=page.locator('input[name="englishOnRequest"]');
+  await expect(option).not.toBeChecked();
+  await option.check();
+  await page.getByRole("button",{name:"Save draft"}).click();
+  await expect.poll(async()=>sql("SELECT tenant_id FROM context_versions WHERE profile->>'englishOnRequest'='true' AND status='draft'")).toEqual([{tenant_id:"demo"}]);
+  await page.reload();
+  await expect(option).toBeChecked();
+  expect(await sql("SELECT id FROM context_versions WHERE profile->>'englishOnRequest'='true' AND status='published'")).toHaveLength(0);
+});
