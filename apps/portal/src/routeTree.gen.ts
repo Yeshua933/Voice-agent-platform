@@ -17,6 +17,7 @@ import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppCallsRouteImport } from './routes/_app/calls'
 import { Route as AppConsoleRouteImport } from './routes/_app/console'
 import { Route as AppContextRouteImport } from './routes/_app/context'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppFollowUpsRouteImport } from './routes/_app/follow-ups'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSetupRouteImport } from './routes/_app/setup'
@@ -108,6 +109,11 @@ const AppConsoleRoute = AppConsoleRouteImport.update({
 const AppContextRoute = AppContextRouteImport.update({
   id: '/context',
   path: '/context',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
 const AppFollowUpsRoute = AppFollowUpsRouteImport.update({
@@ -388,6 +394,7 @@ export interface FileRoutesByFullPath {
   '/calls': typeof AppCallsRouteWithChildren
   '/console': typeof AppConsoleRouteWithChildren
   '/context': typeof AppContextRouteWithChildren
+  '/dashboard': typeof AppDashboardRoute
   '/follow-ups': typeof AppFollowUpsRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/setup': typeof AppSetupRoute
@@ -447,6 +454,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/admin': typeof AppAdminRouteWithChildren
+  '/dashboard': typeof AppDashboardRoute
   '/follow-ups': typeof AppFollowUpsRoute
   '/setup': typeof AppSetupRoute
   '/usage': typeof AppUsageRoute
@@ -509,6 +517,7 @@ export interface FileRoutesById {
   '/_app/calls': typeof AppCallsRouteWithChildren
   '/_app/console': typeof AppConsoleRouteWithChildren
   '/_app/context': typeof AppContextRouteWithChildren
+  '/_app/dashboard': typeof AppDashboardRoute
   '/_app/follow-ups': typeof AppFollowUpsRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/setup': typeof AppSetupRoute
@@ -573,6 +582,7 @@ export interface FileRouteTypes {
     | '/calls'
     | '/console'
     | '/context'
+    | '/dashboard'
     | '/follow-ups'
     | '/settings'
     | '/setup'
@@ -632,6 +642,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/admin'
+    | '/dashboard'
     | '/follow-ups'
     | '/setup'
     | '/usage'
@@ -693,6 +704,7 @@ export interface FileRouteTypes {
     | '/_app/calls'
     | '/_app/console'
     | '/_app/context'
+    | '/_app/dashboard'
     | '/_app/follow-ups'
     | '/_app/settings'
     | '/_app/setup'
@@ -817,6 +829,13 @@ declare module '@tanstack/react-router' {
       path: '/context'
       fullPath: '/context'
       preLoaderRoute: typeof AppContextRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/follow-ups': {
@@ -1343,6 +1362,7 @@ interface AppRouteChildren {
   AppCallsRoute: typeof AppCallsRouteWithChildren
   AppConsoleRoute: typeof AppConsoleRouteWithChildren
   AppContextRoute: typeof AppContextRouteWithChildren
+  AppDashboardRoute: typeof AppDashboardRoute
   AppFollowUpsRoute: typeof AppFollowUpsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppSetupRoute: typeof AppSetupRoute
@@ -1354,6 +1374,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCallsRoute: AppCallsRouteWithChildren,
   AppConsoleRoute: AppConsoleRouteWithChildren,
   AppContextRoute: AppContextRouteWithChildren,
+  AppDashboardRoute: AppDashboardRoute,
   AppFollowUpsRoute: AppFollowUpsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppSetupRoute: AppSetupRoute,

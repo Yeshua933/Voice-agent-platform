@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
-import { buildInstructions, type BusinessProfile } from "@vap/context";
+import { buildInstructions, resolveDashboardConfig, type BusinessProfile } from "@vap/context";
 import { connectionString, type DbConfig } from "../src/config.js";
 
 /**
@@ -12,10 +12,11 @@ export async function loadDemoDraft(config: DbConfig, tenantId: string, filePath
   const id = tenantId.trim();
   if (!id) throw new Error("Provide a business id.");
   const resolved = path.resolve(filePath);
-  const raw = JSON.parse(await readFile(resolved, "utf8")) as Partial<BusinessProfile>;
+  const raw = JSON.parse(await readFile(resolved, "utf8")) as Partial<BusinessProfile> & { dashboard?: unknown };
   if (!raw.name?.trim() || !raw.publishedHours?.trim() || !raw.publicPhone?.trim() || !Array.isArray(raw.services)) {
     throw new Error("Demo profile must include name, publicPhone, publishedHours and services.");
   }
+  const dashboardConfig = raw.dashboard ? resolveDashboardConfig(raw.dashboard, raw.industry, id) : null;
   const profile: BusinessProfile = {
     businessId: id,
     name: raw.name.trim(),
@@ -68,6 +69,9 @@ export async function loadDemoDraft(config: DbConfig, tenantId: string, filePath
          VALUES ($1, $2, 'draft', $3::jsonb, $4, $5, 'load-demo-draft')`,
         [id, version, JSON.stringify(profile), instructions, `Loaded demo draft from ${path.basename(resolved)}`],
       );
+    }
+    if (dashboardConfig) {
+      await client.query("UPDATE tenants SET dashboard_config = $2::jsonb WHERE id = $1", [id, JSON.stringify(dashboardConfig)]);
     }
     await client.query(
       "INSERT INTO admin_audit (admin_email, action, subject_tenant_id) VALUES ('load-demo-draft', $1, $2)",

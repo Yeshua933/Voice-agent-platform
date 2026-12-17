@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Configurable client dashboard and Hoteles Brisa Nopal demo dashboard
+
+- Added `/dashboard` (`Dashboard` / `Inicio`) with onboarding notifications (progress notice + Getting Started checklist while in Setup), key live KPIs, recent calls, open follow-ups, unanswered questions, minutes usage (never showing platform USD costs), agent readiness status, and optional pinned highlights.
+- Stored per-business layout in `tenants.dashboard_config` (migration `0031_dashboard_config.sql`) with industry presets (`Standard`, `Hotel / Hospitality`, `Home services`) and a Customize dialog for owners/admins to toggle, reorder, and edit pinned highlights.
+- Configured a tailored hotel demo dashboard for `Hoteles Brisa Nopal` (`brisa-nopal-demo`) both as its default and inside `docs/demos/brisa-nopal.json` (loaded automatically by `load-demo-draft`).
+
 ## 2026-12-17 — Hotel client demo context, draft loader and inactive-number reassignment
 
 - Expanded `docs/demos/brisa-nopal.json` and `docs/demos/README.md` with hotel client demo FAQs covering reference rates (MXN/USD), availability and reservation boundaries, pools/beach/day pass, breakfast/room service, check-in/late check-out, cancellation, parking, pets, groups/CFDI and US demo line (`+1 689 588 1826`) setup.

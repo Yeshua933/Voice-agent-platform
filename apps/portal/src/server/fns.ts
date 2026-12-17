@@ -4,12 +4,13 @@
 import { decide, myDraft, queue, submit } from "./approvals";
 import { createServerFn } from "@tanstack/react-start";
 import { deleteCookie, getRequest, setCookie } from "@tanstack/react-start/server";
-import { AGENT_LANGUAGES, AGENT_STYLES, TOOL_CATALOG } from "@vap/context";
+import { AGENT_LANGUAGES, AGENT_STYLES, DASHBOARD_PRESETS, DASHBOARD_WIDGET_KEYS, TOOL_CATALOG } from "@vap/context";
 import { z } from "zod";
 import { addRate, allTenants, audit, createBusiness, health, listRates, overview } from "./admin";
 import { auth, signInHandOver } from "./auth";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { activeTemplates, discardDraft, dismissTopic, listTopics, listVersions, mergeTopic, openTopics, publishDraft, renameTopic, restoreAsDraft, restoreTopic, saveDraft, splitQuestion } from "./context";
+import { loadDashboard, saveDashboard } from "./dashboard";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
 import { BUSINESS_ROLES, PLATFORM_ROLES, ROLE_LABELS, type BusinessPermission, type PlatformPermission } from "../lib/access";
 import { readableCallTenant } from "./guard";
@@ -1544,3 +1545,28 @@ export const reviewRequest = createServerFn({method:"POST"}).validator(z.object(
   }
   return data.approve?"Approved and applied":"Rejected";
 });
+
+// ---- Configurable client dashboard. Tenant-scoped via RLS; never exposes platform USD cost.
+
+export const getDashboard = createServerFn({ method: "GET" }).handler(async () => {
+  const { me, tenantId } = await requireActive("calls:read");
+  const features = await featureStates(pool, tenantId);
+  return loadDashboard(tenantId, { permissions: me.active!.permissions, features, userEmail: me.email });
+});
+
+const dashboardConfigSchema = z.object({
+  preset: z.enum(DASHBOARD_PRESETS),
+  widgets: z.array(z.enum(DASHBOARD_WIDGET_KEYS)).min(1).max(DASHBOARD_WIDGET_KEYS.length),
+  focusTitle: z.string().trim().max(120).optional(),
+  focusItems: z
+    .array(z.object({ label: z.string().trim().min(1).max(80), detail: z.string().trim().min(1).max(220) }))
+    .max(6)
+    .optional(),
+});
+
+export const saveDashboardConfig = createServerFn({ method: "POST" })
+  .validator(dashboardConfigSchema)
+  .handler(async ({ data }) => {
+    const { tenantId } = await requireActive("settings:edit");
+    return saveDashboard(tenantId, data);
+  });

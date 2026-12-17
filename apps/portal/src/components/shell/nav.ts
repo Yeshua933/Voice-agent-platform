@@ -25,6 +25,7 @@ export const navGroups: NavGroup[] = [
   {
     get label() { return m.groups.work; },
     items: [
+      { to: "/dashboard", get label() { return m.nav.dashboard; }, icon: LayoutDashboard, anyOf: ["calls:read"] },
       { to: "/calls", get label() { return m.nav.calls; }, icon: Phone, anyOf: ["calls:read"] },
       { to: "/follow-ups", get label() { return m.nav.followUps; }, icon: ListChecks, anyOf: ["follow_ups:read", "follow_ups:read_assigned"], feature: "follow_ups" },
     ],

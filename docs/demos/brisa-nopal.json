@@ -103,5 +103,28 @@
       "question": "Can we speak English?",
       "answer": "Of course. I can help you in English. Which property would you like to hear about: Mar in Cancún for families and beach, Patio in Playa del Carmen for adults-only rooftop stays, or Ceiba in Mérida for business and pet-friendly travel?"
     }
-  ]
+  ],
+  "dashboard": {
+    "preset": "hotel",
+    "widgets": ["onboarding", "kpis", "highlights", "recent_calls", "caller_questions", "follow_ups", "agent_status", "usage"],
+    "focusTitle": "Hoteles Brisa Nopal · Guía rápida de demostración",
+    "focusItems": [
+      {
+        "label": "Mar · Cancún",
+        "detail": "Familiar y playa · Estándar $4,200 MXN ($210 USD) / Familiar $5,600 MXN ($280 USD), desayuno incluido"
+      },
+      {
+        "label": "Patio · Playa del Carmen",
+        "detail": "Solo adultos (+18) · Alberca rooftop · Boutique $3,400 MXN ($170 USD) · Day pass $850 MXN ($42 USD)"
+      },
+      {
+        "label": "Ceiba · Mérida",
+        "detail": "Negocios y pet-friendly (1 perro ≤10 kg) · Estándar $2,400 MXN ($120 USD), wifi y sala de trabajo"
+      },
+      {
+        "label": "Prueba en vivo (ES / EN)",
+        "detail": "Pide tarifas, albercas, cambia con \"Can we speak English?\" y prueba pedir una reserva para confirmar límites"
+      }
+    ]
+  }
 }
