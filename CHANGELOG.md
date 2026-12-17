@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Hotel client demo context, draft loader and inactive-number reassignment
+
+- Expanded `docs/demos/brisa-nopal.json` and `docs/demos/README.md` with hotel client demo FAQs covering reference rates (MXN/USD), availability and reservation boundaries, pools/beach/day pass, breakfast/room service, check-in/late check-out, cancellation, parking, pets, groups/CFDI and US demo line (`+1 689 588 1826`) setup.
+- Added operator CLI `load-demo-draft <tenant-id> <profile.json>` to update a business's draft from a JSON demo profile without auto-publishing, with an audit log entry.
+- Allowed platform owners to reassign a phone number in Console → Businesses once it has been turned off on its previous business, recording before/after values in `admin_audit`.
+
 ## 2026-12-17 — English on request
 
 - Spanish-first agents can switch to English on request. The option is off by default in Setup and Knowledge. Bilingual calls omit the single-language transcription hint. Added a fictional hotel chain walkthrough for private presentations.

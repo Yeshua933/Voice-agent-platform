@@ -1350,13 +1350,29 @@ export const assignBusinessNumber = createServerFn({ method: "POST" })
     const me = await requireAdmin("tenants:create");
     if (!(await allTenants()).some((t) => t.id === data.tenantId)) throw new Error("Not found");
     const [taken] = await withAdmin(pool, (db) => db.select().from(schema.phoneNumbers).where(eq(schema.phoneNumbers.e164, data.e164)));
-    if (taken && taken.tenantId !== data.tenantId) throw new Error("That number belongs to another business");
-    await withAdmin(pool, (db) =>
-      taken
-        ? db.update(schema.phoneNumbers).set({ active: true, label: data.label || taken.label }).where(eq(schema.phoneNumbers.e164, data.e164))
-        : db.insert(schema.phoneNumbers).values({ e164: data.e164, tenantId: data.tenantId, label: data.label || "Assigned by the platform" }),
-    );
-    await audit(me.email, `number_assigned:${data.e164}`, data.tenantId);
+    if (taken && taken.tenantId !== data.tenantId && taken.active) throw new Error("That number belongs to another business");
+    const reassignedFrom = taken && taken.tenantId !== data.tenantId ? taken.tenantId : null;
+    await withAdmin(pool, async (db) => {
+      if (reassignedFrom) {
+        await db
+          .update(schema.phoneNumbers)
+          .set({ tenantId: data.tenantId, active: true, label: data.label || taken!.label })
+          .where(eq(schema.phoneNumbers.e164, data.e164));
+        await db.insert(schema.adminAudit).values({
+          adminEmail: me.email,
+          action: `number_reassigned:${data.e164}`,
+          subjectTenantId: data.tenantId,
+          beforeValue: { tenantId: reassignedFrom, active: false },
+          afterValue: { tenantId: data.tenantId, active: true },
+        });
+      } else if (taken) {
+        await db.update(schema.phoneNumbers).set({ active: true, label: data.label || taken.label }).where(eq(schema.phoneNumbers.e164, data.e164));
+        await db.insert(schema.adminAudit).values({ adminEmail: me.email, action: `number_assigned:${data.e164}`, subjectTenantId: data.tenantId });
+      } else {
+        await db.insert(schema.phoneNumbers).values({ e164: data.e164, tenantId: data.tenantId, label: data.label || "Assigned by the platform" });
+        await db.insert(schema.adminAudit).values({ adminEmail: me.email, action: `number_assigned:${data.e164}`, subjectTenantId: data.tenantId });
+      }
+    });
     return { ok: true };
   });
 
