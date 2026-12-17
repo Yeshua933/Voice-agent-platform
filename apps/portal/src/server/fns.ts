@@ -15,7 +15,7 @@ import { readableCallTenant } from "./guard";
 import { compPlan, listPlans, savePlan, subscriptionFor } from "./plans";
 import { PROVIDER_CHECKS, acknowledge, costGuardView, openAlerts, saveSettings, setProviderCheck } from "./cost-guard";
 import { callTimeline, configView, jobs, recentCalls, replay, replayAvailable, retryJob } from "./developer";
-import { auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
+import { assignFirstBusinessOwner, auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
 import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
 import { allowTestCaller, readyForTest, GO_LIVE_STEPS, goLive, onboardingStatus, setWorkingAlone, countryLocales, isLocale, resolveLocale, saveCountryLocales, suggestCountry, featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
 import { eq, sql } from "drizzle-orm";
@@ -580,6 +580,13 @@ export const getConsoleFeatures = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await requireAdmin("tenants:read");
     return businessFeatures(data.tenantId);
+  });
+
+export const recoverBusinessOwner = createServerFn({ method: "POST" })
+  .validator(tenantIdSchema.extend({ email: z.string().trim().toLowerCase().email() }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("tenants:create");
+    return assignFirstBusinessOwner(data.tenantId, data.email, me.email);
   });
 
 export const getConsoleMembers = createServerFn({ method: "GET" })
@@ -1264,7 +1271,12 @@ export const setOnboardingAlone = createServerFn({ method: "POST" })
 export const getOnboardingBoard = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdmin("tenants:read");
   const tenants = await allTenants();
-  const rows = await Promise.all(tenants.map(async (t) => ({ name: t.name, ...(await onboardingStatus(pool, t.id)) })));
+  const imported = await withAdmin(pool, (db) => db.execute<{ id: string }>(sql`
+    SELECT subject_tenant_id AS id FROM onboarding o
+    WHERE stage = 'live' AND created_by = 'migration'
+      AND NOT EXISTS (SELECT 1 FROM calls WHERE tenant_id = o.subject_tenant_id)`));
+  const eligible = new Set(imported.rows.map((r) => r.id));
+  const rows = await Promise.all(tenants.map(async (t) => ({ name: t.name, canStartSetup: eligible.has(t.id), ...(await onboardingStatus(pool, t.id)) })));
   return rows.sort((a, b) => Number(b.stuck) - Number(a.stuck) || a.stage.localeCompare(b.stage) || a.done - b.done);
 });
 
@@ -1344,6 +1356,22 @@ export const goLiveBusiness = createServerFn({ method: "POST" }).handler(async (
   return goLive(pool, tenantId, me.email);
 });
 
+/** Imported businesses were marked live by migration before any onboarding checks. */
+export const startImportedSetup = createServerFn({ method: "POST" })
+  .validator(tenantIdSchema)
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("tenants:create");
+    return withAdmin(pool, async (db) => {
+      const result = await db.execute(sql`UPDATE onboarding SET stage = 'setup', live_at = NULL, updated_at = now()
+        WHERE subject_tenant_id = ${data.tenantId} AND stage = 'live' AND created_by = 'migration'
+          AND NOT EXISTS (SELECT 1 FROM calls WHERE tenant_id = ${data.tenantId})
+        RETURNING subject_tenant_id`);
+      if (!result.rowCount) return { ok: false };
+      await db.insert(schema.adminAudit).values({ adminEmail: me.email, action: "start_imported_setup", subjectTenantId: data.tenantId });
+      return { ok: true };
+    });
+  });
+
 export const consoleGoLive = createServerFn({ method: "POST" })
   .validator(tenantIdSchema)
   .handler(async ({ data }) => {
@@ -1406,7 +1434,7 @@ export const completeSignupFn = createServerFn({ method: "POST" })
 export const getSignupAdmin = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdmin("tenants:create");
   const requests = await recentSignups();
-  return { settings: await signupSettings(), requests: requests.map((r) => ({ ...r, createdAt: r.createdAt.toISOString(), verifiedAt: r.verifiedAt?.toISOString() ?? null })) };
+  return { trialAvailable: Boolean(await withAdmin(pool, trialPlan)), settings: await signupSettings(), requests: requests.map((r) => ({ ...r, createdAt: r.createdAt.toISOString(), verifiedAt: r.verifiedAt?.toISOString() ?? null })) };
 });
 
 export const saveSignupAdmin = createServerFn({ method: "POST" })
