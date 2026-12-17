@@ -1,5 +1,10 @@
 # Changelog
 
+
+## Unreleased — 2026-12-17 (email through Resend)
+
+- `MAIL_PROVIDER=resend` sends every email through Resend's HTTP API after it is kept in the outbox, and records `sent` (with Resend's id) or `failed` (with the error). Needs `RESEND_API_KEY` and `MAIL_FROM`. The kept copy of a sign-in email still hides the link in production. `outbox` stays the default.
+
 ## Unreleased — 2026-12-16 (production deploy files)
 
 - Deploy: one Docker image for the agent, portal and scoring worker, a production compose file for the shared Lightsail host behind Traefik at `voice.whitetower.app` (Postgres internal only, migrations as a one-shot step, memory limits), a deploy script and a GitHub Actions workflow that builds to GHCR and deploys from a self-hosted runner once `DEPLOY_ENABLED` is set. See `docs/deploy.md`. Not deployed yet.

@@ -1,7 +1,7 @@
 // Sending (billing plan B8). Every email is rendered in the recipient's language and written to
-// email_outbox first, keyed by a dedupe key so one event never sends twice. Until gate G4 picks an
-// email provider, the outbox is the only "provider": emails are kept, shown in the console, and
-// not sent anywhere.
+// email_outbox first, keyed by a dedupe key so one event never sends twice. MAIL_PROVIDER picks
+// what happens next: "outbox" (the default) only keeps the email and shows it in the console;
+// "resend" (gate G4) also sends it through Resend's HTTP API and records "sent" or "failed".
 
 import { sql } from "drizzle-orm";
 import type pg from "pg";
@@ -10,11 +10,34 @@ import { render, type Locale, type TemplateData } from "./templates.js";
 
 const { emailOutbox } = schema;
 
-/** Which provider sends email. Only the outbox exists until gate G4 is cleared. */
-export function mailProvider(env: NodeJS.ProcessEnv = process.env): "outbox" {
+export type MailProvider = "outbox" | "resend";
+
+/** Which provider sends email: the outbox (kept, not sent) or Resend. */
+export function mailProvider(env: NodeJS.ProcessEnv = process.env): MailProvider {
   const p = env.MAIL_PROVIDER || "outbox";
-  if (p !== "outbox") throw new Error(`MAIL_PROVIDER=${p} is not available: real email waits for gate G4`);
-  return "outbox";
+  if (p === "outbox") return p;
+  if (p === "resend") {
+    if (!env.RESEND_API_KEY || !env.MAIL_FROM) throw new Error("MAIL_PROVIDER=resend needs RESEND_API_KEY and MAIL_FROM");
+    return p;
+  }
+  throw new Error(`MAIL_PROVIDER=${p} is not supported (use outbox or resend)`);
+}
+
+/** Send one rendered email through Resend. Returns Resend's email id. */
+export async function sendViaResend(
+  msg: { to: string; subject: string; text: string; html: string },
+  env: NodeJS.ProcessEnv = process.env,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string> {
+  const res = await fetchImpl("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [msg.to], subject: msg.subject, text: msg.text, html: msg.html }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+  if (!res.ok || !body.id) throw new Error(`Resend ${res.status}: ${body.message ?? "no id returned"}`);
+  return body.id;
 }
 
 export function portalUrl(path = "/", env: NodeJS.ProcessEnv = process.env): string {
@@ -53,14 +76,27 @@ export async function sendEmail(pool: pg.Pool, input: EmailInput): Promise<boole
         subject,
         text,
         html,
-        status: provider,
+        status: provider === "outbox" ? "outbox" : "pending",
         provider,
         dedupeKey: input.dedupeKey,
       })
       .onConflictDoNothing()
       .returning({ id: emailOutbox.id }),
   );
-  return rows.length > 0;
+  if (rows.length === 0) return false;
+  if (provider === "resend") {
+    // The real email carries the real link; only the kept copy hides it.
+    let update: Partial<typeof emailOutbox.$inferInsert>;
+    try {
+      const providerId = await sendViaResend({ to: input.to, subject, text: rendered.text, html: rendered.html });
+      update = { status: "sent", providerId, sentAt: new Date() };
+    } catch (err) {
+      update = { status: "failed", error: String((err as Error).message ?? err).slice(0, 500) };
+      console.error(`email ${input.template} to recipient failed: ${update.error}`);
+    }
+    await withAdmin(pool, (db) => db.update(emailOutbox).set(update).where(sql`${emailOutbox.id} = ${rows[0]!.id}`));
+  }
+  return true;
 }
 
 // ---- Who receives what
