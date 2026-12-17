@@ -48,6 +48,7 @@ const en = {
                   : kind,
   },
   account: "Account",
+  password: { menu: "Set or change password", title: "Set or change password", desc: "Choose a password with at least 8 characters so you can sign in anytime.", label: "New password", confirm: "Confirm password", mismatch: "Passwords do not match.", tooShort: "Password must be at least 8 characters.", save: "Save password", cancel: "Cancel", saved: "Password updated." },
   theme: { label: "Theme", system: "System", light: "Light", dark: "Dark" },
   language: { label: "Language", auto: (name: string) => `Automatic (${name})` },
   console: {
@@ -113,6 +114,7 @@ const es: typeof en = {
     alert: (kind: string, pct: number) => en.notifications.alert(kind, pct),
   },
   account: "Cuenta",
+  password: { menu: "Crear o cambiar contraseña", title: "Crear o cambiar contraseña", desc: "Elige una contraseña de al menos 8 caracteres para entrar cuando quieras.", label: "Nueva contraseña", confirm: "Confirmar contraseña", mismatch: "Las contraseñas no coinciden.", tooShort: "La contraseña debe tener al menos 8 caracteres.", save: "Guardar contraseña", cancel: "Cancelar", saved: "Contraseña guardada." },
   theme: { label: "Tema", system: "Sistema", light: "Claro", dark: "Oscuro" },
   language: { label: "Idioma", auto: (name: string) => `Automático (${name})` },
   // The admin console stays in English (gate G6).

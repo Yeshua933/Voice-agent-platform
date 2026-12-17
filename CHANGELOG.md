@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Production email + password sign-in and password setup flow
+
+- Enabled Better Auth email + password sign-in in production (for invited/provisioned accounts; public self-signup stays disabled unless enabled via `/sign-up`).
+- Added the `password_reset` Resend email template (Mexican Spanish and English), inline **Set or forgot password?** flow on `/sign-in`, public `/reset-password` page (auto-verifying invited users when they set their password via email link), and an in-app **Set or change password** dialog in the Account menu (`setMyPassword`).
+- Kept magic-link sign-in available on `/sign-in` as a backup option.
+
 ## 2026-12-17 — In-app Markdown/HTML documentation hub and customer Help Center
 
 - Added a zero-dependency, XSS-safe Markdown-to-HTML engine (`packages/context/src/markdown.ts`) supporting headings, GFM tables, checklists, code blocks, relative doc links, and standalone HTML export.

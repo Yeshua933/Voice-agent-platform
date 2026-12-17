@@ -7,7 +7,9 @@ import { deleteCookie, getRequest, setCookie } from "@tanstack/react-start/serve
 import { AGENT_LANGUAGES, AGENT_STYLES, DASHBOARD_PRESETS, DASHBOARD_WIDGET_KEYS, TOOL_CATALOG } from "@vap/context";
 import { z } from "zod";
 import { addRate, allTenants, audit, createBusiness, health, listRates, overview } from "./admin";
-import { auth, signInHandOver } from "./auth";
+import { auth, authPool, signInHandOver } from "./auth";
+import { hashPassword } from "better-auth/crypto";
+import { randomUUID } from "node:crypto";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { activeTemplates, discardDraft, dismissTopic, listTopics, listVersions, mergeTopic, openTopics, publishDraft, renameTopic, restoreAsDraft, restoreTopic, saveDraft, splitQuestion } from "./context";
 import { loadDashboard, saveDashboard } from "./dashboard";
@@ -1598,4 +1600,33 @@ export const getConsoleDoc = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const me = await requireAdmin("tenants:read");
     return readConsoleDoc(data.id, me.platformRole!, me.platformPermissions);
+  });
+
+/** Signed-in user sets or updates their own password (creates the Better Auth credential row if needed). */
+export const setMyPassword = createServerFn({ method: "POST" })
+  .validator(z.object({ password: z.string().min(8, "Password must be at least 8 characters").max(128) }))
+  .handler(async ({ data }) => {
+    const me = await currentUser(getRequest());
+    if (!me) throw new Error("Sign in first");
+    const hash = await hashPassword(data.password);
+    const client = await authPool.connect();
+    try {
+      await client.query("BEGIN");
+      const existing = await client.query<{ id: string }>(`SELECT "id" FROM "account" WHERE "userId" = $1 AND "providerId" = 'credential'`, [me.userId]);
+      if (existing.rows[0]) {
+        await client.query(`UPDATE "account" SET "password" = $1, "updatedAt" = now() WHERE "id" = $2`, [hash, existing.rows[0].id]);
+      } else {
+        await client.query(
+          `INSERT INTO "account" ("id", "accountId", "providerId", "userId", "password", "createdAt", "updatedAt") VALUES ($1, $2, 'credential', $2, $3, now(), now())`,
+          [randomUUID(), me.userId, hash],
+        );
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+    return { ok: true };
   });

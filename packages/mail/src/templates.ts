@@ -126,6 +126,12 @@ const es: Catalog = {
     action: "Confirmar y crear mi cuenta",
     why: "Recibes este correo porque alguien se registró con tu dirección. Si no fuiste tú, ignóralo: no se creará nada.",
   }),
+  password_reset: () => ({
+    subject: "Crea o cambia tu contraseña",
+    body: ["Usa este enlace para definir una nueva contraseña para tu cuenta en el portal. Vence en 1 hora y solo funciona una vez.", "Si no lo pediste, ignora este correo."],
+    action: "Definir contraseña",
+    why: "Recibes este correo porque alguien pidió crear o cambiar la contraseña de tu cuenta.",
+  }),
 };
 
 const en: Catalog = {
@@ -221,6 +227,12 @@ const en: Catalog = {
     body: [`We received a request to create the ${d.business} account.`, "Confirm this is your email to create it and start setting up your assistant. The link expires in 24 hours."],
     action: "Confirm and create my account",
     why: "You got this email because someone signed up with your address. If it wasn't you, ignore it: nothing will be created.",
+  }),
+  password_reset: () => ({
+    subject: "Set or reset your password",
+    body: ["Use this link to set a new password for your portal account. It expires in 1 hour and works once.", "If you didn't ask for it, ignore this email."],
+    action: "Set password",
+    why: "You got this email because someone requested a password setup or reset for your account.",
   }),
   // Platform staff only (the console stays in English, gate G6).
   cost_alert: (d) => ({
