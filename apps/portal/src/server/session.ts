@@ -131,9 +131,9 @@ async function resolveUser(request: Request): Promise<Omit<PortalUser, "features
   const base = { userId: session.user.id, email: session.user.email, isPlatformAdmin: platformRole !== null, platformRole, platformPermissions };
 
   if (platformRole && platformPermissions.includes("tenants:view_as")) {
-    // Staff see every business; ones they are not a member of open read-only ("view as").
+    // A partner grant caps access even when a separate membership has a broader role.
     const all = (await allTenants()).map(
-      (t): Membership => own.find((m) => m.tenantId === t.id) ?? { tenantId: t.id, name: t.name, role: "view_as", permissions: viewAsPermissions(platformPermissions) },
+      (t): Membership => (platformRole === "partner" ? undefined : own.find((m) => m.tenantId === t.id)) ?? { tenantId: t.id, name: t.name, role: "view_as", permissions: viewAsPermissions(platformPermissions) },
     );
     const viewAs = readCookie(request, VIEW_AS_COOKIE);
     const active = all.find((t) => t.tenantId === viewAs) ?? null;

@@ -5,7 +5,7 @@ import { TBody, THead, Table, Td, Th, Tr } from "../../components/ui/table";
 import { SignupSettings } from "../../components/console/signup-settings";
 import { Button } from "../../components/ui/button";
 import { toast } from "../../components/ui/toaster";
-import { startImportedSetup, consoleGoLive, getOnboardingBoard } from "../../server/fns";
+import { requestActivation, startImportedSetup, consoleGoLive, getOnboardingBoard } from "../../server/fns";
 
 /** Onboarding (billing plan B10): every business by stage, stuck ones first. */
 export const Route = createFileRoute("/_app/console/onboarding")({
@@ -98,6 +98,8 @@ function OnboardingBoard() {
                     >
                       Go live
                     </Button>
+                  ) : shell.platformRole==="partner" && !next ? (
+                    <Button size="sm" onClick={async()=>{try{await requestActivation({data:{tenantId:r.tenantId}}); toast.success("Activation submitted for review");}catch{toast.error("Unable to submit. Refresh the checklist.")}}}>Request activation</Button>
                   ) : next ? (
                     STEP_NAMES[next.key]
                   ) : (

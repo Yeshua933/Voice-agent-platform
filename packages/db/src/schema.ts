@@ -349,6 +349,20 @@ export const scoreJobs = pgTable(
   ],
 );
 
+// Platform-only. A proposed new business has no tenant row yet.
+export const partnerRequests = pgTable("partner_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  business: text("business").notNull(),
+  requester: text("requester").notNull(),
+  kind: text("kind").notNull(),
+  baseline: jsonb("baseline").notNull(),
+  proposal: jsonb("proposal").notNull(),
+  status: text("status").notNull().default("pending"),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+  reviewer: text("reviewer"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("partner_one_pending").on(t.business,t.kind,t.requester).where(sql`status = 'pending'`)]);
+
 /**
  * Platform admin audit log: every "view as admin" and every call opened by an admin, because
  * it means reading a customer's data. Admin-only (not a tenant table): the column is named
@@ -358,6 +372,8 @@ export const adminAudit = pgTable(
   "admin_audit",
   {
     id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    beforeValue: jsonb("before_value"),
+    afterValue: jsonb("after_value"),
     adminEmail: text("admin_email").notNull(),
     action: text("action").notNull(),
     subjectTenantId: text("subject_tenant_id").references(() => tenants.id),
@@ -371,7 +387,7 @@ export const adminAudit = pgTable(
  * Platform staff and their platform role (P3). Not a tenant table: only vap_admin reads it.
  * Email is stored lowercase. Only an explicit staff row grants platform access.
  */
-export const platformRole = pgEnum("platform_role", ["platform_owner", "developer", "support", "billing"]);
+export const platformRole = pgEnum("platform_role", ["platform_owner", "developer", "support", "billing", "partner"]);
 
 export const platformStaff = pgTable("platform_staff", {
   email: text("email").primaryKey(),

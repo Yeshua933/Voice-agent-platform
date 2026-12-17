@@ -179,7 +179,7 @@ function AppLayout() {
         {shell.viewingAsAdmin && shell.active && !inConsole && (
           <div className="border-b border-warn/30 bg-warn/10 px-4 py-2 text-sm lg:px-6" role="status" data-testid="view-as-banner">
             <div className="flex flex-wrap items-center gap-2">
-              <span>{m.viewingAs(shell.active.name)}</span>
+              <span>{shell.platformRole === "partner" ? `Business Partner · ${shell.active.name} · Changes require owner review except follow-ups` : m.viewingAs(shell.active.name)}</span>
               <Button size="sm" variant="outline" onClick={() => void stopViewing()}>
                 {m.stopViewing}
               </Button>

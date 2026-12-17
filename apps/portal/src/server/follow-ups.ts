@@ -74,8 +74,11 @@ export async function updateFollowUp(
   tenantId: string,
   callId: string,
   change: { status?: FollowUpStatus | "none"; note?: string | null; assignedTo?: string | null; reason?: string },
+  partner?: string,
 ) {
   await withTenant(pool, tenantId, async (db) => {
+    const fields={status:calls.followUp,assignedTo:calls.assignedTo,hasNote:sql<boolean>`follow_up_note is not null`};
+    const [before]=partner?await db.select(fields).from(calls).where(eq(calls.id,callId)).for("update"):[];
     const set: Record<string, unknown> = {};
     if (change.status !== undefined) {
       set.followUp = change.status;
@@ -84,7 +87,12 @@ export async function updateFollowUp(
     if (change.note !== undefined) set.followUpNote = change.note;
     if (change.assignedTo !== undefined) set.assignedTo = change.assignedTo;
     if (change.reason !== undefined) set.followUpReason = change.reason;
-    await db.update(calls).set(set).where(eq(calls.id, callId));
+    const [after]=await db.update(calls).set(set).where(eq(calls.id, callId)).returning(fields);
+    if(partner){
+      if(!before||!after) throw new Error("Follow-up no longer exists");
+      await db.execute(sql`SET LOCAL ROLE vap_admin`);
+      await db.insert(schema.adminAudit).values({adminEmail:partner,subjectTenantId:tenantId,callId,action:change.note!==undefined?"partner_follow_up_note":"partner_follow_up",beforeValue:before,afterValue:after});
+    }
     const payload: CallNotification = { tenant_id: tenantId, call_id: callId, kind: "follow_up", seq: null };
     await db.execute(sql`SELECT pg_notify(${NOTIFY_CHANNEL}, ${JSON.stringify(payload)})`);
   });

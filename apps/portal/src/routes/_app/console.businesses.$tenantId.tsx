@@ -109,7 +109,7 @@ function BusinessPage() {
       <div className="h-full overflow-y-auto py-4">
         {current === "overview" && (
           <div className="space-y-4">
-            <PlanCard tenantId={tenantId} />
+            {shell.platformRole!=="partner" && <PlanCard tenantId={tenantId} />}
             <BusinessNumbers tenantId={tenantId} numbers={b.numbers} canManage={canCreate} />
             <Overview b={b} />
           </div>

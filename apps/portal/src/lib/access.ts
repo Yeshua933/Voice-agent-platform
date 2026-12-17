@@ -25,6 +25,8 @@ export const BUSINESS_PERMISSIONS = {
 } as const;
 
 export const PLATFORM_PERMISSIONS = {
+  "requests:submit": "Propose onboarding, knowledge and activation changes",
+  "requests:review": "Approve or reject partner requests",
   "tenants:read": "See every business",
   "tenants:create": "Add a business",
   "tenants:suspend": "Suspend or delete a business",
@@ -51,7 +53,7 @@ export type Permission = BusinessPermission | PlatformPermission;
 
 export const BUSINESS_ROLES = ["owner", "admin", "manager", "staff", "viewer"] as const;
 export type BusinessRole = (typeof BUSINESS_ROLES)[number];
-export const PLATFORM_ROLES = ["platform_owner", "developer", "support", "billing"] as const;
+export const PLATFORM_ROLES = ["platform_owner", "developer", "support", "billing", "partner"] as const;
 export type PlatformRole = (typeof PLATFORM_ROLES)[number];
 
 const allBusiness = Object.keys(BUSINESS_PERMISSIONS) as BusinessPermission[];
@@ -69,6 +71,7 @@ export const BUSINESS_ROLE_PERMISSIONS: Record<BusinessRole, readonly BusinessPe
 
 export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPermission[]> = {
   platform_owner: allPlatform,
+  partner: ["tenants:read", "tenants:view_as", "requests:submit"],
   developer: ["tenants:read", "tenants:view_as", "features:manage", "audit:read", "health:read", "jobs:manage", "events:read", "config:read", "replay:run"],
   support: ["tenants:read", "tenants:view_as", "audit:read"],
   billing: ["tenants:read", "rates:manage", "usage:read", "budget:manage", "billing:manage"],
@@ -81,6 +84,7 @@ export const ROLE_LABELS: Record<BusinessRole | PlatformRole, string> = {
   staff: "Staff",
   viewer: "Viewer",
   platform_owner: "Platform owner",
+  partner: "Business Partner",
   developer: "Developer",
   support: "Support",
   billing: "Billing",
@@ -92,9 +96,10 @@ export function toBusinessRole(raw: string): BusinessRole {
 }
 
 /**
- * Business permissions for a platform staff member looking at a business ("view as"): read-only,
- * never more than a viewer, plus cost when their platform role may see usage.
+ * Platform views are read-only except for partner follow-ups. Proposals are kept separate
+ * from business writes. Usage permission controls access to call cost.
  */
 export function viewAsPermissions(platform: readonly PlatformPermission[]): BusinessPermission[] {
+  if (platform.includes("requests:submit") && !platform.includes("requests:review")) return [...READ_ONLY, "follow_ups:write"];
   return platform.includes("usage:read") ? [...READ_ONLY, "calls:read_cost"] : [...READ_ONLY];
 }

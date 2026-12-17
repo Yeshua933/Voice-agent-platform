@@ -5,7 +5,7 @@
 import { createHmac } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import type pg from "pg";
-import { withAdmin } from "./client.js";
+import { withAdmin, type Db } from "./client.js";
 import { onboarding, platformSettings } from "./schema.js";
 
 export const ONBOARDING_STEPS = ["business_added", "owner_signed_in", "knowledge", "greeting_privacy", "plan", "phone_number", "test_call", "team"] as const;
@@ -49,8 +49,8 @@ type Facts = {
 };
 
 /** What the business's data says about each step, and who did it when that is known. */
-async function facts(pool: pg.Pool, tenantId: string): Promise<Facts> {
-  const res = await withAdmin(pool, (db) =>
+async function facts(db: Db, tenantId: string): Promise<Facts> {
+  const res = await
     db.execute<Facts>(sql`
       SELECT
         (SELECT created_by FROM onboarding WHERE subject_tenant_id = ${tenantId}) AS created_by,
@@ -66,8 +66,7 @@ async function facts(pool: pg.Pool, tenantId: string): Promise<Facts> {
         (SELECT count(*)::int FROM "member" m WHERE m."organizationId" = ${tenantId}) AS members
       FROM (SELECT 1) one
       LEFT JOIN context_versions v ON v.tenant_id = ${tenantId} AND v.status = 'published'
-      LEFT JOIN subscriptions s ON s.tenant_id = ${tenantId}`),
-  );
+      LEFT JOIN subscriptions s ON s.tenant_id = ${tenantId}`);
   return res.rows[0]!;
 }
 
@@ -90,7 +89,7 @@ function evaluate(f: Facts, workingAlone: boolean): Record<OnboardingStep, { don
 export async function onboardingStatus(pool: pg.Pool, tenantId: string, now = new Date()): Promise<OnboardingStatus> {
   const [row] = await withAdmin(pool, (db) => db.select().from(onboarding).where(eq(onboarding.subjectTenantId, tenantId)));
   const workingAlone = row?.workingAlone ?? false;
-  const current = evaluate(await facts(pool, tenantId), workingAlone);
+  const current = evaluate(await withAdmin(pool, db => facts(db, tenantId)), workingAlone);
   const recorded = (row?.steps ?? {}) as Record<string, { at: string; by: string | null }>;
   let changed = false;
   for (const key of ONBOARDING_STEPS) {
@@ -131,17 +130,20 @@ export const GO_LIVE_STEPS: readonly OnboardingStep[] = ["owner_signed_in", "kno
 
 /** Move the business to live, or refuse with the checks still missing. */
 export async function goLive(pool: pg.Pool, tenantId: string, by: string, now = new Date()): Promise<{ ok: true } | { ok: false; missing: OnboardingStep[] }> {
-  const status = await onboardingStatus(pool, tenantId, now);
-  if (status.stage === "live") return { ok: true };
-  const missing = GO_LIVE_STEPS.filter((key) => !status.steps.find((s) => s.key === key)?.done);
+  return withAdmin(pool, db => activateInTransaction(db, tenantId, by, now));
+}
+
+export async function activateInTransaction(db: Db, tenantId: string, by: string, now = new Date()): Promise<{ ok: true } | { ok: false; missing: OnboardingStep[] }> {
+  const [row] = await db.select().from(onboarding).where(eq(onboarding.subjectTenantId, tenantId)).for("update");
+  if (!row || row.stage === "live") return { ok: true };
+  const checks = evaluate(await facts(db, tenantId),row.workingAlone);
+  const missing = GO_LIVE_STEPS.filter(key => !checks[key].done);
   if (missing.length) return { ok: false, missing };
-  await withAdmin(pool, async (db) => {
     const updated = await db.update(onboarding).set({ stage: "live", liveAt: now, updatedAt: now })
       .where(and(eq(onboarding.subjectTenantId, tenantId), eq(onboarding.stage, "setup"))).returning();
-    if (!updated.length) return;
+    if (!updated.length) throw new Error("Setup changed");
     await db.delete(platformSettings).where(eq(platformSettings.key, testKey(tenantId)));
     await db.execute(sql`INSERT INTO admin_audit (admin_email, action, subject_tenant_id) VALUES (${by}, 'went_live', ${tenantId})`);
-  });
   return { ok: true };
 }
 

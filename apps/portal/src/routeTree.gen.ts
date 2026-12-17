@@ -27,6 +27,7 @@ import { Route as AppAdminSplatRouteImport } from './routes/_app/admin.$'
 import { Route as AppCallsIndexRouteImport } from './routes/_app/calls.index'
 import { Route as AppCallsCallIdRouteImport } from './routes/_app/calls.$callId'
 import { Route as AppConsoleIndexRouteImport } from './routes/_app/console.index'
+import { Route as AppConsoleApprovalsRouteImport } from './routes/_app/console.approvals'
 import { Route as AppConsoleAuditRouteImport } from './routes/_app/console.audit'
 import { Route as AppConsoleBillingRouteImport } from './routes/_app/console.billing'
 import { Route as AppConsoleConfigRouteImport } from './routes/_app/console.config'
@@ -157,6 +158,11 @@ const AppCallsCallIdRoute = AppCallsCallIdRouteImport.update({
 const AppConsoleIndexRoute = AppConsoleIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppConsoleRoute,
+} as any)
+const AppConsoleApprovalsRoute = AppConsoleApprovalsRouteImport.update({
+  id: '/approvals',
+  path: '/approvals',
   getParentRoute: () => AppConsoleRoute,
 } as any)
 const AppConsoleAuditRoute = AppConsoleAuditRouteImport.update({
@@ -390,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/sign-up/verify': typeof SignUpVerifyRoute
   '/admin/$': typeof AppAdminSplatRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
+  '/console/approvals': typeof AppConsoleApprovalsRoute
   '/console/audit': typeof AppConsoleAuditRoute
   '/console/billing': typeof AppConsoleBillingRoute
   '/console/config': typeof AppConsoleConfigRoute
@@ -447,6 +454,7 @@ export interface FileRoutesByTo {
   '/sign-up/verify': typeof SignUpVerifyRoute
   '/admin/$': typeof AppAdminSplatRoute
   '/calls/$callId': typeof AppCallsCallIdRoute
+  '/console/approvals': typeof AppConsoleApprovalsRoute
   '/console/audit': typeof AppConsoleAuditRoute
   '/console/billing': typeof AppConsoleBillingRoute
   '/console/config': typeof AppConsoleConfigRoute
@@ -509,6 +517,7 @@ export interface FileRoutesById {
   '/sign-up_/verify': typeof SignUpVerifyRoute
   '/_app/admin/$': typeof AppAdminSplatRoute
   '/_app/calls/$callId': typeof AppCallsCallIdRoute
+  '/_app/console/approvals': typeof AppConsoleApprovalsRoute
   '/_app/console/audit': typeof AppConsoleAuditRoute
   '/_app/console/billing': typeof AppConsoleBillingRoute
   '/_app/console/config': typeof AppConsoleConfigRoute
@@ -572,6 +581,7 @@ export interface FileRouteTypes {
     | '/sign-up/verify'
     | '/admin/$'
     | '/calls/$callId'
+    | '/console/approvals'
     | '/console/audit'
     | '/console/billing'
     | '/console/config'
@@ -629,6 +639,7 @@ export interface FileRouteTypes {
     | '/sign-up/verify'
     | '/admin/$'
     | '/calls/$callId'
+    | '/console/approvals'
     | '/console/audit'
     | '/console/billing'
     | '/console/config'
@@ -690,6 +701,7 @@ export interface FileRouteTypes {
     | '/sign-up_/verify'
     | '/_app/admin/$'
     | '/_app/calls/$callId'
+    | '/_app/console/approvals'
     | '/_app/console/audit'
     | '/_app/console/billing'
     | '/_app/console/config'
@@ -875,6 +887,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/console/'
       preLoaderRoute: typeof AppConsoleIndexRouteImport
+      parentRoute: typeof AppConsoleRoute
+    }
+    '/_app/console/approvals': {
+      id: '/_app/console/approvals'
+      path: '/approvals'
+      fullPath: '/console/approvals'
+      preLoaderRoute: typeof AppConsoleApprovalsRouteImport
       parentRoute: typeof AppConsoleRoute
     }
     '/_app/console/audit': {
@@ -1216,6 +1235,7 @@ const AppConsoleInsightsRouteWithChildren =
   AppConsoleInsightsRoute._addFileChildren(AppConsoleInsightsRouteChildren)
 
 interface AppConsoleRouteChildren {
+  AppConsoleApprovalsRoute: typeof AppConsoleApprovalsRoute
   AppConsoleAuditRoute: typeof AppConsoleAuditRoute
   AppConsoleBillingRoute: typeof AppConsoleBillingRoute
   AppConsoleConfigRoute: typeof AppConsoleConfigRoute
@@ -1242,6 +1262,7 @@ interface AppConsoleRouteChildren {
 }
 
 const AppConsoleRouteChildren: AppConsoleRouteChildren = {
+  AppConsoleApprovalsRoute: AppConsoleApprovalsRoute,
   AppConsoleAuditRoute: AppConsoleAuditRoute,
   AppConsoleBillingRoute: AppConsoleBillingRoute,
   AppConsoleConfigRoute: AppConsoleConfigRoute,

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Business Partner and owner approvals
+
+- Partners can review customer calls, manage follow-ups and prepare pilot onboarding and knowledge changes across businesses. Platform owners review pilot creation, publication and activation in Console → Approvals. Partner submissions remain separate from shared drafts and live routing.
+- Added before and after values for staff access, partner follow-ups and reviewed changes. Changing or removing partner access revokes outstanding requests. The setup wizard distinguishes the public business line from the AI destination in English and Mexican Spanish.
+
 ## 2026-12-17 — Keep setup changes with the selected business
 
 - Switching businesses reloads the wizard. The server rejects stale setup, publishing and go-live actions from a different business. Wizard saves preserve industry and caller-question links. The wizard flags incomplete questions and unconfirmed pilot hours before publishing.

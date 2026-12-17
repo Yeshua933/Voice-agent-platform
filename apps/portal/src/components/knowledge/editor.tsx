@@ -233,7 +233,7 @@ export function Section({ title, help, action, children, testId }: { title: stri
 
 /** Save and publish, visible on every tab; sticks to the bottom once there is something to save or publish. */
 export function PublishBar() {
-  const { form, draft, live, canEdit, canPublish, busy, publish, discard } = useKnowledge();
+  const { form, data, draft, live, canEdit, canPublish, busy, publish, discard } = useKnowledge();
   if (!canEdit) return null;
   return (
     <form.Subscribe selector={(s) => [s.canSubmit, s.isDirty] as const}>
@@ -243,7 +243,7 @@ export function PublishBar() {
           data-testid="publish-bar"
         >
           <span className={cn("mr-auto text-sm", isDirty ? "text-warn" : "text-muted-foreground")} data-testid="publish-state">
-            {isDirty ? m.bar.unsaved : draft ? m.bar.draft(draft.version) : live ? m.bar.live(live.version) : ""}
+            {isDirty ? m.bar.unsaved : data.pendingReview ? "Pending owner review" : draft ? m.bar.draft(draft.version) : live ? m.bar.live(live.version) : ""}
           </span>
           <form.Field name="note">
             {(f) => (
@@ -257,13 +257,13 @@ export function PublishBar() {
               />
             )}
           </form.Field>
-          {draft && (
+          {draft && !data.partner && (
             <Button type="button" variant="ghost" disabled={!!busy} onClick={() => void discard()}>
               {m.actions.discard}
             </Button>
           )}
           <Button type="submit" variant={draft && canPublish ? "secondary" : "default"} disabled={!canSubmit || !!busy || (!isDirty && !!draft)}>
-            {busy === "save" ? m.actions.saving : m.actions.save}
+            {busy === "save" ? m.actions.saving : data.partner ? "Submit for approval" : m.actions.save}
           </Button>
           {draft && canPublish && (
             <Button type="button" disabled={!!busy || isDirty} onClick={() => void publish()} data-testid="publish">

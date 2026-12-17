@@ -166,17 +166,26 @@ export async function platformStaffList() {
   return withAdmin(pool, (db) => db.select().from(schema.platformStaff).orderBy(schema.platformStaff.email));
 }
 
-export async function upsertStaff(email: string, role: "platform_owner" | "developer" | "support" | "billing", by: string) {
-  await withAdmin(pool, (db) =>
-    db
-      .insert(schema.platformStaff)
-      .values({ email, role, addedBy: by })
-      .onConflictDoUpdate({ target: schema.platformStaff.email, set: { role } }),
-  );
-}
-
-export async function deleteStaff(email: string) {
-  await withAdmin(pool, (db) => db.delete(schema.platformStaff).where(eq(schema.platformStaff.email, email)));
+/** Serialize changes to the owner set and write the role history in the same transaction. */
+export async function changeStaff(email: string, role: import("../lib/access").PlatformRole | null, by: string) {
+  await withAdmin(pool, async db => {
+    const staff = await db.select().from(schema.platformStaff).orderBy(schema.platformStaff.email).for("update");
+    if (!staff.some(s => s.email === by && s.role === "platform_owner") || email === by) throw new Error("Not found");
+    const current = staff.find(s => s.email === email);
+    if (current?.role === "platform_owner" && role !== "platform_owner" && staff.filter(s => s.role === "platform_owner").length === 1)
+      throw new Error("The platform needs at least one platform owner");
+    if (role) {
+      await db.insert(schema.platformStaff).values({ email, role, addedBy: by }).onConflictDoUpdate({target:schema.platformStaff.email,set:{role}});
+    } else {
+      if (!current) throw new Error("Not found");
+      await db.delete(schema.platformStaff).where(eq(schema.platformStaff.email,email));
+    }
+    if (current?.role === "partner" && role !== "partner") {
+      await db.execute(sql`UPDATE partner_requests SET status='revoked', reviewer=${by}, decided_at=now() WHERE requester=${email} AND status='pending'`);
+    }
+    const action=role ? `${current ? "platform_role" : "platform_staff_add"}:${email}=${role}` : `platform_staff_remove:${email}`;
+    await db.insert(adminAudit).values({adminEmail:by,action,beforeValue:{email,role:current?.role??null},afterValue:{email,role}});
+  });
 }
 
 export interface AuditFilter {
@@ -190,8 +199,8 @@ export interface AuditFilter {
 /** The audit log, newest first, filtered. Business names come with each row. */
 export async function auditLog(f: AuditFilter) {
   return withAdmin(pool, async (db) => {
-    const res = await db.execute<{ id: number; who: string; action: string; tenant_id: string | null; tenant_name: string | null; call_id: string | null; at: Date }>(sql`
-      SELECT a.id, a.admin_email AS who, a.action, a.subject_tenant_id AS tenant_id, t.name AS tenant_name, a.call_id, a.at
+    const res = await db.execute<{ id: number; who: string; action: string; prior: string|null; result: string|null; tenant_id: string | null; tenant_name: string | null; call_id: string | null; at: Date }>(sql`
+      SELECT a.id, a.admin_email AS who, a.action, a.before_value::text as prior, a.after_value::text as result, a.subject_tenant_id AS tenant_id, t.name AS tenant_name, a.call_id, a.at
         FROM admin_audit a LEFT JOIN tenants t ON t.id = a.subject_tenant_id
        WHERE (${f.who ?? null}::text IS NULL OR a.admin_email ILIKE '%' || ${f.who ?? null} || '%')
          AND (${f.tenantId ?? null}::text IS NULL OR a.subject_tenant_id = ${f.tenantId ?? null})

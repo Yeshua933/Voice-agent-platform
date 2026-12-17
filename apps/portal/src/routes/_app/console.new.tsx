@@ -11,10 +11,11 @@ export const Route = createFileRoute("/_app/console/new")({
 });
 
 function NewBusiness() {
+  const partner = Route.useRouteContext().shell.platformRole==="partner";
   const c = m.create;
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ id: "", name: "", timezone: "America/Cancun", phone: "", ownerEmail: "", planKey: "piloto" });
-  const plans = useQuery({ queryKey: ["console", "plans"], queryFn: () => getPlans() });
+  const plans = useQuery({ queryKey: ["console", "plans"], queryFn: () => getPlans(), enabled: !partner });
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const field = (key: keyof typeof form, label: string, type = "text") => (
@@ -33,7 +34,7 @@ function NewBusiness() {
         setMessage("");
         try {
           const result = await createAdminBusiness({ data: form });
-          setMessage(c.created(form.name) + (result.welcomed ? "" : " Welcome email failed. Ask the owner to request a link on the sign-in page."));
+          setMessage(result.pending?"Submitted for owner review. No number or access has been assigned.":c.created(form.name) + (result.welcomed ? "" : " Welcome email failed. Ask the owner to request a link on the sign-in page."));
           await queryClient.invalidateQueries({ queryKey: ["admin"] });
         } catch (error) {
           setMessage((error as Error).message);
@@ -43,13 +44,14 @@ function NewBusiness() {
       }}
     >
       <h1 className="text-xl font-semibold">{m.tabs.new}</h1>
-      <p className="text-sm text-muted-foreground">{c.intro}</p>
+      <p className="text-sm text-muted-foreground">{partner?"Prepare a free pilot. The platform owner reviews the number and customer email before creating the business and sending a welcome email.":c.intro}</p>
       {field("id", c.fields.id)}
       {field("name", c.fields.name)}
       {field("timezone", c.fields.timezone)}
       {field("phone", c.fields.phone, "tel")}
+      <p className="text-xs text-muted-foreground">Use the dedicated AI destination assigned to this business. Enter the public customer line separately in setup. For an existing pilot, open All businesses instead.</p>
       {field("ownerEmail", c.fields.ownerEmail, "email")}
-      <label className="block space-y-1">
+      {!partner && <label className="block space-y-1">
         <span className="text-sm">Plan</span>
         <Select name="planKey" className="w-full" value={form.planKey} onChange={(e) => setForm({ ...form, planKey: e.target.value })}>
           {plans.data?.plans
@@ -61,9 +63,9 @@ function NewBusiness() {
             ))}
         </Select>
         <span className="block text-xs text-muted-foreground">Nothing is charged here. The owner gets a welcome email with a sign-in link, and a Getting started checklist in their portal.</span>
-      </label>
+      </label>}
       <Button type="submit" disabled={busy}>
-        {c.save}
+        {partner?"Submit for approval":c.save}
       </Button>
       {message && (
         <p role="status" className="text-sm">

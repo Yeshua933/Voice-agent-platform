@@ -101,6 +101,7 @@ export async function createBusiness(
   input: { id: string; name: string; timezone: string; phone?: string; publicPhone?: string; ownerEmail: string; planKey?: string; country?: string; locale?: string },
   by: string,
   signup?: { db: Db },
+  transaction?: Db,
 ) {
   const create = async (db: Db) => {
     await db.insert(tenants).values({
@@ -156,5 +157,5 @@ export async function createBusiness(
     await db.execute(sql`INSERT INTO "member" (id, "organizationId", "userId", role, "createdAt") VALUES (${randomUUID()}, ${input.id}, ${userId}, 'owner', now())`);
     await db.execute(sql`SET LOCAL ROLE vap_admin`);
   };
-  return signup ? create(signup.db) : withAdmin(pool, create);
+  return transaction ? create(transaction) : signup ? create(signup.db) : withAdmin(pool, create);
 }

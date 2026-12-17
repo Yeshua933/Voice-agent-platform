@@ -78,8 +78,16 @@ describe("platform roles", () => {
     }
   });
 
+  test("partners may propose changes and work follow-ups without privileged access", () => {
+    assert.deepEqual(PLATFORM_ROLE_PERMISSIONS.partner, ["tenants:read", "tenants:view_as", "requests:submit"]);
+    const permissions = viewAsPermissions(PLATFORM_ROLE_PERMISSIONS.partner);
+    assert.deepEqual(permissions.filter(p => !p.endsWith(":read") && p !== "calls:read_transcript"), ["follow_ups:write"]);
+    assert.deepEqual(PLATFORM_ROLES.filter(r => PLATFORM_ROLE_PERMISSIONS[r].includes("requests:review")), ["platform_owner"]);
+  });
+
   test("viewing a business is read-only, and shows cost only to roles that may see usage", () => {
     for (const role of PLATFORM_ROLES) {
+      if (role === "partner") continue;
       const perms = viewAsPermissions(PLATFORM_ROLE_PERMISSIONS[role]);
       for (const p of perms) assert.ok(p.endsWith(":read") || p === "calls:read_transcript" || p === "calls:read_cost", `${role} view-as grants ${p}`);
       assert.equal(perms.includes("calls:read_cost"), PLATFORM_ROLE_PERMISSIONS[role].includes("usage:read"), role);
