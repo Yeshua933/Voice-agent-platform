@@ -30,15 +30,22 @@ export function normalizeE164(raw: string): string | null {
 /** The user part of a SIP URI in a header value, e.g. '"Name" <sip:+1555...@host>;tag=x' → '+1555...'. */
 export function sipUser(value: string): string | null {
   const match = value.match(/(?:sips?|tel):([^@;>]+)/i);
-  return match?.[1] ? decodeURIComponent(match[1]) : null;
+  try {
+    return match?.[1] ? decodeURIComponent(match[1]) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The number that was called: the custom header first, then the To header's user part. */
 export function calledNumber(headers: readonly SipHeader[]): string | null {
   const custom = header(headers, CALLED_NUMBER_HEADER);
   if (custom) {
-    const fromCustom = normalizeE164(decodeURIComponent(custom));
-    if (fromCustom) return fromCustom;
+    try {
+      return normalizeE164(decodeURIComponent(custom));
+    } catch {
+      return null;
+    }
   }
   const to = header(headers, "to");
   const user = to ? sipUser(to) : null;
@@ -53,7 +60,7 @@ export function maskedCaller(headers: readonly SipHeader[]): string | null {
   return digits.length >= 4 ? `••••${digits.slice(-4)}` : null;
 }
 
-/** The caller's full number, for the repeat-caller limit only (hashed in memory, never stored). */
+/** The caller's full number, for the repeat-caller limit and setup tests (hashed in memory, never stored). */
 export function callerNumber(headers: readonly SipHeader[]): string | null {
   const from = header(headers, "from");
   const user = from ? sipUser(from) : null;

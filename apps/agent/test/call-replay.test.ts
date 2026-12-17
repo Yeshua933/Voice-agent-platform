@@ -188,6 +188,18 @@ describe("whole calls through the agent (fake OpenAI)", () => {
     await db.query(`DELETE FROM calls WHERE openai_call_id LIKE 'rtc_stuck_%'`);
   });
 
+  test("a published setup business refuses an unapproved caller before recording or accepting", async () => {
+    await q("INSERT INTO onboarding (subject_tenant_id, stage, created_by) VALUES ('demo', 'setup', 'test')");
+    try {
+      const res = await call("rtc_setup_blocked", DEMO, "+15555550951");
+      assert.equal(res.status, 200);
+      assert.ok(fake.requests.some((r) => r.url.endsWith("/rtc_setup_blocked/reject")));
+      assert.equal(await callRow("rtc_setup_blocked"), undefined);
+    } finally {
+      await q("DELETE FROM onboarding WHERE subject_tenant_id = 'demo'");
+    }
+  });
+
   test("an unknown number is rejected and recorded nowhere", async () => {
     const res = await call("rtc_replay_unknown", "+15555550999");
     assert.equal(res.status, 200);

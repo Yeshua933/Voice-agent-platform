@@ -2,10 +2,11 @@
 // its agent. Each step is read from the business's own data, so the checklist can never say
 // "done" for something that is not; the first time a step is seen done, it is recorded with when
 // and by whom. A business with no onboarding record predates onboarding and counts as live.
-import { eq, sql } from "drizzle-orm";
+import { createHmac } from "node:crypto";
+import { and, eq, sql } from "drizzle-orm";
 import type pg from "pg";
 import { withAdmin } from "./client.js";
-import { onboarding } from "./schema.js";
+import { onboarding, platformSettings } from "./schema.js";
 
 export const ONBOARDING_STEPS = ["business_added", "owner_signed_in", "knowledge", "greeting_privacy", "plan", "phone_number", "test_call", "team"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
@@ -60,7 +61,7 @@ async function facts(pool: pg.Pool, tenantId: string): Promise<Facts> {
         (SELECT count(*)::int FROM phone_numbers p WHERE p.tenant_id = ${tenantId} AND p.active) AS numbers,
         -- B12: a finished call to one of the business's active numbers proves the number (and any
         -- forwarding to it) reaches the agent.
-        (SELECT count(*)::int FROM calls c WHERE c.tenant_id = ${tenantId} AND c.status = 'ended'
+        (SELECT count(*)::int FROM calls c WHERE c.tenant_id = ${tenantId} AND c.status = 'ended' AND c.context_version_id = v.id
             AND c.called_number IN (SELECT e164 FROM phone_numbers p WHERE p.tenant_id = ${tenantId} AND p.active)) AS test_calls,
         (SELECT count(*)::int FROM "member" m WHERE m."organizationId" = ${tenantId}) AS members
       FROM (SELECT 1) one
@@ -126,7 +127,7 @@ export async function setWorkingAlone(pool: pg.Pool, tenantId: string, alone: bo
 }
 
 /** The checks that must pass before real callers reach the agent (the go-live checklist, B12). */
-export const GO_LIVE_STEPS: readonly OnboardingStep[] = ["knowledge", "greeting_privacy", "plan", "phone_number", "test_call", "team"];
+export const GO_LIVE_STEPS: readonly OnboardingStep[] = ["owner_signed_in", "knowledge", "greeting_privacy", "plan", "phone_number", "test_call", "team"];
 
 /** Move the business to live, or refuse with the checks still missing. */
 export async function goLive(pool: pg.Pool, tenantId: string, by: string, now = new Date()): Promise<{ ok: true } | { ok: false; missing: OnboardingStep[] }> {
@@ -135,8 +136,53 @@ export async function goLive(pool: pg.Pool, tenantId: string, by: string, now = 
   const missing = GO_LIVE_STEPS.filter((key) => !status.steps.find((s) => s.key === key)?.done);
   if (missing.length) return { ok: false, missing };
   await withAdmin(pool, async (db) => {
-    await db.update(onboarding).set({ stage: "live", liveAt: now, updatedAt: now }).where(eq(onboarding.subjectTenantId, tenantId));
+    const updated = await db.update(onboarding).set({ stage: "live", liveAt: now, updatedAt: now })
+      .where(and(eq(onboarding.subjectTenantId, tenantId), eq(onboarding.stage, "setup"))).returning();
+    if (!updated.length) return;
+    await db.delete(platformSettings).where(eq(platformSettings.key, testKey(tenantId)));
     await db.execute(sql`INSERT INTO admin_audit (admin_email, action, subject_tenant_id) VALUES (${by}, 'went_live', ${tenantId})`);
   });
   return { ok: true };
+}
+
+const testKey = (tenantId: string) => `onboarding-test:${tenantId}`;
+const TEST_MINUTES = 10;
+
+// Never store a raw caller ID. The portal and agent share the deployment secret.
+function callerHash(tenantId: string, caller: string) {
+  const secret = process.env.BETTER_AUTH_SECRET || (process.env.NODE_ENV !== "production" ? "local-test-only" : "");
+  if (!secret) throw new Error("Missing test caller secret");
+  return createHmac("sha256", secret).update(JSON.stringify(["test-caller", tenantId, caller])).digest("hex");
+}
+
+/** Allow one designated caller to test a setup business for ten minutes. */
+export async function allowTestCaller(pool: pg.Pool, tenantId: string, caller: string, by: string) {
+  if (!/^\+[1-9]\d{7,14}$/.test(caller)) throw new Error("Invalid caller number");
+  const status = await onboardingStatus(pool, tenantId);
+  if (status.stage !== "setup" || !readyForTest(status)) return false;
+  const key = testKey(tenantId);
+  const value = { hash: callerHash(tenantId, caller) };
+  await withAdmin(pool, async (db) => {
+    await db.insert(platformSettings).values({ key, value, updatedBy: by })
+      .onConflictDoUpdate({ target: platformSettings.key, set: { value, updatedBy: by, updatedAt: sql`now()` } });
+    await db.execute(sql`INSERT INTO admin_audit (admin_email, action, subject_tenant_id) VALUES (${by}, 'allowed_test_caller', ${tenantId})`);
+  });
+  return true;
+}
+
+export function readyForTest(status: OnboardingStatus) {
+  return status.steps.every((step) => step.key === "test_call" || step.key === "team" || step.done);
+}
+
+/** Existing live businesses retain normal routing. Setup calls need a matching, unexpired caller. */
+export async function onboardingAllowsCall(pool: pg.Pool, tenantId: string, caller: string | null): Promise<boolean> {
+  const result = await withAdmin(pool, (db) => db.execute<{ stage: string; hash: string | null }>(sql`
+    SELECT o.stage, s.value->>'hash' AS hash FROM onboarding o
+    LEFT JOIN platform_settings s ON s.key = ${testKey(tenantId)}
+      AND s.updated_at > now() - make_interval(mins => ${TEST_MINUTES})
+    WHERE o.subject_tenant_id = ${tenantId}`));
+  const row = result.rows[0];
+  if (!row || row.stage === "live") return true;
+  if (row.stage !== "setup" || !caller || !row.hash || row.hash !== callerHash(tenantId, caller)) return false;
+  return readyForTest(await onboardingStatus(pool, tenantId));
 }

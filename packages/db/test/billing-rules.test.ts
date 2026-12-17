@@ -9,7 +9,7 @@ import { connectionString, loadConfig } from "../src/config.js";
 import { checkBudgets } from "../src/cost-guard.js";
 import { featureStates } from "../src/features.js";
 import { browserLocale, businessLocale, resolveLocale, saveCountryLocales, suggestCountry } from "../src/locale.js";
-import { goLive, onboardingStatus, startOnboarding } from "../src/onboarding.js";
+import { allowTestCaller, onboardingAllowsCall, goLive, onboardingStatus, startOnboarding } from "../src/onboarding.js";
 import { DEMO_TENANT_ID, FUMIFASTER_TENANT_ID } from "../src/seed.js";
 import { resetDatabase } from "../src/setup.js";
 import { checkUsageNotices, noticesFor, usageSummary } from "../src/usage.js";
@@ -161,15 +161,25 @@ describe("onboarding and go-live", () => {
     // A call to a number that is not the business's does not count as the test call.
     await addCall(DEMO_TENANT_ID, 60, { to: "+15555559999" });
     assert.equal((await onboardingStatus(pool, DEMO_TENANT_ID)).steps.find((x) => x.key === "test_call")!.done, false);
-    await addCall(DEMO_TENANT_ID, 60);
     await run(sql`UPDATE onboarding SET working_alone = true WHERE subject_tenant_id = ${DEMO_TENANT_ID}`);
     await run(sql`UPDATE context_versions SET profile = profile || '{"greetingDisclosure": "Esta llamada se transcribe."}'::jsonb WHERE tenant_id = ${DEMO_TENANT_ID} AND status = 'published'`);
+    const caller = "+15555550199";
+    assert.equal(await onboardingAllowsCall(pool, DEMO_TENANT_ID, caller), false);
+    assert.equal(await allowTestCaller(pool, DEMO_TENANT_ID, caller, "staff@test"), true);
+    assert.equal(await onboardingAllowsCall(pool, DEMO_TENANT_ID, caller), true);
+    assert.equal(await onboardingAllowsCall(pool, DEMO_TENANT_ID, null), false);
+    assert.equal(await onboardingAllowsCall(pool, DEMO_TENANT_ID, "+15555550198"), false);
+    await run(sql`UPDATE platform_settings SET updated_at = now() - interval '11 minutes' WHERE key = 'onboarding-test:demo'`);
+    assert.equal(await onboardingAllowsCall(pool, DEMO_TENANT_ID, caller), false);
+    await addCall(DEMO_TENANT_ID, 60);
     s = await onboardingStatus(pool, DEMO_TENANT_ID);
     const notDone = s.steps.filter((x) => !x.done).map((x) => x.key);
     assert.deepEqual(notDone.filter((k) => k !== "owner_signed_in"), []);
     assert.ok(s.steps.find((x) => x.key === "test_call")!.at, "the first time a step is done is recorded");
 
-    assert.deepEqual(await goLive(pool, DEMO_TENANT_ID, "staff@test"), { ok: true });
+    const results = await Promise.all([goLive(pool, DEMO_TENANT_ID, "staff@test"), goLive(pool, DEMO_TENANT_ID, "staff@test")]);
+    assert.deepEqual(results, [{ ok: true }, { ok: true }]);
+    assert.equal(await onboardingAllowsCall(pool, DEMO_TENANT_ID, null), true);
     s = await onboardingStatus(pool, DEMO_TENANT_ID);
     assert.equal(s.stage, "live");
     const audit = await withAdmin(pool, (db) => db.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM admin_audit WHERE action = 'went_live' AND subject_tenant_id = ${DEMO_TENANT_ID}`));

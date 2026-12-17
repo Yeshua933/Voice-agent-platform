@@ -23,7 +23,7 @@ const STEP_NAMES: Record<string, string> = {
   team: "Team",
 };
 /** The go-live checklist (B12); the server checks it again. */
-const GO_LIVE = ["knowledge", "greeting_privacy", "plan", "phone_number", "test_call", "team"];
+const GO_LIVE = ["owner_signed_in", "knowledge", "greeting_privacy", "plan", "phone_number", "test_call", "team"];
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en", { dateStyle: "medium" }) : "—");
 
 function OnboardingBoard() {

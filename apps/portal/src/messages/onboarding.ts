@@ -3,6 +3,10 @@ import { catalogue } from "../lib/i18n";
 
 const en = {
   title: "Getting started",
+  testLabel: "Enter the number you’ll call from, including country code. Only that caller can reach the agent for 10 minutes during setup.",
+  testButton: "Allow test calls",
+  testReady: "Test calls enabled for 10 minutes. Call the agent’s number now with caller ID on.",
+  testError: "Check the country code and setup steps, then try again.",
   intro: "A few steps before real callers reach your agent. Each one ticks itself when it is done.",
   progress: (done: number, total: number) => `${done} of ${total} done`,
   steps: {
@@ -27,6 +31,10 @@ const en = {
 
 const es: typeof en = {
   title: "Primeros pasos",
+  testLabel: "Ingresa el número desde el que llamarás, con código de país. Solo ese número podrá llamar al agente durante 10 minutos mientras lo configuras.",
+  testButton: "Permitir llamadas de prueba",
+  testReady: "Pruebas habilitadas por 10 minutos. Llama al número del agente con el identificador de llamadas activado.",
+  testError: "Revisa el código de país y los pasos de configuración e inténtalo de nuevo.",
   intro: "Unos pasos antes de que las llamadas reales lleguen a tu agente. Cada uno se marca solo cuando está listo.",
   progress: (done: number, total: number) => `${done} de ${total} listos`,
   steps: {

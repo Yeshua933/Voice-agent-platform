@@ -17,7 +17,7 @@ import { PROVIDER_CHECKS, acknowledge, costGuardView, openAlerts, saveSettings, 
 import { callTimeline, configView, jobs, recentCalls, replay, replayAvailable, retryJob } from "./developer";
 import { auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
 import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
-import { GO_LIVE_STEPS, goLive, onboardingStatus, setWorkingAlone, countryLocales, isLocale, resolveLocale, saveCountryLocales, suggestCountry, featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
+import { allowTestCaller, readyForTest, GO_LIVE_STEPS, goLive, onboardingStatus, setWorkingAlone, countryLocales, isLocale, resolveLocale, saveCountryLocales, suggestCountry, featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
 import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";
 import { pool } from "./db";
@@ -1242,6 +1242,7 @@ export const getOnboarding = createServerFn({ method: "GET" }).handler(async () 
     // B12: the go-live checklist; "Go live" is offered only when nothing is missing.
     missing: GO_LIVE_STEPS.filter((key) => !status.steps.find((x) => x.key === key)?.done),
     canGoLive: can(me, "settings:edit"),
+    canTest: can(me, "settings:edit") && readyForTest(status),
     can: {
       knowledge: can(me, "context:edit"),
       billing: can(me, "billing:change"),
@@ -1302,6 +1303,13 @@ export const setWizardStep = createServerFn({ method: "POST" })
 // (no automatic purchase); the business forwards its line or publishes the new number.
 
 const e164 = z.string().trim().regex(/^\+[1-9]\d{7,14}$/, "E.164, e.g. +529981234567");
+
+export const enableTestCaller = createServerFn({ method: "POST" })
+  .validator(z.object({ caller: e164 }))
+  .handler(async ({ data }) => {
+    const { me, tenantId } = await requireActive("settings:edit");
+    return { ok: await allowTestCaller(pool, tenantId, data.caller, me.email) };
+  });
 
 export const assignBusinessNumber = createServerFn({ method: "POST" })
   .validator(z.object({ tenantId: z.string().min(1), e164, label: z.string().trim().max(80).optional() }))

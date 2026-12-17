@@ -3,7 +3,7 @@
 
 import { and, eq, sql } from "drizzle-orm";
 import type pg from "pg";
-import { NOTIFY_CHANNEL, findTenantByNumber, schema, withTenant, type CallNotification } from "@vap/db";
+import { NOTIFY_CHANNEL, findTenantByNumber, onboardingAllowsCall, schema, withTenant, type CallNotification } from "@vap/db";
 import type { BusinessProfile } from "@vap/context";
 
 const { calls, contextVersions } = schema;
@@ -22,6 +22,7 @@ export type ClaimResult =
   | { kind: "claimed"; call: ClaimedCall }
   | { kind: "duplicate" }
   | { kind: "unknown_number" }
+  | { kind: "setup_restricted" }
   | { kind: "no_published_context"; tenantId: string };
 
 /**
@@ -32,10 +33,11 @@ export type ClaimResult =
  */
 export async function claimCall(
   pool: pg.Pool,
-  input: { openaiCallId: string; calledNumber: string; callerMasked: string | null },
+  input: { openaiCallId: string; calledNumber: string; callerMasked: string | null; caller: string | null },
 ): Promise<ClaimResult> {
   const tenantId = await findTenantByNumber(pool, input.calledNumber);
   if (!tenantId) return { kind: "unknown_number" };
+  if (!(await onboardingAllowsCall(pool, tenantId, input.caller))) return { kind: "setup_restricted" };
 
   return withTenant(pool, tenantId, async (db) => {
     const [context] = await db
