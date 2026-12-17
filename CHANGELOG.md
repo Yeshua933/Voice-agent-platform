@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-17 — In-app Markdown/HTML documentation hub and customer Help Center
+
+- Added a zero-dependency, XSS-safe Markdown-to-HTML engine (`packages/context/src/markdown.ts`) supporting headings, GFM tables, checklists, code blocks, relative doc links, and standalone HTML export.
+- Added **Help & guides** (`/help`) for customers with bilingual Mexican Spanish and English Markdown guides (`docs/help/`), strictly isolated from internal documentation.
+- Added **Console → Documentation** (`/console/docs`) for platform owners, admins, and partners with role-based visibility (platform owners see all synced Vault + repo docs; partners see commercial, branding, demo, and pilot docs without raw platform costs or private governance notes).
+- Added instant **HTML ↔ Markdown** view toggling, **Copy Markdown**, **Export HTML**, and **Print**, plus `npm run docs:sync` (`scripts/sync-vault-docs.mjs`) to sync all 24 Vault project Markdown files into `docs/project/`.
+
 ## 2026-12-17 — Configurable client dashboard and Hoteles Brisa Nopal demo dashboard
 
 - Added `/dashboard` (`Dashboard` / `Inicio`) with onboarding notifications (progress notice + Getting Started checklist while in Setup), key live KPIs, recent calls, open follow-ups, unanswered questions, minutes usage (never showing platform USD costs), agent readiness status, and optional pinned highlights.

@@ -11,6 +11,7 @@ import { auth, signInHandOver } from "./auth";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { activeTemplates, discardDraft, dismissTopic, listTopics, listVersions, mergeTopic, openTopics, publishDraft, renameTopic, restoreAsDraft, restoreTopic, saveDraft, splitQuestion } from "./context";
 import { loadDashboard, saveDashboard } from "./dashboard";
+import { listConsoleDocs, listHelpDocs, readConsoleDoc, readHelpDoc } from "./docs";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
 import { BUSINESS_ROLES, PLATFORM_ROLES, ROLE_LABELS, type BusinessPermission, type PlatformPermission } from "../lib/access";
 import { readableCallTenant } from "./guard";
@@ -1569,4 +1570,32 @@ export const saveDashboardConfig = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { tenantId } = await requireActive("settings:edit");
     return saveDashboard(tenantId, data);
+  });
+
+// ---- In-app Markdown documentation: customer Help Center (`/help`) and Console Docs (`/console/docs`).
+
+export const getHelpDocs = createServerFn({ method: "GET" }).handler(async () => {
+  const { me } = await requireActive("calls:read");
+  const { locale } = await languageFor(me);
+  return listHelpDocs(locale);
+});
+
+export const getHelpDoc = createServerFn({ method: "GET" })
+  .validator(z.object({ id: z.string().trim().min(1).max(120) }))
+  .handler(async ({ data }) => {
+    const { me } = await requireActive("calls:read");
+    const { locale } = await languageFor(me);
+    return readHelpDoc(data.id, locale);
+  });
+
+export const getConsoleDocs = createServerFn({ method: "GET" }).handler(async () => {
+  const me = await requireAdmin("tenants:read");
+  return listConsoleDocs(me.platformRole!, me.platformPermissions);
+});
+
+export const getConsoleDoc = createServerFn({ method: "GET" })
+  .validator(z.object({ id: z.string().trim().min(1).max(240) }))
+  .handler(async ({ data }) => {
+    const me = await requireAdmin("tenants:read");
+    return readConsoleDoc(data.id, me.platformRole!, me.platformPermissions);
   });

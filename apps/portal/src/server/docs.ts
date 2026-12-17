@@ -1,0 +1,236 @@
+// Server-side Markdown documentation loader with strict path jailing and role-based access control.
+// Customer Help Center reads ONLY `docs/help/`; Admin Console Docs reads `docs/project/` + repo `docs/`.
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { extractDocTitle, markdownToHtml, renderStandaloneHtml } from "@vap/context";
+import type { PlatformPermission, PlatformRole } from "../lib/access";
+
+export type DocCategory = "overview" | "business" | "pilots" | "financials" | "technical" | "customer_help";
+
+export interface DocMeta {
+  id: string;
+  title: string;
+  category: DocCategory;
+  source: "vault" | "repo" | "help";
+  pathLabel: string;
+  excerpt: string;
+}
+
+export interface DocDetail extends DocMeta {
+  markdown: string;
+  html: string;
+  standaloneHtml: string;
+}
+
+function locateDocsRoot(): string {
+  const candidates = [
+    path.resolve(process.cwd(), "docs"),
+    path.resolve(process.cwd(), "../../docs"),
+    "/app/docs",
+  ];
+  return candidates.find((p) => existsSync(p)) ?? candidates[0]!;
+}
+
+function walkMarkdown(root: string, prefix = ""): string[] {
+  if (!existsSync(root)) return [];
+  const results: string[] = [];
+  for (const entry of readdirSync(root).sort()) {
+    const full = path.join(root, entry);
+    const rel = prefix ? `${prefix}/${entry}` : entry;
+    const stat = statSync(full);
+    if (stat.isDirectory()) {
+      results.push(...walkMarkdown(full, rel));
+    } else if (entry.endsWith(".md")) {
+      results.push(rel);
+    }
+  }
+  return results;
+}
+
+function makeExcerpt(markdown: string): string {
+  const oneLine = markdown.match(/\*\*One-line:\*\*\s*(.+)/);
+  if (oneLine) return oneLine[1]!.replace(/[*_`[\]]/g, "").slice(0, 160);
+  const body = markdown.replace(/^---[\s\S]*?---\n/, "").replace(/^#.+$/gm, "").trim();
+  const firstPara = body.split(/\n\s*\n/).find((p) => p.trim() && !p.trim().startsWith("|") && !p.trim().startsWith("```"));
+  return (firstPara ?? "").replace(/\s+/g, " ").replace(/[*_`[\]]/g, "").slice(0, 160);
+}
+
+// ---- Customer Help Center (strictly jailed to `docs/help/`)
+
+export function listHelpDocs(locale: string): DocMeta[] {
+  const docsRoot = locateDocsRoot();
+  const helpDir = path.join(docsRoot, "help");
+  const langSuffix = locale.toLowerCase().startsWith("es") ? ".es.md" : ".en.md";
+  const files = walkMarkdown(helpDir).filter((f) => f.endsWith(langSuffix));
+  return files.map((file) => {
+    const md = readFileSync(path.join(helpDir, file), "utf8");
+    const slug = file.slice(0, -langSuffix.length);
+    return {
+      id: slug,
+      title: extractDocTitle(md, slug),
+      category: "customer_help" as const,
+      source: "help" as const,
+      pathLabel: `docs/help/${file}`,
+      excerpt: makeExcerpt(md),
+    };
+  });
+}
+
+export function readHelpDoc(slug: string, locale: string): DocDetail | null {
+  if (!/^[a-z0-9-]+$/i.test(slug)) return null;
+  const docsRoot = locateDocsRoot();
+  const helpDir = path.join(docsRoot, "help");
+  const langSuffix = locale.toLowerCase().startsWith("es") ? ".es.md" : ".en.md";
+  const file = `${slug}${langSuffix}`;
+  const full = path.join(helpDir, file);
+  if (!existsSync(full)) return null;
+  const md = readFileSync(full, "utf8");
+  const title = extractDocTitle(md, slug);
+  return {
+    id: slug,
+    title,
+    category: "customer_help",
+    source: "help",
+    pathLabel: `docs/help/${file}`,
+    excerpt: makeExcerpt(md),
+    markdown: md,
+    html: markdownToHtml(md),
+    standaloneHtml: renderStandaloneHtml(title, md),
+  };
+}
+
+// ---- Platform Owner / Admin / Partner Documentation Hub (strictly gated on console permissions)
+
+interface RawConsoleEntry {
+  id: string;
+  absPath: string;
+  category: DocCategory;
+  source: "vault" | "repo" | "help";
+  pathLabel: string;
+  ownerOnly?: boolean;
+  needsUsage?: boolean;
+  needsConfig?: boolean;
+  partnerAllowed?: boolean;
+}
+
+function classifyVaultPath(rel: string): Pick<RawConsoleEntry, "category" | "ownerOnly" | "needsUsage" | "needsConfig" | "partnerAllowed"> {
+  if (rel.startsWith("financials/")) return { category: "financials", needsUsage: true, partnerAllowed: false };
+  if (rel.startsWith("infrastructure/") || rel.startsWith("ai/") || rel.startsWith("portal/")) {
+    return { category: "technical", needsConfig: true, partnerAllowed: false };
+  }
+  if (rel.startsWith("business/")) {
+    const privateGov = rel.includes("platform-licensing") || rel.includes("us-wellness-growth-venture");
+    return { category: "business", ownerOnly: privateGov, partnerAllowed: !privateGov };
+  }
+  if (rel.startsWith("pilots/")) return { category: "pilots", partnerAllowed: true };
+  if (rel === "BACKLOG.md" || rel === "ACTIVE.md") return { category: "overview", needsConfig: true, partnerAllowed: false };
+  return { category: "overview", partnerAllowed: true };
+}
+
+function catalogEntries(): RawConsoleEntry[] {
+  const docsRoot = locateDocsRoot();
+  const entries: RawConsoleEntry[] = [];
+
+  // 1. Synced Vault project docs (`docs/project/**.md`)
+  const projectDir = path.join(docsRoot, "project");
+  for (const rel of walkMarkdown(projectDir)) {
+    const rules = classifyVaultPath(rel);
+    entries.push({
+      id: `project/${rel}`,
+      absPath: path.join(projectDir, rel),
+      source: "vault",
+      pathLabel: `docs/project/${rel}`,
+      ...rules,
+    });
+  }
+
+  // 2. Native repo docs (`docs/*.md`, `docs/demos/*.md`, `docs/portal/*.md`)
+  for (const rel of walkMarkdown(docsRoot)) {
+    if (rel.startsWith("project/") || rel.startsWith("help/")) continue;
+    const isDemo = rel.startsWith("demos/");
+    const isCosts = rel === "costs.md";
+    entries.push({
+      id: `repo/${rel}`,
+      absPath: path.join(docsRoot, rel),
+      category: isDemo ? "pilots" : isCosts ? "financials" : "technical",
+      source: "repo",
+      pathLabel: `docs/${rel}`,
+      needsUsage: isCosts,
+      needsConfig: !isDemo && !isCosts,
+      partnerAllowed: isDemo,
+    });
+  }
+
+  // 3. Customer Help Center guides (preview for staff/partners)
+  const helpDir = path.join(docsRoot, "help");
+  for (const rel of walkMarkdown(helpDir)) {
+    entries.push({
+      id: `help/${rel}`,
+      absPath: path.join(helpDir, rel),
+      category: "customer_help",
+      source: "help",
+      pathLabel: `docs/help/${rel}`,
+      partnerAllowed: true,
+    });
+  }
+
+  return entries;
+}
+
+function canSeeEntry(entry: RawConsoleEntry, role: PlatformRole, perms: readonly PlatformPermission[]): boolean {
+  if (role === "platform_owner") return true;
+  if (entry.ownerOnly) return false;
+  if (role === "partner") return Boolean(entry.partnerAllowed);
+  if (entry.needsUsage && !perms.includes("usage:read")) return false;
+  if (entry.needsConfig && !perms.includes("config:read") && role !== "developer") return false;
+  return true;
+}
+
+export function listConsoleDocs(role: PlatformRole, perms: readonly PlatformPermission[]): DocMeta[] {
+  return catalogEntries()
+    .filter((e) => canSeeEntry(e, role, perms))
+    .map((e) => {
+      const md = readFileSync(e.absPath, "utf8");
+      return {
+        id: e.id,
+        title: extractDocTitle(md, path.basename(e.pathLabel, ".md")),
+        category: e.category,
+        source: e.source,
+        pathLabel: e.pathLabel,
+        excerpt: makeExcerpt(md),
+      };
+    });
+}
+
+export function readConsoleDoc(docId: string, role: PlatformRole, perms: readonly PlatformPermission[]): DocDetail | null {
+  const visible = catalogEntries().filter((e) => canSeeEntry(e, role, perms));
+  const visibleIds = new Set(visible.map((e) => e.id));
+  const entry = visible.find((e) => e.id === docId);
+  if (!entry) return null;
+
+  const md = readFileSync(entry.absPath, "utf8");
+  const title = extractDocTitle(md, path.basename(entry.pathLabel, ".md"));
+  const currentDir = path.posix.dirname(entry.id);
+
+  const html = markdownToHtml(md, {
+    resolveLink: (href) => {
+      const [filePart, hashPart] = href.split("#");
+      if (!filePart || !filePart.endsWith(".md")) return null;
+      const resolved = path.posix.normalize(path.posix.join(currentDir, filePart));
+      if (!visibleIds.has(resolved)) return null;
+      return `/console/docs?doc=${encodeURIComponent(resolved)}${hashPart ? `#${hashPart}` : ""}`;
+    },
+  });
+
+  return {
+    id: entry.id,
+    title,
+    category: entry.category,
+    source: entry.source,
+    pathLabel: entry.pathLabel,
+    excerpt: makeExcerpt(md),
+    markdown: md,
+    html,
+    standaloneHtml: renderStandaloneHtml(title, md),
+  };
+}

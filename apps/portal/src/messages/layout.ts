@@ -4,7 +4,7 @@ import { catalogue } from "../lib/i18n";
 const en = {
   appName: "Call portal",
   settingsCrumb: "Settings",
-  nav: { dashboard: "Dashboard", calls: "Calls", followUps: "Follow-ups", context: "Knowledge", usage: "Usage", team: "Team", settings: "Business settings", admin: "Admin console" },
+  nav: { dashboard: "Dashboard", calls: "Calls", followUps: "Follow-ups", context: "Knowledge", usage: "Usage", team: "Team", settings: "Business settings", help: "Help & guides", admin: "Admin console" },
   groups: { work: "Work", agent: "Agent", insights: "Insights", setup: "Setup", platform: "Platform" },
   viewingAs: (name: string) => `You are viewing ${name} as platform admin. Every call you open is logged.`,
   stopViewing: "Stop viewing",
@@ -55,7 +55,7 @@ const en = {
     back: "Back to the business",
     business: "Business",
     groups: { businesses: "Businesses", billing: "Billing", access: "Access", operations: "Operations", developer: "Developer" },
-    nav: { businesses: "All businesses", new: "Add a business", onboarding: "Onboarding", languages: "Languages", templates: "Answer templates", insights: "Knowledge insights", plans: "Plans", billing: "Billing", margin: "Margin", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call", outbox: "Outbox" },
+    nav: { businesses: "All businesses", new: "Add a business", onboarding: "Onboarding", languages: "Languages", templates: "Answer templates", insights: "Knowledge insights", plans: "Plans", billing: "Billing", margin: "Margin", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", docs: "Documentation", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call", outbox: "Outbox" },
   },
   comingSoon: (what: string, iteration: string) => `${what} is planned (iteration ${iteration}).`,
 };
@@ -63,7 +63,7 @@ const en = {
 const es: typeof en = {
   appName: "Portal de llamadas",
   settingsCrumb: "Configuración",
-  nav: { dashboard: "Inicio", calls: "Llamadas", followUps: "Seguimientos", context: "Conocimiento", usage: "Uso", team: "Equipo", settings: "Configuración del negocio", admin: "Consola de administración" },
+  nav: { dashboard: "Inicio", calls: "Llamadas", followUps: "Seguimientos", context: "Conocimiento", usage: "Uso", team: "Equipo", settings: "Configuración del negocio", help: "Ayuda y guías", admin: "Consola de administración" },
   groups: { work: "Trabajo", agent: "Agente", insights: "Análisis", setup: "Ajustes", platform: "Plataforma" },
   viewingAs: (name: string) => `Estás viendo ${name} como administrador de la plataforma. Cada llamada que abras queda registrada.`,
   stopViewing: "Dejar de ver",

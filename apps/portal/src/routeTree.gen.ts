@@ -19,6 +19,7 @@ import { Route as AppConsoleRouteImport } from './routes/_app/console'
 import { Route as AppContextRouteImport } from './routes/_app/context'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppFollowUpsRouteImport } from './routes/_app/follow-ups'
+import { Route as AppHelpRouteImport } from './routes/_app/help'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSetupRouteImport } from './routes/_app/setup'
 import { Route as AppUsageRouteImport } from './routes/_app/usage'
@@ -33,6 +34,7 @@ import { Route as AppConsoleAuditRouteImport } from './routes/_app/console.audit
 import { Route as AppConsoleBillingRouteImport } from './routes/_app/console.billing'
 import { Route as AppConsoleConfigRouteImport } from './routes/_app/console.config'
 import { Route as AppConsoleCostGuardRouteImport } from './routes/_app/console.cost-guard'
+import { Route as AppConsoleDocsRouteImport } from './routes/_app/console.docs'
 import { Route as AppConsoleEventsRouteImport } from './routes/_app/console.events'
 import { Route as AppConsoleFeaturesRouteImport } from './routes/_app/console.features'
 import { Route as AppConsoleHealthRouteImport } from './routes/_app/console.health'
@@ -121,6 +123,11 @@ const AppFollowUpsRoute = AppFollowUpsRouteImport.update({
   path: '/follow-ups',
   getParentRoute: () => AppRoute,
 } as any)
+const AppHelpRoute = AppHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -189,6 +196,11 @@ const AppConsoleConfigRoute = AppConsoleConfigRouteImport.update({
 const AppConsoleCostGuardRoute = AppConsoleCostGuardRouteImport.update({
   id: '/cost-guard',
   path: '/cost-guard',
+  getParentRoute: () => AppConsoleRoute,
+} as any)
+const AppConsoleDocsRoute = AppConsoleDocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
   getParentRoute: () => AppConsoleRoute,
 } as any)
 const AppConsoleEventsRoute = AppConsoleEventsRouteImport.update({
@@ -396,6 +408,7 @@ export interface FileRoutesByFullPath {
   '/context': typeof AppContextRouteWithChildren
   '/dashboard': typeof AppDashboardRoute
   '/follow-ups': typeof AppFollowUpsRoute
+  '/help': typeof AppHelpRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/setup': typeof AppSetupRoute
   '/usage': typeof AppUsageRoute
@@ -408,6 +421,7 @@ export interface FileRoutesByFullPath {
   '/console/billing': typeof AppConsoleBillingRoute
   '/console/config': typeof AppConsoleConfigRoute
   '/console/cost-guard': typeof AppConsoleCostGuardRoute
+  '/console/docs': typeof AppConsoleDocsRoute
   '/console/events': typeof AppConsoleEventsRoute
   '/console/features': typeof AppConsoleFeaturesRoute
   '/console/health': typeof AppConsoleHealthRoute
@@ -456,6 +470,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AppAdminRouteWithChildren
   '/dashboard': typeof AppDashboardRoute
   '/follow-ups': typeof AppFollowUpsRoute
+  '/help': typeof AppHelpRoute
   '/setup': typeof AppSetupRoute
   '/usage': typeof AppUsageRoute
   '/api/live': typeof ApiLiveRoute
@@ -467,6 +482,7 @@ export interface FileRoutesByTo {
   '/console/billing': typeof AppConsoleBillingRoute
   '/console/config': typeof AppConsoleConfigRoute
   '/console/cost-guard': typeof AppConsoleCostGuardRoute
+  '/console/docs': typeof AppConsoleDocsRoute
   '/console/events': typeof AppConsoleEventsRoute
   '/console/features': typeof AppConsoleFeaturesRoute
   '/console/health': typeof AppConsoleHealthRoute
@@ -519,6 +535,7 @@ export interface FileRoutesById {
   '/_app/context': typeof AppContextRouteWithChildren
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/follow-ups': typeof AppFollowUpsRoute
+  '/_app/help': typeof AppHelpRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/setup': typeof AppSetupRoute
   '/_app/usage': typeof AppUsageRoute
@@ -531,6 +548,7 @@ export interface FileRoutesById {
   '/_app/console/billing': typeof AppConsoleBillingRoute
   '/_app/console/config': typeof AppConsoleConfigRoute
   '/_app/console/cost-guard': typeof AppConsoleCostGuardRoute
+  '/_app/console/docs': typeof AppConsoleDocsRoute
   '/_app/console/events': typeof AppConsoleEventsRoute
   '/_app/console/features': typeof AppConsoleFeaturesRoute
   '/_app/console/health': typeof AppConsoleHealthRoute
@@ -584,6 +602,7 @@ export interface FileRouteTypes {
     | '/context'
     | '/dashboard'
     | '/follow-ups'
+    | '/help'
     | '/settings'
     | '/setup'
     | '/usage'
@@ -596,6 +615,7 @@ export interface FileRouteTypes {
     | '/console/billing'
     | '/console/config'
     | '/console/cost-guard'
+    | '/console/docs'
     | '/console/events'
     | '/console/features'
     | '/console/health'
@@ -644,6 +664,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dashboard'
     | '/follow-ups'
+    | '/help'
     | '/setup'
     | '/usage'
     | '/api/live'
@@ -655,6 +676,7 @@ export interface FileRouteTypes {
     | '/console/billing'
     | '/console/config'
     | '/console/cost-guard'
+    | '/console/docs'
     | '/console/events'
     | '/console/features'
     | '/console/health'
@@ -706,6 +728,7 @@ export interface FileRouteTypes {
     | '/_app/context'
     | '/_app/dashboard'
     | '/_app/follow-ups'
+    | '/_app/help'
     | '/_app/settings'
     | '/_app/setup'
     | '/_app/usage'
@@ -718,6 +741,7 @@ export interface FileRouteTypes {
     | '/_app/console/billing'
     | '/_app/console/config'
     | '/_app/console/cost-guard'
+    | '/_app/console/docs'
     | '/_app/console/events'
     | '/_app/console/features'
     | '/_app/console/health'
@@ -845,6 +869,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFollowUpsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/help': {
+      id: '/_app/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof AppHelpRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -941,6 +972,13 @@ declare module '@tanstack/react-router' {
       path: '/cost-guard'
       fullPath: '/console/cost-guard'
       preLoaderRoute: typeof AppConsoleCostGuardRouteImport
+      parentRoute: typeof AppConsoleRoute
+    }
+    '/_app/console/docs': {
+      id: '/_app/console/docs'
+      path: '/docs'
+      fullPath: '/console/docs'
+      preLoaderRoute: typeof AppConsoleDocsRouteImport
       parentRoute: typeof AppConsoleRoute
     }
     '/_app/console/events': {
@@ -1259,6 +1297,7 @@ interface AppConsoleRouteChildren {
   AppConsoleBillingRoute: typeof AppConsoleBillingRoute
   AppConsoleConfigRoute: typeof AppConsoleConfigRoute
   AppConsoleCostGuardRoute: typeof AppConsoleCostGuardRoute
+  AppConsoleDocsRoute: typeof AppConsoleDocsRoute
   AppConsoleEventsRoute: typeof AppConsoleEventsRoute
   AppConsoleFeaturesRoute: typeof AppConsoleFeaturesRoute
   AppConsoleHealthRoute: typeof AppConsoleHealthRoute
@@ -1286,6 +1325,7 @@ const AppConsoleRouteChildren: AppConsoleRouteChildren = {
   AppConsoleBillingRoute: AppConsoleBillingRoute,
   AppConsoleConfigRoute: AppConsoleConfigRoute,
   AppConsoleCostGuardRoute: AppConsoleCostGuardRoute,
+  AppConsoleDocsRoute: AppConsoleDocsRoute,
   AppConsoleEventsRoute: AppConsoleEventsRoute,
   AppConsoleFeaturesRoute: AppConsoleFeaturesRoute,
   AppConsoleHealthRoute: AppConsoleHealthRoute,
@@ -1364,6 +1404,7 @@ interface AppRouteChildren {
   AppContextRoute: typeof AppContextRouteWithChildren
   AppDashboardRoute: typeof AppDashboardRoute
   AppFollowUpsRoute: typeof AppFollowUpsRoute
+  AppHelpRoute: typeof AppHelpRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppSetupRoute: typeof AppSetupRoute
   AppUsageRoute: typeof AppUsageRoute
@@ -1376,6 +1417,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppContextRoute: AppContextRouteWithChildren,
   AppDashboardRoute: AppDashboardRoute,
   AppFollowUpsRoute: AppFollowUpsRoute,
+  AppHelpRoute: AppHelpRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppSetupRoute: AppSetupRoute,
   AppUsageRoute: AppUsageRoute,
