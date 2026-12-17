@@ -80,8 +80,7 @@ export async function seed(db: Db): Promise<void> {
     await db.execute(sql`INSERT INTO "member" ("id", "organizationId", "userId", "role", "createdAt") VALUES (${`seed-member-${tenantId}`}, ${tenantId}, ${userId}, 'owner', now())`);
   }
 
-  // Platform admin for development (made admin by PLATFORM_ADMIN_EMAILS in the portal). Not a
-  // member of any business: it sees them through "view as admin", which is audited.
+  // Development platform owner has no business membership.
   await db.execute(sql`INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES ('seed-platform-admin', 'Platform admin', ${SEED_ADMIN_EMAIL}, true)`);
 
   await db.execute(sql`INSERT INTO platform_staff (email, role, added_by) VALUES (${SEED_ADMIN_EMAIL}, 'platform_owner', 'seed')`);

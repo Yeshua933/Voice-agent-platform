@@ -2,7 +2,7 @@
 
 How to run the agent, portal, scoring worker and Postgres in production on the shared Lightsail host at `voice.whitetower.app`. The plan, the decisions and the cutover live in the vault note `SyncedProjects/voice-agent-platform/infrastructure/deploy-plan.md`.
 
-**Status (2026-12-16):** implemented in this repository; not deployed yet. Checked with a local Podman run of the image: migrations ran, `/health` answered 200, the portal served `/sign-in`, the worker started with the fake reviewer. Memory at idle: agent about 115 MB, portal about 145 MB, worker about 95 MB, Postgres about 45 MB.
+**Status (2026-12-16):** the production host runs image `1c3ee30`. The first owner was provisioned inside the running container. The permanent CLI and removal of automatic grants are pending deployment in [PR #66](https://github.com/Yeshua933/Voice-agent-platform/pull/66). Checked with a local Podman run of the image: migrations ran, `/health` answered 200, the portal served `/sign-in`, the worker started with the fake reviewer. Memory at idle: agent about 115 MB, portal about 145 MB, worker about 95 MB, Postgres about 45 MB.
 
 ## What runs
 
@@ -22,9 +22,22 @@ Traefik routes `voice.whitetower.app/webhooks/openai` and `/health` to the agent
 Prerequisites: SSH to the host, the shared Traefik running on `firefly-iii_firefly-network`, and the secrets in LastPass.
 
 1. `sudo mkdir -p /opt/voice-agent-platform && sudo chown ubuntu: /opt/voice-agent-platform`
-2. Create `/opt/voice-agent-platform/.env` (mode 600) from `.env.example` with production values: new `POSTGRES_PASSWORD`, `POSTGRES_RUNTIME_PASSWORD` and `BETTER_AUTH_SECRET`, `PORTAL_URL=https://voice.whitetower.app`, the OpenAI key and webhook secret, `PLATFORM_ADMIN_EMAILS`, `SCORING_REVIEWER=fake`, `BILLING_PROVIDER=fake`, `MAIL_PROVIDER=outbox` (or `MAIL_PROVIDER=resend` with `RESEND_API_KEY` and `MAIL_FROM`, once the sending domain is verified in Resend). Leave `SEED_OWNER_PASSWORD` empty: production is not seeded. Never commit this file.
+2. Create `/opt/voice-agent-platform/.env` (mode 600) from `.env.example` with production values: new `POSTGRES_PASSWORD`, `POSTGRES_RUNTIME_PASSWORD` and `BETTER_AUTH_SECRET`, `PORTAL_URL=https://voice.whitetower.app`, the OpenAI key and webhook secret, `SCORING_REVIEWER=fake`, `BILLING_PROVIDER=fake`, `MAIL_PROVIDER=outbox` (or `MAIL_PROVIDER=resend` with `RESEND_API_KEY` and `MAIL_FROM`, once the sending domain is verified in Resend). Leave `SEED_OWNER_PASSWORD` empty: production is not seeded. Never commit this file.
 3. Register a GitHub Actions runner for this repository with the labels `linux, x64, voice-prod`, then set the repository variable `DEPLOY_ENABLED=true`.
 4. Deploy by hand once: `deploy/deploy.sh ghcr.io/yeshua933/voice-agent-platform:<sha>`. Expected result: `Agent healthy: …`.
+
+## First platform owner
+
+After migrations, run this once on the host with the intended owner's exact mailbox. Use a new address that has no portal account. Check the spelling before pressing Enter.
+
+```sh
+cd /opt/voice-agent-platform
+docker compose -f docker-compose.prod.yml exec -T portal node --import tsx /app/packages/db/scripts/cli.ts bootstrap-owner founder@example.com
+```
+
+The command creates an unverified login, the owner role and an audit entry in one transaction. It refuses an existing account, an existing owner or a previous bootstrap. It invalidates earlier sign-in links for that address and sends no email. Request a fresh link at [Sign in](https://voice.whitetower.app/sign-in) and verify that the business console opens. Add further platform staff from the console.
+
+On upgrades, check existing owners before running the command. Existing staff rows remain effective. Remove the obsolete `PLATFORM_ADMIN_EMAILS` setting from the host environment. Sign-in no longer creates or restores staff roles. If an existing login needs promotion and there is no owner, review it on the server before any manual recovery.
 
 ## Rollback
 

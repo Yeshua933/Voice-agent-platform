@@ -91,7 +91,6 @@ const SETTINGS = [
   ["AGENT_URL", null],
   ["PORTAL_URL", null],
   ["PORTAL_PORT", null],
-  ["PLATFORM_ADMIN_EMAILS", null],
   ["BETTER_AUTH_SECRET", null],
   ["POSTGRES_DB", null],
   ["POSTGRES_PORT", null],

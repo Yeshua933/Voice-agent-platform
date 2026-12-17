@@ -1,6 +1,8 @@
 import { catalogue } from "../lib/i18n";
 const en = {
   title: "Sign in",
+  noAccess: "This email has no account. Check the address or create a business account below.",
+  invalidLink: "This link no longer works. Request a new sign-in link.",
   subtitle: "Use the email your business added you with.",
   product: "Call portal",
   tagline: "Every call your AI agent answers, live: what was said, how it went, and who needs a call back.",
@@ -23,6 +25,8 @@ const en = {
 
 const es: typeof en = {
   title: "Iniciar sesión",
+  noAccess: "Este correo no tiene cuenta. Revisa la dirección o crea una cuenta para tu negocio abajo.",
+  invalidLink: "Este enlace ya no funciona. Solicita uno nuevo para iniciar sesión.",
   subtitle: "Usa el correo con el que tu negocio te agregó.",
   product: "Portal de llamadas",
   tagline: "Cada llamada que contesta tu agente de IA, en vivo: qué se dijo, cómo salió y a quién hay que devolverle la llamada.",

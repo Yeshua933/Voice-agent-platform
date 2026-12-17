@@ -5,6 +5,7 @@ import pg from "pg";
 import { connectionString } from "../src/config.js";
 import { setDevPassword } from "../src/dev-password.js";
 import { seedRoleUsers } from "../src/seed.js";
+import { bootstrapOwner } from "./bootstrap-owner.js";
 import { createDatabaseIfMissing, migrateDatabase, resetDatabase, seedDatabase } from "../src/setup.js";
 
 const command = process.argv[2];
@@ -12,6 +13,20 @@ const config = loadConfig();
 const database = config.database;
 
 switch (command) {
+  case "bootstrap-owner": {
+    if (process.argv.length !== 4) {
+      console.error("Usage: cli.ts bootstrap-owner <email>");
+      process.exit(1);
+    }
+    try {
+      await bootstrapOwner(config, process.argv[3]!);
+      console.log("First platform owner created. Request a fresh email link at /sign-in.");
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : "Owner creation failed.");
+      process.exitCode = 1;
+    }
+    break;
+  }
   case "migrate":
     await createDatabaseIfMissing(config, database);
     await migrateDatabase(config, database);
@@ -51,6 +66,6 @@ switch (command) {
     break;
   }
   default:
-    console.error("Usage: cli.ts migrate|seed|reset|set-password|seed-roles");
+    console.error("Usage: cli.ts bootstrap-owner|migrate|seed|reset|set-password|seed-roles");
     process.exit(1);
 }
