@@ -23,6 +23,16 @@ const en = {
   exportHtml: "Export HTML",
   exported: "Downloaded standalone HTML file.",
   print: "Print",
+  langFilter: {
+    label: "Document language",
+    en: "English",
+    es: "Spanish",
+    all: "All",
+  },
+  langBadge: {
+    en: "EN",
+    es: "ES",
+  },
   sources: {
     vault: "Vault",
     repo: "Repo",
@@ -47,8 +57,11 @@ const es: typeof en = {
     title: "Ayuda y guías",
     subtitle: "Guías paso a paso para configurar tu recepcionista con IA, desviar llamadas y mejorar respuestas.",
   },
-  // Console stays English (gate G6), but catalogue test checks every key in es.
-  console: en.console,
+  console: {
+    title: "Documentación del proyecto",
+    subtitle: "Todos los documentos Markdown del proyecto renderizados en vivo como HTML. Cambia entre HTML y Markdown o exporta HTML en cualquier momento.",
+    syncHint: "Fuente: archivos .md en docs/ (ejecuta `npm run docs:sync` para traer cambios del Vault).",
+  },
   searchPlaceholder: "Buscar documentos…",
   emptyList: "Sin documentos que coincidan.",
   selectPrompt: "Elige un documento de la lista.",
@@ -60,6 +73,16 @@ const es: typeof en = {
   exportHtml: "Exportar HTML",
   exported: "Archivo HTML descargado.",
   print: "Imprimir",
+  langFilter: {
+    label: "Idioma de documentos",
+    en: "Inglés",
+    es: "Español",
+    all: "Todos",
+  },
+  langBadge: {
+    en: "EN",
+    es: "ES",
+  },
   sources: {
     vault: "Vault",
     repo: "Repo",

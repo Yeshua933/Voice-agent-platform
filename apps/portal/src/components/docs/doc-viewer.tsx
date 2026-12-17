@@ -46,6 +46,7 @@ export function DocViewer({
   testId: string;
 }) {
   const [query, setQuery] = useState("");
+  const [langFilter, setLangFilter] = useState<"en" | "es" | "all">(grouped ? "en" : "all");
   const [mode, setMode] = useState<"html" | "markdown">("html");
   const [copied, setCopied] = useState(false);
   const [collapsed, setCollapsed] = useState<Partial<Record<DocCategory, boolean>>>({ customer_help: true });
@@ -54,11 +55,22 @@ export function DocViewer({
     setCollapsed((prev) => ({ ...prev, [cat]: !prev[cat] }));
   };
 
+  const langCounts = useMemo(() => {
+    let en = 0;
+    let es = 0;
+    for (const d of docs) {
+      if (d.language === "es") es++;
+      else en++;
+    }
+    return { en, es, all: docs.length };
+  }, [docs]);
+
   const filtered = useMemo(() => {
+    const byLang = langFilter === "all" ? docs : docs.filter((d) => d.language === langFilter);
     const q = query.trim().toLowerCase();
-    if (!q) return docs;
-    return docs.filter((d) => `${d.title} ${d.pathLabel} ${d.excerpt}`.toLowerCase().includes(q));
-  }, [docs, query]);
+    if (!q) return byLang;
+    return byLang.filter((d) => `${d.title} ${d.pathLabel} ${d.excerpt}`.toLowerCase().includes(q));
+  }, [docs, langFilter, query]);
 
   const sections = useMemo(() => {
     if (!grouped) return [{ category: "customer_help" as DocCategory, items: filtered }];
@@ -114,6 +126,35 @@ export function DocViewer({
             />
           </div>
 
+          {grouped && langCounts.es > 0 && (
+            <div
+              className="grid grid-cols-3 rounded-md border border-border bg-muted/40 p-0.5 text-xs font-medium"
+              role="group"
+              aria-label={m.langFilter.label}
+              data-testid="docs-lang-filter"
+            >
+              {(["en", "es", "all"] as const).map((code) => {
+                const active = langFilter === code;
+                const count = langCounts[code];
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setLangFilter(code)}
+                    className={cn(
+                      "rounded px-1.5 py-1 text-center transition-colors",
+                      active ? "bg-surface text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+                    )}
+                    aria-pressed={active}
+                    data-testid={`docs-lang-${code}`}
+                  >
+                    {m.langFilter[code]} <span className="text-[10px] opacity-70">({count})</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <Card className="max-h-[70vh] overflow-y-auto p-2">
             {filtered.length === 0 ? (
               <p className="px-2 py-4 text-center text-xs text-muted-foreground">{m.emptyList}</p>
@@ -161,6 +202,11 @@ export function DocViewer({
                                 >
                                   <FileText className="mt-0.5 size-3.5 shrink-0 opacity-70" aria-hidden />
                                   <span className="min-w-0 flex-1 leading-snug">{doc.title}</span>
+                                  {grouped && langFilter === "all" && (
+                                    <span className="mt-0.5 shrink-0 rounded bg-muted px-1 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
+                                      {m.langBadge[doc.language]}
+                                    </span>
+                                  )}
                                 </button>
                               </li>
                             );
@@ -191,6 +237,9 @@ export function DocViewer({
                   )}
                   <span className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground">
                     {m.sources[activeDoc.source]}
+                  </span>
+                  <span className="rounded-full border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
+                    {m.langBadge[activeDoc.language]}
                   </span>
                   <span className="truncate text-xs text-muted-foreground">{activeDoc.pathLabel}</span>
                 </div>

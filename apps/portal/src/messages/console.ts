@@ -1,5 +1,7 @@
-// Visible text for the admin console's business page (P8, gate D2).
-export const consoleMessages = {
+// Visible text for the admin console pages (English + Mexican Spanish).
+import { catalogue } from "../lib/i18n";
+
+const consoleEn = {
   back: "All businesses",
   viewAs: "View as admin",
   status: { active: "Active", suspended: "Suspended" },
@@ -16,7 +18,7 @@ export const consoleMessages = {
     confirmHelp: "The change applies on the next page load or call. It is written to the audit log with your reason.",
     reason: "Reason",
     reasonPlaceholder: "Pilot for this customer",
-    confirm: (on: boolean) => (on ? "Turn on" : "Turn off"),
+    confirm: (on: boolean): string => (on ? "Turn on" : "Turn off"),
     cancel: "Cancel",
     saved: "Saved.",
   },
@@ -36,8 +38,47 @@ export const consoleMessages = {
   },
 };
 
+const consoleEs: typeof consoleEn = {
+  back: "Todos los negocios",
+  viewAs: "Ver como admin",
+  status: { active: "Activo", suspended: "Suspendido" },
+  tabs: { overview: "Resumen", features: "Funciones", users: "Usuarios y roles", usage: "Uso y costo", billing: "Facturación", audit: "Auditoría", danger: "Zona de riesgo" },
+  facts: { title: "Negocio", id: "ID", timezone: "Zona horaria", created: "Creado", retention: "Retención de llamadas", numbers: "Números", suspended: "Suspendido", reason: "Motivo", days: (n: number) => `${n} días` },
+  overview: { live: "En vivo ahora", callsToday: "Llamadas hoy", minutesToday: "Minutos hoy", costToday: "Costo hoy", avgScore: "Calificación prom. (30 d)", followUps: "Seguimientos abiertos", context: "Conocimiento", published: (v: number) => `v${v} en vivo`, none: "Sin publicar", draft: "borrador pendiente" },
+  features: {
+    intro: "Activa o desactiva una función para este negocio. El interruptor global de emergencia prevalece sobre este ajuste.",
+    readOnly: "Tu rol puede ver estos interruptores, pero no cambiarlos.",
+    source: { default: "Predeterminado", plan: "Del plan", business: "Configurado para este negocio", killed: "Apagado globalmente (emergencia)" },
+    stage: { alpha: "Alfa", beta: "Beta", ready: "Listo" } as Record<string, string>,
+    changedBy: (who: string, when: string) => `Cambiado por ${who}, ${when}`,
+    confirmTitle: (on: boolean, name: string) => `¿${on ? "Activar" : "Desactivar"} ${name}?`,
+    confirmHelp: "El cambio aplica en la siguiente carga de página o llamada y queda guardado en el registro de auditoría.",
+    reason: "Motivo",
+    reasonPlaceholder: "Piloto para este cliente",
+    confirm: (on: boolean) => (on ? "Activar" : "Desactivar"),
+    cancel: "Cancelar",
+    saved: "Guardado.",
+  },
+  users: { intro: "Quién puede iniciar sesión en este negocio. El negocio administra su equipo en Configuración.", columns: { email: "Correo", role: "Rol", added: "Agregado", signedIn: "Inició sesión" }, yes: "Sí", notYet: "Todavía no" },
+  usage: { intro: "Llamadas, minutos y costo por día en la zona horaria del negocio.", month: (m: string) => m, calls: (n: number) => (n === 1 ? "1 llamada" : `${n} llamadas`), last30: "Últimos 30 días", columns: { day: "Día", calls: "Llamadas", minutes: "Minutos", cost: "Costo" } },
+  audit: { intro: "Acciones del equipo de la plataforma en este negocio, de la más reciente a la más antigua.", columns: { when: "Cuándo", who: "Quién", action: "Acción" }, none: "Nada aún." },
+  danger: {
+    suspendTitle: "Suspender este negocio",
+    suspendHelp: "Se rechazan las llamadas a sus números y el agente no contesta. El equipo aún puede entrar y leer llamadas anteriores. Puedes revertirlo.",
+    unsuspendTitle: "Reactivar este negocio",
+    unsuspendHelp: "Las llamadas a sus números vuelven a llegar al agente.",
+    reason: "Motivo (se guarda con la suspensión)",
+    typeName: (name: string) => `Escribe ${name} para confirmar`,
+    suspend: "Suspender negocio",
+    unsuspend: "Reactivar negocio",
+    done: "Listo.",
+  },
+};
+
+export const consoleMessages = catalogue(consoleEn, consoleEs);
+
 // P9: access and audit pages.
-export const accessMessages = {
+const accessEn = {
   features: {
     title: "Features",
     intro: "Every feature, how many businesses have it on, and the platform-wide kill switch. Open a feature to change it per business.",
@@ -50,7 +91,7 @@ export const accessMessages = {
     rollout: "By business",
     rolloutHelp: "Switch the feature for one business. The kill switch wins over these.",
     killTitle: (on: boolean, key: string) => (on ? `Turn ${key} off for every business?` : `Lift the kill switch on ${key}?`),
-    killHelp: (on: boolean) =>
+    killHelp: (on: boolean): string =>
       on ? "Every business loses this feature at once, whatever its own setting. Use it when a feature misbehaves." : "Each business goes back to its own setting or the default.",
     reason: "Reason",
     typeKey: (key: string) => `Type ${key} to confirm`,
@@ -67,7 +108,7 @@ export const accessMessages = {
   },
   team: {
     title: "Platform team",
-    intro: "People who work on the platform itself, and what their platform role lets them do. They sign in with an email link.",
+    intro: "People who work on the platform itself, and what their platform role lets them do. They sign in with an email link or password.",
     add: "Add staff",
     addTitle: "Add platform staff",
     email: "Email",
@@ -104,8 +145,77 @@ export const accessMessages = {
   },
 };
 
+const accessEs: typeof accessEn = {
+  features: {
+    title: "Funciones",
+    intro: "Cada función, cuántos negocios la tienen activa y el interruptor global de emergencia. Abre una función para cambiarla por negocio.",
+    columns: { feature: "Función", stage: "Etapa", default: "Predeterminado", on: "Activa en", kill: "Interruptor global" },
+    onFor: (n: number, of: number) => `${n} de ${of}`,
+    defaultOn: "Activa",
+    defaultOff: "Inactiva",
+    killed: "Apagada en todos lados",
+    notKillable: "No se puede apagar",
+    rollout: "Por negocio",
+    rolloutHelp: "Cambia la función para un negocio. El interruptor global tiene prioridad.",
+    killTitle: (on: boolean, key: string) => (on ? `¿Apagar ${key} para todos los negocios?` : `¿Quitar el bloqueo global de ${key}?`),
+    killHelp: (on: boolean) =>
+      on ? "Todos los negocios pierden esta función de inmediato sin importar su ajuste. Úsalo si algo falla." : "Cada negocio vuelve a su ajuste propio o al predeterminado.",
+    reason: "Motivo",
+    typeKey: (key: string) => `Escribe ${key} para confirmar`,
+    killOn: "Apagar en todos lados",
+    killOff: "Quitar bloqueo global",
+    readOnlyKill: "Tu rol no puede usar el interruptor global.",
+  },
+  roles: {
+    title: "Roles y permisos",
+    intro: "Qué puede hacer cada rol. Los roles son fijos por ahora; esta es la referencia de permisos.",
+    business: "Roles de negocio",
+    platform: "Roles de plataforma",
+    permission: "Permiso",
+  },
+  team: {
+    title: "Equipo de plataforma",
+    intro: "Personas que operan la plataforma y qué permite su rol. Entran con correo y contraseña o enlace por correo.",
+    add: "Agregar persona",
+    addTitle: "Agregar al equipo de plataforma",
+    email: "Correo",
+    role: "Rol de plataforma",
+    save: "Guardar",
+    you: "Tú",
+    remove: "Quitar",
+    removeTitle: (email: string) => `¿Quitar a ${email} del equipo de plataforma?`,
+    removeHelp: "Perderá el acceso a la consola de inmediato. Sus membresías de negocio se conservan.",
+    cancel: "Cancelar",
+    saved: "Guardado.",
+    roleHelp: {
+      platform_owner: "Todo, incluyendo equipo, roles e interruptores globales.",
+      developer: "Salud, trabajos, eventos, configuración, repetición y funciones; puede ver negocios.",
+      partner: "Todos los negocios y transcripciones. Puede atender seguimientos y enviar cambios a aprobación. Sin facturación ni controles del sistema.",
+      support: "Puede ver negocios (solo lectura) y registro de auditoría. Sin costos.",
+      billing: "Precios, uso y costos de cada negocio. Sin transcripciones.",
+    } as Record<string, string>,
+    columns: { email: "Correo", role: "Rol", added: "Agregado" },
+  },
+  audit: {
+    title: "Registro de auditoría",
+    intro: "Cada acción del equipo de plataforma y cada consulta a un negocio o llamada. Del más reciente al más antiguo; no se puede editar.",
+    who: "Quién",
+    business: "Negocio",
+    action: "La acción contiene",
+    from: "Desde",
+    to: "Hasta",
+    anyBusiness: "Cualquier negocio",
+    platformWide: "Plataforma",
+    columns: { when: "Cuándo", who: "Quién", business: "Negocio", action: "Acción" },
+    none: "No hay coincidencias.",
+    shown: (n: number) => (n === 500 ? "Mostrando los últimos 500" : `${n} registros`),
+  },
+};
+
+export const accessMessages = catalogue(accessEn, accessEs);
+
 // P10: developer tools.
-export const devMessages = {
+const devEn = {
   jobs: {
     title: "Background jobs",
     intro: "The scoring queue. The worker takes queued jobs one at a time; a job that keeps failing stops and can be retried here.",
@@ -151,8 +261,56 @@ export const devMessages = {
   },
 };
 
+const devEs: typeof devEn = {
+  jobs: {
+    title: "Trabajos en segundo plano",
+    intro: "La cola de evaluación. El worker procesa un trabajo a la vez; si uno falla repetidamente se detiene y puedes reintentarlo aquí.",
+    all: "Todos",
+    status: { queued: "En cola", running: "En curso", done: "Listo", failed: "Fallido" } as Record<string, string>,
+    columns: { id: "Trabajo", call: "Llamada", business: "Negocio", status: "Estado", attempts: "Intentos", error: "Último error", when: "Creado" },
+    retry: "Reintentar",
+    retried: "Puesto en cola de nuevo.",
+    none: "Sin trabajos.",
+  },
+  events: {
+    title: "Eventos en vivo",
+    intro: "Todo lo que alimenta las actualizaciones en vivo de una llamada en orden: eventos, cuándo se guardó cada línea (sin texto), herramientas, costos y evaluación.",
+    pick: "Elige una llamada",
+    columns: { when: "Cuándo", kind: "Tipo", what: "Qué", detail: "Detalle" },
+    kinds: { event: "Evento", line: "Línea", tool: "Herramienta", cost: "Costo", score: "Calificación" } as Record<string, string>,
+    none: "Elige una llamada para ver su línea de tiempo.",
+    status: (s: string) => `Estado: ${s}`,
+  },
+  config: {
+    title: "Configuración",
+    intro: "Qué ajustes están activos en este servidor. Nunca se muestran valores secretos, solo si están configurados.",
+    environment: (e: string) => `Entorno: ${e}`,
+    columns: { name: "Ajuste", value: "Valor", default: "Valor por defecto" },
+    notSet: "Sin configurar",
+    secret: "Secreto",
+    versions: "Versiones",
+    migrations: "Migraciones de base de datos",
+    applied: (n: number | null, at: string | null) => (n === null ? "Desconocido" : `${n} aplicadas${at ? `, última ${new Date(at).toLocaleString()}` : ""}`),
+  },
+  replay: {
+    title: "Repetir llamada de prueba",
+    intro: "Ejecuta una llamada simulada contra una copia privada del agente y un servidor OpenAI falso. No toca OpenAI ni una línea telefónica y no cuesta nada.",
+    unavailable: "La repetición solo corre en desarrollo o cuando REPLAY_ENABLED=true está activo en el servidor.",
+    fixture: "Guion de llamada",
+    business: "Negocio",
+    noNumber: "sin número activo",
+    run: "Ejecutar repetición",
+    running: "Ejecutando… (unos 10 segundos)",
+    done: "Repetición terminada.",
+    open: "Abrir llamada →",
+    fixtures: { qa: "Preguntas y un precio que el agente no puede responder", "tool-call": "El agente usa una herramienta y se le rechaza otra", "hangup-mid-answer": "Quien llama cuelga a mitad de la respuesta" } as Record<string, string>,
+  },
+};
+
+export const devMessages = catalogue(devEn, devEs);
+
 // Billing plan B0: the platform's cost guard.
-export const costGuardMessages = {
+const costGuardEn = {
   title: "Cost guard",
   intro: "What the platform is spending on OpenAI and Twilio, against your budget, and the limits that stop surprises. Days and months are UTC.",
   today: "Spent today",
@@ -205,9 +363,63 @@ export const costGuardMessages = {
   confirmedBy: (who: string, when: string) => `Confirmed by ${who}, ${when}`,
 };
 
-// Billing plan B1: plans.
-/** Billing provider card on the Plans page (billing plan B4). */
-export const providerMessages = {
+const costGuardEs: typeof costGuardEn = {
+  title: "Control de costos",
+  intro: "Lo que la plataforma gasta en OpenAI y Twilio frente a tu presupuesto, y los límites que evitan sorpresas. Días y meses en UTC.",
+  today: "Gastado hoy",
+  month: "Gastado este mes",
+  of: (limit: string) => `de ${limit}`,
+  noLimit: "sin límite configurado",
+  stopOn: "Las llamadas nuevas se detienen al 100% de cualquier presupuesto.",
+  stopOff: "Solo alertas: las llamadas continúan al llegar al presupuesto.",
+  businesses: "Negocios con mayor consumo este mes",
+  alertAt: (amount: string) => `Alertar arriba de ${amount}`,
+  alerts: "Alertas",
+  noAlerts: "Sin alertas.",
+  acknowledge: "Marcar como vista",
+  seenBy: (who: string) => `Vista por ${who}`,
+  alertText: {
+    platform_day: (pct: number, spent: string, limit: string, period: string) => `${pct}% del presupuesto diario: ${spent} de ${limit} el ${period}`,
+    platform_month: (pct: number, spent: string, limit: string, period: string) => `${pct}% del presupuesto mensual: ${spent} de ${limit} en ${period}`,
+    business_month: (pct: number, spent: string, limit: string, period: string) => `Un negocio superó ${limit} este mes: ${spent} en ${period}`,
+    extra_limit: (_pct: number, spent: string, limit: string, period: string) => `Un negocio alcanzó su límite de ${limit} minutos extra (${spent} usados, periodo desde ${period}). Las llamadas siguen contestándose sin cargo adicional.`,
+    usage_held: (_pct: number, spent: string, limit: string, period: string) => `Uso inusual retenido para revisión: ${spent} minutos el ${period} (día habitual: ${limit}). Libéralo o condónalo en Facturación del negocio.`,
+  } as Record<string, (pct: number, spent: string, limit: string, period: string) => string>,
+  settings: "Límites",
+  settingsHelp: "Los cambios aplican a llamadas nuevas en 30 segundos y se guardan en auditoría.",
+  fields: {
+    dailyBudgetUsd: "Presupuesto diario (USD)",
+    monthlyBudgetUsd: "Presupuesto mensual (USD)",
+    stopNewCallsAtBudget: "Detener llamadas nuevas al alcanzar el presupuesto",
+    maxCallMinutes: "Duración máxima de llamada (minutos, 0 = sin límite)",
+    repeatCallerLimit: "Llamadas permitidas desde un mismo número",
+    repeatCallerWindowMinutes: "…dentro de esta cantidad de minutos",
+    businessMonthlyAlertUsd: "Alertar cuando un negocio cueste más de (USD al mes)",
+  } as Record<string, string>,
+  save: "Guardar límites",
+  saved: "Guardado.",
+  events: "Acciones del control",
+  noEvents: "Nada aún.",
+  eventText: {
+    max_length: "Finalizó una llamada por duración máxima",
+    repeat_caller: "Rechazó una llamada: el mismo número llamó demasiado seguido",
+    budget_stop: "Rechazó una llamada: presupuesto alcanzado",
+  } as Record<string, string>,
+  providers: "Límites en cada proveedor",
+  providersHelp: "Solo tú puedes configurarlos en el panel de cada proveedor. Marca cada casilla cuando quede listo.",
+  providerChecks: {
+    openai_budget: { label: "OpenAI: presupuesto del proyecto configurado", help: "Settings → Limits en el panel de OpenAI para el proyecto voice-agent-platform." },
+    twilio_balance_alert: { label: "Twilio: alerta de saldo bajo activa", help: "Billing → Balance alerts, para enterarte antes de que se detengan las llamadas." },
+    twilio_autorecharge: { label: "Twilio: recarga automática apagada o con tope", help: "Billing → Auto-recharge; un tope mantiene las llamadas sin cargos abiertos." },
+    stripe_test_only: { label: "Stripe: solo llaves de prueba", help: "Sin llaves de producción en .env hasta aprobar la compuerta legal/fiscal (G2)." },
+  } as Record<string, { label: string; help: string }>,
+  confirmedBy: (who: string, when: string) => `Confirmado por ${who}, ${when}`,
+};
+
+export const costGuardMessages = catalogue(costGuardEn, costGuardEs);
+
+// Billing plan B1/B4: provider and plans.
+const providerEn = {
   title: "Billing provider",
   providers: { fake: "Fake Stripe (local, nothing is charged)", stripe_test: "Stripe test mode (test cards only)", stripe_live: "Stripe live mode (real money)" } as Record<string, string>,
   intro: "Plans that can be sold are copied to the provider as a product with a monthly price. A changed price makes a new provider price; businesses already subscribed keep theirs.",
@@ -225,7 +437,27 @@ export const providerMessages = {
   actions: { created: "created", new_price: "new price", renamed: "renamed", unchanged: "in sync", skipped: "not synced" } as Record<string, string>,
 };
 
-export const planMessages = {
+const providerEs: typeof providerEn = {
+  title: "Proveedor de cobros",
+  providers: { fake: "Stripe simulado (local, sin cobros)", stripe_test: "Stripe modo prueba (solo tarjetas de prueba)", stripe_live: "Stripe producción (dinero real)" } as Record<string, string>,
+  intro: "Los planes vendibles se copian al proveedor como producto con precio mensual. Al cambiar un precio se crea uno nuevo; los negocios ya suscritos conservan el suyo.",
+  check: "Revisar llaves y webhook",
+  sync: "Sincronizar planes",
+  synced: (n: number) => (n === 0 ? "Sin planes sincronizados" : n === 1 ? "1 plan sincronizado" : `${n} planes sincronizados`),
+  outOfDate: "precio cambiado, vuelve a sincronizar",
+  keyOk: "La llave funciona",
+  keyBad: "La llave no funciona",
+  webhookRegistered: "Webhook registrado",
+  webhookNotRegistered: "Webhook sin registrar",
+  webhookReachable: "URL del webhook responde",
+  webhookUnreachable: "URL del webhook no responde",
+  syncDone: (changed: number) => (changed === 0 ? "Los planes ya están sincronizados" : `${changed} plan${changed === 1 ? "" : "es"} actualizado${changed === 1 ? "" : "s"} en el proveedor`),
+  actions: { created: "creado", new_price: "nuevo precio", renamed: "renombrado", unchanged: "sincronizado", skipped: "sin sincronizar" } as Record<string, string>,
+};
+
+export const providerMessages = catalogue(providerEn, providerEs);
+
+const planEn = {
   title: "Plans",
   intro: "Plans are data: price per month (MXN, tax included), included minutes, the price of an extra minute, and the features they turn on. A business keeps the price it signed up at; changing a price here applies to new subscriptions only.",
   placeholder: "Not for sale",
@@ -282,8 +514,67 @@ export const planMessages = {
   },
 };
 
+const planEs: typeof planEn = {
+  title: "Planes",
+  intro: "Los planes definen precio mensual (MXN, IVA incluido), minutos incluidos, precio por minuto extra y funciones activas. Cada negocio conserva el precio con el que contrató.",
+  placeholder: "No disponible a la venta",
+  private: "Privado",
+  inactive: "Inactivo",
+  perMonth: "/mes",
+  minutes: (n: number) => `${n.toLocaleString()} minutos incluidos`,
+  extra: (price: string) => `${price} por minuto extra`,
+  extraLimit: (n: number) => (n === 0 ? "Sin minutos extra" : `Hasta ${n} minutos extra al mes por defecto`),
+  trial: (days: number, minutes: number) => (days > 0 ? `Prueba de ${days} días con ${minutes} minutos` : "Sin prueba"),
+  limits: (numbers: number, seats: number) => `${numbers} número${numbers === 1 ? "" : "s"}, ${seats} personas`,
+  businesses: (n: number) => (n === 1 ? "1 negocio" : `${n} negocios`),
+  features: "Funciones",
+  edit: "Editar",
+  add: "Nuevo plan",
+  editTitle: (name: string) => `Editar ${name}`,
+  newTitle: "Nuevo plan",
+  fields: {
+    key: "Clave (usada en enlaces, no cambia)",
+    name: "Nombre",
+    description: "Descripción",
+    priceMxn: "Precio mensual (MXN, IVA incluido)",
+    includedMinutes: "Minutos incluidos",
+    overageMxnPerMinute: "Precio por minuto extra (MXN)",
+    defaultExtraMinutesLimit: "Límite predeterminado de minutos extra",
+    maxNumbers: "Números telefónicos",
+    maxSeats: "Personas",
+    trialDays: "Días de prueba",
+    trialMinutes: "Minutos de prueba",
+    sort: "Orden",
+    active: "Disponible para negocios nuevos",
+    public: "Visible para negocios (no solo asignado por staff)",
+    placeholder: "Precio provisional: marcar como «no disponible a la venta»",
+  } as Record<string, string>,
+  featureState: { on: "Activa", off: "Inactiva", default: "Por defecto del catálogo" },
+  priceNote: "Los negocios en este plan conservan su precio actual. Un precio nuevo solo aplicaría tras 30 días de aviso.",
+  save: "Guardar plan",
+  saved: "Guardado.",
+  cancel: "Cancelar",
+  business: {
+    title: "Plan",
+    status: { onboarding: "Activación", trial: "Prueba", active: "Activo", past_due: "Pago vencido", suspended: "Suspendido", canceled: "Cancelado", comped: "Sin costo" } as Record<string, string>,
+    price: (p: string) => `${p} al mes`,
+    noCharge: "Sin costo",
+    included: (n: number) => `${n.toLocaleString()} minutos incluidos`,
+    change: "Cambiar plan (sin costo)",
+    changeTitle: "Asignar un plan sin costo a este negocio",
+    changeHelp: "Para pilotos, socios y acuerdos especiales. Sus funciones aplican de inmediato y no se cobra nada.",
+    plan: "Plan",
+    reason: "Motivo",
+    confirm: "Cambiar plan",
+    none: "Sin plan todavía.",
+    usedThisPeriod: (used: number, included: number, extra: number) => `${used.toLocaleString()} de ${included.toLocaleString()} minutos usados en este periodo${extra > 0 ? `, ${extra.toLocaleString()} extra` : ""}`,
+  },
+};
+
+export const planMessages = catalogue(planEn, planEs);
+
 /** A business's Billing tab in the console (billing plan B6). Minutes and pesos; costs stay in Usage. */
-export const businessBillingMessages = {
+const businessBillingEn = {
   tab: "Billing",
   intro: "Our minute count against what was reported to the payment provider and billed, days held for review, and corrections. Every action needs a reason and is written to the audit log.",
   period: (start: string | null) => (start ? `This billing period (from ${start})` : "This billing period"),
@@ -309,7 +600,7 @@ export const businessBillingMessages = {
   release: "Release (charge)",
   waive: "Waive (never charge)",
   decideTitle: (decision: string, day: string) => (decision === "released" ? `Release ${day}?` : `Waive ${day}?`),
-  decideHelp: (decision: string) => (decision === "released" ? "Its minutes count again and may be charged, within the business's extra-minutes limit." : "Its minutes are never charged."),
+  decideHelp: (decision: string): string => (decision === "released" ? "Its minutes count again and may be charged, within the business's extra-minutes limit." : "Its minutes are never charged."),
   credit: "Credit on next bill",
   creditBalance: (amount: string) => `Credit waiting to be used: ${amount}`,
   adjustTitle: "Credit, refund or discount",
@@ -328,10 +619,66 @@ export const businessBillingMessages = {
   noAccount: "This business has no billing account yet, so there is nothing to correct at the provider.",
 };
 
+const businessBillingEs: typeof businessBillingEn = {
+  tab: "Facturación",
+  intro: "Nuestro conteo de minutos frente a lo reportado al proveedor y facturado, días retenidos para revisión y ajustes. Cada acción requiere motivo y queda en auditoría.",
+  period: (start: string | null) => (start ? `Periodo actual (desde ${start})` : "Periodo actual"),
+  rows: {
+    used: "Minutos usados",
+    included: "Incluidos",
+    held: "Retenidos (sin cobrar)",
+    chargeable: "Minutos extra cobrables",
+    limit: "Límite de minutos extra",
+    reported: "Reportado al proveedor",
+    difference: "Pendiente por reportar",
+  },
+  reportsTitle: "Minutos extra reportados por periodo",
+  noReports: "Nada reportado todavía.",
+  billedTitle: "Facturas",
+  billedColumns: { date: "Fecha", extra: "Minutos extra facturados", total: "Total", refunded: "Reembolsado" },
+  noInvoices: "Sin facturas todavía.",
+  holdsTitle: "Días retenidos para revisión",
+  holdsHelp: "Un día con muchos más minutos de lo habitual no se cobra hasta liberarlo. Los minutos condonados nunca se cobran.",
+  noHolds: "Sin días retenidos.",
+  holdRow: (minutes: number, usual: number) => `${minutes} minutos (día habitual: ${usual})`,
+  holdStatus: { held: "Retenido", released: "Liberado", waived: "Condonado" } as Record<string, string>,
+  release: "Liberar (cobrar)",
+  waive: "Condonar (no cobrar)",
+  decideTitle: (decision: string, day: string) => (decision === "released" ? `¿Liberar ${day}?` : `¿Condonar ${day}?`),
+  decideHelp: (decision: string) => (decision === "released" ? "Sus minutos vuelven a contar y pueden cobrarse dentro del límite de minutos extra." : "Sus minutos nunca se cobrarán."),
+  credit: "Saldo a favor en próxima factura",
+  creditBalance: (amount: string) => `Saldo a favor disponible: ${amount}`,
+  adjustTitle: "Saldo a favor, reembolso o descuento",
+  adjustHelp: "Un saldo a favor cubre las próximas facturas. Un reembolso devuelve dinero de una factura pagada. Un descuento aplica un porcentaje una vez a la siguiente mensualidad.",
+  type: "Tipo",
+  kinds: { credit: "Saldo a favor", refund: "Reembolso", discount: "Descuento" } as Record<string, string>,
+  amount: "Monto (MXN)",
+  percent: "Porcentaje de descuento en la próxima factura",
+  invoice: "Factura",
+  reason: "Motivo (el negocio puede verlo)",
+  apply: "Aplicar",
+  applied: "Listo",
+  historyTitle: "Ajustes",
+  noHistory: "Sin ajustes todavía.",
+  history: (kind: string, what: string, by: string, when: string) => `${kind} ${what} por ${by}, ${when}`,
+  noAccount: "Este negocio todavía no tiene cuenta de facturación en el proveedor.",
+};
+
+export const businessBillingMessages = catalogue(businessBillingEn, businessBillingEs);
+
 /** Margin page (billing plan B6). */
-export const marginMessages = {
+const marginEn = {
   title: "Margin",
   intro: (rate: string) => `Revenue from paid invoices against what calls cost us, per business and month. Costs are in US dollars, converted at an assumed ${rate} pesos per dollar (an estimate; set USD_MXN_RATE to change it). Use it to check plan prices against real usage.`,
   columns: { month: "Month", business: "Business", revenue: "Revenue", refunds: "Refunds", cost: "Cost", costMxn: "Cost (MXN, est.)", margin: "Margin (est.)" },
   empty: "No data yet.",
 };
+
+const marginEs: typeof marginEn = {
+  title: "Margen",
+  intro: (rate: string) => `Ingresos de facturas pagadas frente al costo de las llamadas por negocio y mes. Los costos en dólares se convierten a ${rate} pesos por dólar (estimado; configurable con USD_MXN_RATE).`,
+  columns: { month: "Mes", business: "Negocio", revenue: "Ingresos", refunds: "Reembolsos", cost: "Costo", costMxn: "Costo (MXN, est.)", margin: "Margen (est.)" },
+  empty: "Sin datos todavía.",
+};
+
+export const marginMessages = catalogue(marginEn, marginEs);

@@ -12,8 +12,8 @@ import { DialogTitle, Sheet, SheetContent } from "../components/ui/dialog";
 import { formatMxn } from "../lib/money";
 import { cn } from "../lib/utils";
 import { layoutMessages as m } from "../messages/layout";
-import { getShell, setActiveBusiness, stopViewingAs } from "../server/fns";
-import { currentLocale, fmt } from "../lib/i18n";
+import { getShell, setActiveBusiness, setMyLanguage, stopViewingAs } from "../server/fns";
+import { currentLocale, fmt, type Locale } from "../lib/i18n";
 
 /** Signed-in layout: sidebar, top bar with search and account menu, and the page. */
 export const Route = createFileRoute("/_app")({
@@ -75,6 +75,11 @@ function AppLayout() {
     await fetch("/api/auth/sign-out", { method: "POST" });
     queryClient.clear();
     await router.navigate({ to: "/sign-in" });
+  };
+  const switchLocale = async (locale: Locale) => {
+    if (locale === currentLocale() && shell.personLocale === locale) return;
+    await setMyLanguage({ data: { locale } });
+    window.location.reload();
   };
 
   const crumbs = crumbsFor(pathname);
@@ -159,6 +164,31 @@ function AppLayout() {
               <span className="hidden flex-1 text-left sm:inline">{m.search.button}…</span>
               <kbd className="hidden rounded border border-border bg-muted px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
             </button>
+            <div
+              className="inline-flex h-8 items-center rounded-md border border-input bg-surface p-0.5 text-xs font-medium"
+              role="group"
+              aria-label={m.language.label}
+              data-testid="header-language-switch"
+            >
+              {(["en-US", "es-MX"] as const).map((loc) => {
+                const active = currentLocale() === loc;
+                return (
+                  <button
+                    key={loc}
+                    type="button"
+                    onClick={() => void switchLocale(loc)}
+                    className={cn(
+                      "rounded px-2 py-1 transition-colors",
+                      active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                    )}
+                    aria-pressed={active}
+                    data-testid={`header-lang-${loc}`}
+                  >
+                    {loc === "es-MX" ? "ES" : "EN"}
+                  </button>
+                );
+              })}
+            </div>
             <NotificationsMenu />
             <UserMenu shell={shell} onSignOut={() => void signOut()} />
           </div>
@@ -179,7 +209,7 @@ function AppLayout() {
         {shell.viewingAsAdmin && shell.active && !inConsole && (
           <div className="border-b border-warn/30 bg-warn/10 px-4 py-2 text-sm lg:px-6" role="status" data-testid="view-as-banner">
             <div className="flex flex-wrap items-center gap-2">
-              <span>{shell.platformRole === "partner" ? `Business Partner · ${shell.active.name} · Changes require owner review except follow-ups` : m.viewingAs(shell.active.name)}</span>
+              <span>{shell.platformRole === "partner" ? m.viewingAsPartner(shell.active.name) : m.viewingAs(shell.active.name)}</span>
               <Button size="sm" variant="outline" onClick={() => void stopViewing()}>
                 {m.stopViewing}
               </Button>

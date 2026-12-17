@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Admin Console Spanish/English support and `/console/docs` language filter
+
+- Added full English (`en-US`) and Mexican Spanish (`es-MX`) support across the Admin Console navigation, breadcrumbs, notifications, `admin.ts`, `console.ts`, `layout.ts`, and `docs.ts`, enforced by `apps/portal/test/i18n.test.ts`.
+- Added a 1-click **EN | ES** language switcher to the top header bar (alongside the Account menu language selector) so owners and partners can switch languages anywhere in the portal or Admin Console.
+- Added document language detection (`en` / `es`) and a segmented **English / Spanish / All** filter right below the `/console/docs` search box (defaulting to **English** so Spanish `.es.md` duplicates stay filtered out of document search unless explicitly selected).
+
 ## 2026-12-17 — In-app documentation refresh, Dashboard/password Help guides, and `/console/docs` UX
 
 - Refreshed repository `README.md`, `docs/deploy.md`, and `docs/portal/PROGRESS.md` to reflect production Lightsail deployment (`voice.whitetower.app`), email + password sign-in, `/dashboard`, `/console/docs`, `/help`, `load-demo-draft`, and the new Vault domain paths.

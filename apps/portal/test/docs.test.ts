@@ -33,6 +33,14 @@ test("console docs sort README first, include CHANGELOG, exclude private/, and e
   assert.ok(ownerDocs.some((d) => d.id === "project/technical/production-readiness.md" && d.category === "technical"));
   assert.ok(ownerDocs.some((d) => d.id === "repo/deploy.md" && d.category === "technical"));
 
+  // Language metadata lets /console/docs filter out Spanish (.es.md) docs cleanly.
+  const esDocs = ownerDocs.filter((d) => d.language === "es");
+  const enDocs = ownerDocs.filter((d) => d.language === "en");
+  assert.ok(esDocs.length >= 5);
+  assert.ok(esDocs.every((d) => d.pathLabel.endsWith(".es.md")));
+  assert.equal(enDocs.some((d) => d.pathLabel.endsWith(".es.md")), false);
+  assert.ok(enDocs.some((d) => d.id === "project/README.md"));
+
   // Private founder-only Vault notes (`private/`) must never be synced into the app repository.
   assert.equal(ownerDocs.some((d) => d.id.startsWith("project/private/")), false);
   assert.equal(ownerDocs.some((d) => d.id.includes("platform-licensing")), false);

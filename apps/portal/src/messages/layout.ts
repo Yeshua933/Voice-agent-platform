@@ -7,6 +7,7 @@ const en = {
   nav: { dashboard: "Dashboard", calls: "Calls", followUps: "Follow-ups", context: "Knowledge", usage: "Usage", team: "Team", settings: "Business settings", help: "Help & guides", admin: "Admin console" },
   groups: { work: "Work", agent: "Agent", insights: "Insights", setup: "Setup", platform: "Platform" },
   viewingAs: (name: string) => `You are viewing ${name} as platform admin. Every call you open is logged.`,
+  viewingAsPartner: (name: string) => `Business Partner · ${name} · Changes require owner review except follow-ups`,
   stopViewing: "Stop viewing",
   skipToContent: "Skip to content",
   billingBanner: {
@@ -56,7 +57,7 @@ const en = {
     back: "Back to the business",
     business: "Business",
     groups: { businesses: "Businesses", billing: "Billing", access: "Access", operations: "Operations", developer: "Developer" },
-    nav: { businesses: "All businesses", new: "Add a business", onboarding: "Onboarding", languages: "Languages", templates: "Answer templates", insights: "Knowledge insights", plans: "Plans", billing: "Billing", margin: "Margin", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", docs: "Documentation", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call", outbox: "Outbox" },
+    nav: { businesses: "All businesses", new: "Add a business", approvals: "Approvals", onboarding: "Onboarding", languages: "Languages", templates: "Answer templates", insights: "Knowledge insights", plans: "Plans", billing: "Billing", margin: "Margin", features: "Features", roles: "Roles and permissions", team: "Platform team", rates: "Pricing and rates", health: "Health", costGuard: "Cost guard", audit: "Audit log", docs: "Documentation", jobs: "Background jobs", events: "Live-update events", config: "Configuration", replay: "Replay a call", outbox: "Outbox" },
   },
   comingSoon: (what: string, iteration: string) => `${what} is planned (iteration ${iteration}).`,
 };
@@ -67,6 +68,7 @@ const es: typeof en = {
   nav: { dashboard: "Inicio", calls: "Llamadas", followUps: "Seguimientos", context: "Conocimiento", usage: "Uso", team: "Equipo", settings: "Configuración del negocio", help: "Ayuda y guías", admin: "Consola de administración" },
   groups: { work: "Trabajo", agent: "Agente", insights: "Análisis", setup: "Ajustes", platform: "Plataforma" },
   viewingAs: (name: string) => `Estás viendo ${name} como administrador de la plataforma. Cada llamada que abras queda registrada.`,
+  viewingAsPartner: (name: string) => `Socio comercial · ${name} · Los cambios requieren aprobación del dueño excepto seguimientos`,
   stopViewing: "Dejar de ver",
   skipToContent: "Saltar al contenido",
   billingBanner: {
@@ -110,15 +112,50 @@ const es: typeof en = {
     empty: "Estás al día.",
     soon: "Aquí aparecerán avisos de nuevos seguimientos y llamadas fallidas.",
     costAlerts: "Alertas de costo",
-    // Platform alerts are for platform staff; the console stays in English (gate G6).
-    alert: (kind: string, pct: number) => en.notifications.alert(kind, pct),
+    alert: (kind: string, pct: number) =>
+      kind === "platform_day" ? `Presupuesto diario al ${pct}%` : kind === "platform_month" ? `Presupuesto mensual al ${pct}%` : kind === "business_month"
+              ? "Un negocio superó su alerta mensual de costo"
+              : kind === "extra_limit"
+                ? "Un negocio alcanzó su límite de minutos extra"
+                : kind === "usage_held"
+                  ? "Uso inusual retenido para revisión"
+                  : kind,
   },
   account: "Cuenta",
   password: { menu: "Crear o cambiar contraseña", title: "Crear o cambiar contraseña", desc: "Elige una contraseña de al menos 8 caracteres para entrar cuando quieras.", label: "Nueva contraseña", confirm: "Confirmar contraseña", mismatch: "Las contraseñas no coinciden.", tooShort: "La contraseña debe tener al menos 8 caracteres.", save: "Guardar contraseña", cancel: "Cancelar", saved: "Contraseña guardada." },
   theme: { label: "Tema", system: "Sistema", light: "Claro", dark: "Oscuro" },
   language: { label: "Idioma", auto: (name: string) => `Automático (${name})` },
-  // The admin console stays in English (gate G6).
-  console: en.console,
+  console: {
+    title: "Consola de plataforma",
+    back: "Volver al negocio",
+    business: "Negocio",
+    groups: { businesses: "Negocios", billing: "Facturación", access: "Acceso", operations: "Operaciones", developer: "Desarrollo" },
+    nav: {
+      businesses: "Todos los negocios",
+      new: "Agregar negocio",
+      approvals: "Aprobaciones",
+      onboarding: "Activación",
+      languages: "Idiomas",
+      templates: "Plantillas de respuesta",
+      insights: "Hallazgos de conocimiento",
+      plans: "Planes",
+      billing: "Facturación",
+      margin: "Margen",
+      features: "Funciones",
+      roles: "Roles y permisos",
+      team: "Equipo de plataforma",
+      rates: "Precios y tarifas",
+      health: "Salud del sistema",
+      costGuard: "Control de costos",
+      audit: "Registro de auditoría",
+      docs: "Documentación",
+      jobs: "Trabajos en segundo plano",
+      events: "Eventos en vivo",
+      config: "Configuración",
+      replay: "Repetir llamada",
+      outbox: "Bandeja de salida",
+    },
+  },
   comingSoon: (what: string, iteration: string) => `${what} está planeado (iteración ${iteration}).`,
 };
 
