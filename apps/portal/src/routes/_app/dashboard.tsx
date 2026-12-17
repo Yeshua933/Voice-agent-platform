@@ -449,6 +449,13 @@ function ClientDashboard() {
   });
 
   if (query.isLoading) return <p className="text-sm text-muted-foreground">{m.loading}</p>;
+  if (query.isError) {
+    return (
+      <Card className="p-4 text-sm text-live" role="alert">
+        {query.error instanceof Error ? query.error.message : "Could not load dashboard."}
+      </Card>
+    );
+  }
   const d = query.data;
   if (!d) return null;
 
