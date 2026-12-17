@@ -17,6 +17,8 @@ const en = {
   sent: (email: string) => `We sent a link to ${email}. Open it to create your account; it expires in 24 hours.`,
   reasons: {
     closed: "Sign-up needs an invite code right now. Check the code and try again.",
+    unavailable: "Free trials are unavailable. Contact the team to set up a pilot.",
+    delivery: "We could not send your verification email. Please try again later.",
     too_many: "Too many attempts. Try again in an hour.",
     has_account: "This email already has an account. Sign in instead.",
     trial_taken: "There is already a free trial for this email domain or phone number. Contact us if you think this is a mistake.",
@@ -43,6 +45,8 @@ const es: typeof en = {
   sent: (email: string) => `Enviamos un enlace a ${email}. Ábrelo para crear tu cuenta; vence en 24 horas.`,
   reasons: {
     closed: "Por ahora el registro necesita un código de invitación. Revisa el código e inténtalo de nuevo.",
+    unavailable: "Las pruebas gratis no están disponibles. Contacta al equipo para iniciar un piloto.",
+    delivery: "No pudimos enviar el correo de verificación. Inténtalo más tarde.",
     too_many: "Demasiados intentos. Inténtalo de nuevo en una hora.",
     has_account: "Este correo ya tiene una cuenta. Mejor entra con él.",
     trial_taken: "Ya hay una prueba gratis para este dominio de correo o este teléfono. Escríbenos si crees que es un error.",

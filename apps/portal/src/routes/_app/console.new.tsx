@@ -32,8 +32,8 @@ function NewBusiness() {
         setBusy(true);
         setMessage("");
         try {
-          await createAdminBusiness({ data: form });
-          setMessage(c.created(form.name));
+          const result = await createAdminBusiness({ data: form });
+          setMessage(c.created(form.name) + (result.welcomed ? "" : " Welcome email failed. Ask the owner to request a link on the sign-in page."));
           await queryClient.invalidateQueries({ queryKey: ["admin"] });
         } catch (error) {
           setMessage((error as Error).message);
@@ -53,10 +53,10 @@ function NewBusiness() {
         <span className="text-sm">Plan</span>
         <Select name="planKey" className="w-full" value={form.planKey} onChange={(e) => setForm({ ...form, planKey: e.target.value })}>
           {plans.data?.plans
-            .filter((p) => p.active)
+            .filter((p) => p.active && (p.key === "piloto" || (!p.placeholder && Number(p.priceMxn) > 0)))
             .map((p) => (
               <option key={p.key} value={p.key}>
-                {p.key === "piloto" ? `${p.name} — pilot, no charge` : `${p.name} — the owner starts it (free trial first)${p.placeholder ? ", not for sale yet" : ""}`}
+                {p.key === "piloto" ? `${p.name} — pilot, no charge` : `${p.name} — the owner starts it (free trial first)`}
               </option>
             ))}
         </Select>

@@ -21,7 +21,7 @@ import { GO_LIVE_STEPS, goLive, onboardingStatus, setWorkingAlone, countryLocale
 import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";
 import { pool } from "./db";
-import { SignupRefused, completeSignup, recentSignups, requestSignup, saveSignupSettings, signupSettings } from "./signup";
+import { SignupRefused, completeSignup, recentSignups, requestSignup, saveSignupSettings, signupSettings, trialPlan } from "./signup";
 import { LOCALE_COOKIE, currentLocale, rememberLocale } from "../lib/i18n";
 import { businessInfo, emailOwners, portalUrl, sendEmail } from "@vap/mail";
 import { billing } from "./billing";
@@ -439,9 +439,9 @@ export const createAdminBusiness = createServerFn({ method: "POST" })
     if ((await allTenants()).some((t) => t.id === data.id)) throw new Error("A business with that ID already exists");
     await createBusiness(data, me.email);
     // B8: a welcome email to the new owner, in the business's language.
-    await emailOwners(pool, data.id, "welcome", { url: portalUrl("/") }, `welcome:${data.id}`);
+    const welcomed = await emailOwners(pool, data.id, "welcome", { url: portalUrl("/sign-in") }, `welcome:${data.id}`).catch(() => 0);
     await audit(me.email, "create_business", data.id);
-    return { ok: true };
+    return { ok: true, welcomed: welcomed > 0 };
   });
 
 // ---- Feature switches (P4). The console page comes in P8; this is the function it will call.
@@ -1133,7 +1133,7 @@ export const getMargin = createServerFn({ method: "GET" }).handler(async () => {
 // provider. config:read (developers and platform owners). Sign-in links are never shown.
 
 const hideSignIn = <T extends { template: string; text: string; html?: string }>(e: T): T =>
-  e.template === "sign_in_link"
+  e.template === "sign_in_link" || e.template === "signup_verify"
     ? { ...e, text: e.text.replace(/https?:\/\/\S+/g, "[sign-in link hidden]"), ...(e.html !== undefined ? { html: e.html.replace(/href="[^"]*"/g, 'href="#"').replace(/https?:\/\/[^\s<"]+/g, "[sign-in link hidden]") } : {}) }
     : e;
 
@@ -1361,7 +1361,7 @@ function clientIp(): string {
 
 export const getSignupOptions = createServerFn({ method: "GET" }).handler(async () => {
   const s = await signupSettings();
-  return { open: s.enabled, invites: s.inviteCodes.length > 0 };
+  return { open: s.enabled, invites: s.inviteCodes.length > 0, available: Boolean(await withAdmin(pool, trialPlan)) };
 });
 
 export const requestSignupFn = createServerFn({ method: "POST" })

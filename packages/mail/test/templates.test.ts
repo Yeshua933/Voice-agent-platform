@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TEMPLATES, render } from "../src/templates.js";
-import { localeForTimezone } from "../src/send.js";
+import { localeForTimezone, outboxCopy } from "../src/send.js";
 
 const data = { business: "Plomería <Ruiz>", url: "https://portal.test/x?a=1&b=2", date: "1 ene", days: 7, used: 8, included: 10, limit: 20, amount: "MXN 1.00", role: "Admin", plan: "P", oldAmount: "1", newAmount: "2", detail: "d" };
 
@@ -39,4 +39,13 @@ test("the G6 default by time zone: Mexico is es-MX, elsewhere en-US", () => {
   assert.equal(localeForTimezone("America/Cancun"), "es-MX");
   assert.equal(localeForTimezone("America/New_York"), "en-US");
   assert.equal(localeForTimezone(null), "en-US");
+});
+
+test("production outbox never stores authentication links, including HTML-escaped query strings", () => {
+  for (const template of ["sign_in_link", "signup_verify"]) {
+    const input = { template, locale: "en-US" as const, data: { business: "Test", url: "https://portal.test/?token=example&callbackURL=/calls" }, to: "a@example.com", dedupeKey: "test" };
+    assert.doesNotMatch(JSON.stringify(outboxCopy(input, true)), /token=|callbackURL/);
+    assert.match(outboxCopy(input, false).html, /token=example&amp;callbackURL/);
+    assert.match(render(template, input.locale, input.data).text, /token=example&callbackURL/);
+  }
 });

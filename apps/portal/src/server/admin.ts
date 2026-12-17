@@ -3,9 +3,8 @@
 // "Platform admin overview (you only)".
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { schema, withAdmin, suggestCountry } from "@vap/db";
+import { schema, withAdmin, suggestCountry, type Db } from "@vap/db";
 const { onboarding } = schema;
-import { authPool } from "./auth";
 import { pool } from "./db";
 
 const { adminAudit, contextVersions, phoneNumbers, priceRates, tenants } = schema;
@@ -95,19 +94,15 @@ export async function health() {
 }
 
 /**
- * Add a business: tenant, phone number, a first context version as a DRAFT (the agent rejects
- * calls until the owner publishes it), the Better Auth organization, and the owner's account
- * and membership. The owner then signs in with an email link.
- */
-/**
  * A new business, its owner and a Knowledge draft. `phone` is the agent's number (staff assign it;
  * self-serve sign-ups get one later, B13); `publicPhone` is the business's own line for callers.
  */
 export async function createBusiness(
   input: { id: string; name: string; timezone: string; phone?: string; publicPhone?: string; ownerEmail: string; planKey?: string; country?: string; locale?: string },
   by: string,
+  signup?: { db: Db },
 ) {
-  await withAdmin(pool, async (db) => {
+  const create = async (db: Db) => {
     await db.insert(tenants).values({
       id: input.id,
       name: input.name,
@@ -122,7 +117,7 @@ export async function createBusiness(
     const planKey = input.planKey ?? "piloto";
     const status = planKey === "piloto" ? "comped" : "onboarding";
     const inserted = await db.execute(sql`INSERT INTO subscriptions (tenant_id, plan_key, status, price_mxn, overage_mxn_per_minute, included_minutes, extra_minutes_limit, updated_by)
-      SELECT ${input.id}, key, ${status}::subscription_status, price_mxn, overage_mxn_per_minute, included_minutes, 0, ${by} FROM plans WHERE key = ${planKey} AND active`);
+      SELECT ${input.id}, key, ${status}::subscription_status, price_mxn, overage_mxn_per_minute, included_minutes, 0, ${by} FROM plans WHERE key = ${planKey} AND active AND (key = 'piloto' OR (NOT placeholder AND price_mxn > 0))`);
     if (!inserted.rowCount) throw new Error(`Plan ${planKey} is not offered`);
     // Onboarding (B10): the business starts in setup; its checklist shows until it goes live.
     await db.insert(onboarding).values({ subjectTenantId: input.id, stage: "setup", createdBy: by });
@@ -146,22 +141,20 @@ export async function createBusiness(
       note: "Created from the admin overview; the owner completes and publishes it",
       createdBy: by,
     });
-  });
-  const client = await authPool.connect();
-  try {
-    await client.query("BEGIN");
-    await client.query(`INSERT INTO "organization" ("id", "name", "slug", "createdAt") VALUES ($1, $2, $1, now())`, [input.id, input.name]);
-    const existing = await client.query<{ id: string }>(`SELECT "id" FROM "user" WHERE lower("email") = lower($1)`, [input.ownerEmail]);
+    // The runtime login can switch roles within this same transaction. If any auth
+    // write fails, release the tenant ID and phone number along with the draft.
+    await db.execute(sql`SET LOCAL ROLE vap_auth`);
+    await db.execute(sql`INSERT INTO "organization" (id, name, slug, "createdAt") VALUES (${input.id}, ${input.name}, ${input.id}, now())`);
+    const email = input.ownerEmail.trim().toLowerCase();
+    const existing = await db.execute<{ id: string }>(sql`SELECT id FROM "user" WHERE lower(email) = ${email}`);
     const userId = existing.rows[0]?.id ?? randomUUID();
     if (!existing.rows[0]) {
-      await client.query(`INSERT INTO "user" ("id", "name", "email", "emailVerified") VALUES ($1, $2, $3, false)`, [userId, input.ownerEmail, input.ownerEmail]);
+      await db.execute(sql`INSERT INTO "user" (id, name, email, "emailVerified") VALUES (${userId}, ${email}, ${email}, ${Boolean(signup)})`);
+    } else if (signup) {
+      throw new Error("A login already exists for this address");
     }
-    await client.query(`INSERT INTO "member" ("id", "organizationId", "userId", "role", "createdAt") VALUES ($1, $2, $3, 'owner', now())`, [randomUUID(), input.id, userId]);
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw error;
-  } finally {
-    client.release();
-  }
+    await db.execute(sql`INSERT INTO "member" (id, "organizationId", "userId", role, "createdAt") VALUES (${randomUUID()}, ${input.id}, ${userId}, 'owner', now())`);
+    await db.execute(sql`SET LOCAL ROLE vap_admin`);
+  };
+  return signup ? create(signup.db) : withAdmin(pool, create);
 }

@@ -54,7 +54,8 @@ export const auth = betterAuth({
         // B8: the sign-in email goes to the outbox (no email provider until gate G4), in the
         // language of the person's first business. Development also prints the link.
         if (import.meta.env.DEV) console.info(`\n[magic link] ${email}\n${url}\n`);
-        await sendEmail(pool, { to: email, template: "sign_in_link", locale: await localeForEmail(pool, email).catch(() => "en-US" as const), data: { url }, dedupeKey: `sign_in:${randomUUID()}`, secretUrl: true });
+        const sent = await sendEmail(pool, { to: email, template: "sign_in_link", locale: await localeForEmail(pool, email).catch(() => "en-US" as const), data: { url }, dedupeKey: `sign_in:${randomUUID()}`, secretUrl: true });
+        if (!sent) throw new Error("Sign-in email delivery failed");
       },
     }),
     tanstackStartCookies(),
