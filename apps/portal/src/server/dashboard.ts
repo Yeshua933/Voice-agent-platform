@@ -62,7 +62,7 @@ export async function loadDashboard(tenantId: string, access: DashboardAccess) {
         (SELECT count(*)::int FROM calls WHERE status IN ('ringing', 'live')) AS live_now,
         (SELECT count(*)::int FROM calls WHERE (started_at AT TIME ZONE ${tenant.timezone})::date = (now() AT TIME ZONE ${tenant.timezone})::date) AS calls_today,
         (SELECT count(*)::int FROM calls WHERE follow_up IN ('to_call_back', 'in_progress')
-           AND (${canFollowUpsAll}::boolean OR lower(coalesce(follow_up_assignee, '')) = lower(${access.userEmail}))) AS open_follow_ups,
+           AND (${canFollowUpsAll}::boolean OR lower(coalesce(assigned_to, '')) = lower(${access.userEmail}))) AS open_follow_ups,
         (SELECT count(*)::int FROM unanswered_questions WHERE status = 'open') AS open_questions,
         (SELECT round(avg(s.overall))::int FROM call_scores s JOIN calls c ON c.id = s.call_id
            WHERE c.started_at > now() - interval '30 days') AS avg_score_30d
@@ -81,7 +81,7 @@ export async function loadDashboard(tenantId: string, access: DashboardAccess) {
             score: number | null;
           }>(sql`
             SELECT c.id, c.caller_masked, c.topic, c.status, c.follow_up, c.started_at,
-                   (SELECT s.overall FROM call_scores s WHERE s.call_id = c.id ORDER BY s.created_at DESC LIMIT 1) AS score
+                   (SELECT s.overall FROM call_scores s WHERE s.call_id = c.id ORDER BY s.at DESC LIMIT 1) AS score
               FROM calls c
              ORDER BY c.started_at DESC
              LIMIT 5
@@ -104,13 +104,13 @@ export async function loadDashboard(tenantId: string, access: DashboardAccess) {
             caller_masked: string | null;
             topic: string | null;
             follow_up: string;
-            follow_up_assignee: string | null;
+            assigned_to: string | null;
             started_at: Date;
           }>(sql`
-            SELECT id, caller_masked, topic, follow_up, follow_up_assignee, started_at
+            SELECT id, caller_masked, topic, follow_up, assigned_to, started_at
               FROM calls
              WHERE follow_up IN ('to_call_back', 'in_progress')
-               AND (${canFollowUpsAll}::boolean OR lower(coalesce(follow_up_assignee, '')) = lower(${access.userEmail}))
+               AND (${canFollowUpsAll}::boolean OR lower(coalesce(assigned_to, '')) = lower(${access.userEmail}))
              ORDER BY started_at ASC
              LIMIT 5
           `)
@@ -119,7 +119,7 @@ export async function loadDashboard(tenantId: string, access: DashboardAccess) {
           callerMasked: r.caller_masked,
           topic: r.topic,
           followUp: r.follow_up,
-          assignee: r.follow_up_assignee,
+          assignee: r.assigned_to,
           startedAt: new Date(r.started_at).toISOString(),
         }))
       : [];
