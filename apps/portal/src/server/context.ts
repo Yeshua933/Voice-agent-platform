@@ -40,7 +40,7 @@ export async function saveDraft(
   profile: BusinessProfile,
   by: string,
   note: string | null,
-  resolvesGaps: string[] = [],
+  resolvesGaps?: string[],
   enabledTools?: string[],
 ) {
   const instructions = buildInstructions(profile);
@@ -49,7 +49,7 @@ export async function saveDraft(
     if (draft) {
       await db
         .update(contextVersions)
-        .set({ profile, instructions, note, resolvesGaps, ...(enabledTools ? { enabledTools } : {}), createdBy: by, createdAt: sql`now()` })
+        .set({ profile, instructions, note, ...(resolvesGaps ? { resolvesGaps } : {}), ...(enabledTools ? { enabledTools } : {}), createdBy: by, createdAt: sql`now()` })
         .where(eq(contextVersions.id, draft.id));
       return draft.id;
     }
@@ -59,7 +59,7 @@ export async function saveDraft(
     const [{ next }] = await db.select({ next: sql<number>`coalesce(${max(contextVersions.version)}, 0) + 1` }).from(contextVersions);
     const [row] = await db
       .insert(contextVersions)
-      .values({ tenantId, version: next!, status: "draft", profile, instructions, note, resolvesGaps, enabledTools: tools, createdBy: by })
+      .values({ tenantId, version: next!, status: "draft", profile, instructions, note, resolvesGaps: resolvesGaps ?? [], enabledTools: tools, createdBy: by })
       .returning({ id: contextVersions.id });
     return row!.id;
   });
@@ -98,7 +98,7 @@ export async function restoreAsDraft(tenantId: string, versionId: string, by: st
     db.select({ profile: contextVersions.profile, version: contextVersions.version }).from(contextVersions).where(eq(contextVersions.id, versionId)),
   );
   if (!old) throw new Error("Version not found");
-  return saveDraft(tenantId, old.profile as BusinessProfile, by, `Restored from v${old.version}`);
+  return saveDraft(tenantId, old.profile as BusinessProfile, by, `Restored from v${old.version}`, []);
 }
 
 export async function discardDraft(tenantId: string) {

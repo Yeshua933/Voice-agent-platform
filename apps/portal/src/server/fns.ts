@@ -194,9 +194,10 @@ export const profileSchema = z.object({
 });
 
 /** The signed-in user and their active business; with a permission, refuses without it. */
-async function requireActive(permission?: BusinessPermission) {
+async function requireActive(permission?: BusinessPermission, expectedTenant?: string) {
   const me = await currentUser(getRequest());
   if (!me?.active) throw new Error("Sign in first");
+  if (expectedTenant && me.active.tenantId !== expectedTenant) throw new Error("The active business changed. Reload before continuing.");
   if (permission && !can(me, permission)) throw new Error("You don't have permission to do that in this business");
   return { me, tenantId: me.active.tenantId };
 }
@@ -240,6 +241,8 @@ export const getContext = createServerFn({ method: "GET" }).handler(async () => 
   };
 });
 
+const activeBusinessInput = z.object({ tenantId: z.string().min(1) });
+
 export const saveContextDraft = createServerFn({ method: "POST" })
   .validator(
     z.object({
@@ -250,10 +253,10 @@ export const saveContextDraft = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const { me, tenantId } = await requireActive("context:edit");
+    const { me, tenantId } = await requireActive("context:edit", data.profile.businessId);
     const blocked = (data.enabledTools ?? []).filter((name) => !featureOn(me, `tools.${name}`));
     if (blocked.length) throw new Error(`Not available for this business: ${blocked.join(", ")}`);
-    await saveDraft(tenantId, { ...data.profile, businessId: tenantId }, me.email, data.note || null, data.resolvesGaps ?? [], data.enabledTools);
+    await saveDraft(tenantId, { ...data.profile, businessId: tenantId }, me.email, data.note || null, data.resolvesGaps, data.enabledTools);
     return { ok: true };
   });
 
@@ -280,8 +283,8 @@ export const updateTopic = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const publishContext = createServerFn({ method: "POST" }).handler(async () => {
-  const { me, tenantId } = await requireActive("context:publish");
+export const publishContext = createServerFn({ method: "POST" }).validator(activeBusinessInput).handler(async ({ data }) => {
+  const { me, tenantId } = await requireActive("context:publish", data.tenantId);
   const version = await publishDraft(tenantId, me.email);
   return { version };
 });
@@ -294,8 +297,8 @@ export const restoreContextVersion = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const discardContextDraft = createServerFn({ method: "POST" }).handler(async () => {
-  const { tenantId } = await requireActive("context:edit");
+export const discardContextDraft = createServerFn({ method: "POST" }).validator(activeBusinessInput).handler(async ({ data }) => {
+  const { tenantId } = await requireActive("context:edit", data.tenantId);
   await discardDraft(tenantId);
   return { ok: true };
 });
@@ -1260,9 +1263,9 @@ export const getOnboarding = createServerFn({ method: "GET" }).handler(async () 
 });
 
 export const setOnboardingAlone = createServerFn({ method: "POST" })
-  .validator(z.object({ alone: z.boolean() }))
+  .validator(activeBusinessInput.extend({ alone: z.boolean() }))
   .handler(async ({ data }) => {
-    const { tenantId } = await requireActive("team:manage");
+    const { tenantId } = await requireActive("team:manage", data.tenantId);
     await setWorkingAlone(pool, tenantId, data.alone);
     return { ok: true };
   });
@@ -1284,8 +1287,8 @@ export const getOnboardingBoard = createServerFn({ method: "GET" }).handler(asyn
 // Knowledge. It edits the same Knowledge draft as the Knowledge page (saveContextDraft) and
 // publishes it with publishContext, so both stay one source of truth.
 
-export const getWizard = createServerFn({ method: "GET" }).handler(async () => {
-  const { me, tenantId } = await requireActive("context:edit");
+export const getWizard = createServerFn({ method: "GET" }).validator(activeBusinessInput).handler(async ({ data }) => {
+  const { me, tenantId } = await requireActive("context:edit", data.tenantId);
   const versions = await listVersions(tenantId);
   const draft = versions.find((v) => v.status === "draft");
   const live = versions.find((v) => v.status === "published");
@@ -1304,9 +1307,9 @@ export const getWizard = createServerFn({ method: "GET" }).handler(async () => {
 });
 
 export const setWizardStep = createServerFn({ method: "POST" })
-  .validator(z.object({ step: z.number().int().min(0).max(10) }))
+  .validator(activeBusinessInput.extend({ step: z.number().int().min(0).max(10) }))
   .handler(async ({ data }) => {
-    const { tenantId } = await requireActive("context:edit");
+    const { tenantId } = await requireActive("context:edit", data.tenantId);
     await withAdmin(pool, (db) => db.update(schema.onboarding).set({ wizardStep: data.step, updatedAt: new Date() }).where(eq(schema.onboarding.subjectTenantId, tenantId)));
     return { ok: true };
   });
@@ -1317,9 +1320,9 @@ export const setWizardStep = createServerFn({ method: "POST" })
 const e164 = z.string().trim().regex(/^\+[1-9]\d{7,14}$/, "E.164, e.g. +529981234567");
 
 export const enableTestCaller = createServerFn({ method: "POST" })
-  .validator(z.object({ caller: e164 }))
+  .validator(activeBusinessInput.extend({ caller: e164 }))
   .handler(async ({ data }) => {
-    const { me, tenantId } = await requireActive("settings:edit");
+    const { me, tenantId } = await requireActive("settings:edit", data.tenantId);
     return { ok: await allowTestCaller(pool, tenantId, data.caller, me.email) };
   });
 
@@ -1351,8 +1354,8 @@ export const setBusinessNumberActive = createServerFn({ method: "POST" })
   });
 
 /** The owner (or admin) moves the business to live; refused while a check is missing. */
-export const goLiveBusiness = createServerFn({ method: "POST" }).handler(async () => {
-  const { me, tenantId } = await requireActive("settings:edit");
+export const goLiveBusiness = createServerFn({ method: "POST" }).validator(activeBusinessInput).handler(async ({ data }) => {
+  const { me, tenantId } = await requireActive("settings:edit", data.tenantId);
   return goLive(pool, tenantId, me.email);
 });
 

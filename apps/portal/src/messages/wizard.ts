@@ -9,6 +9,9 @@ const en = {
   back: "Back",
   next: "Save and continue",
   saved: "Saved",
+  pendingFacts: "Confirm the hours and services with the business and replace any text marked ‘pendiente’.",
+  reload: "Could not load this business. Refresh the page and check the selected business.",
+  incompleteFaq: "Complete both the question and answer or remove the row.",
   required: "Fill in the fields marked with *",
   profile: {
     lead: "The agent says these when a caller asks who you are, where you are or how to reach you.",
@@ -43,7 +46,7 @@ const en = {
     preview: "What callers hear first",
   },
   plan: {
-    lead: "A plan covers your agent's minutes. Every plan starts with a free trial and no card; nothing is charged on its own.",
+    lead: "A plan covers your agent's minutes. A staff-assigned pilot is free. Check Billing for any trial terms.",
     current: (name: string, status: string) => `Your plan: ${name} (${status})`,
     ready: "Your plan is ready.",
     choose: "Choose a plan",
@@ -70,6 +73,9 @@ const es: typeof en = {
   back: "Regresar",
   next: "Guardar y continuar",
   saved: "Guardado",
+  pendingFacts: "Confirma el horario y los servicios con el negocio y reemplaza el texto marcado como «pendiente».",
+  reload: "No se pudo cargar este negocio. Actualiza la página y revisa el negocio seleccionado.",
+  incompleteFaq: "Completa la pregunta y la respuesta o elimina la fila.",
   required: "Llena los campos marcados con *",
   profile: {
     lead: "El agente dice esto cuando alguien pregunta quiénes son, dónde están o cómo contactarlos.",
@@ -104,7 +110,7 @@ const es: typeof en = {
     preview: "Lo primero que escucha quien llama",
   },
   plan: {
-    lead: "Un plan cubre los minutos de tu agente. Todos empiezan con una prueba gratis y sin tarjeta; no se cobra nada automáticamente.",
+    lead: "Un plan cubre los minutos de tu agente. El plan piloto asignado por el equipo es gratuito. Consulta las condiciones de prueba en Facturación.",
     current: (name: string, status: string) => `Tu plan: ${name} (${status})`,
     ready: "Tu plan está listo.",
     choose: "Elegir un plan",

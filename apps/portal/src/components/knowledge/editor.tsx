@@ -151,7 +151,7 @@ export function KnowledgeProvider({ data, start, draft, live, children }: { data
     if (!window.confirm(m.confirmPublish)) return;
     setBusy("publish");
     try {
-      const { version } = await publishContext();
+      const { version } = await publishContext({ data: { tenantId: start.profile.businessId } });
       await refresh();
       setMessage(m.publishedOk(version));
     } catch (e) {
@@ -161,7 +161,7 @@ export function KnowledgeProvider({ data, start, draft, live, children }: { data
     }
   };
   const discard = async () => {
-    await discardContextDraft();
+    await discardContextDraft({ data: { tenantId: start.profile.businessId } });
     await refresh();
   };
   return (
