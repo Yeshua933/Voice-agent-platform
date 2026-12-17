@@ -133,3 +133,121 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Rendered Markdown documentation styles for /help and /console/docs. */
+.doc-prose {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--foreground);
+}
+.doc-prose h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border);
+}
+.doc-prose h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+.doc-prose h3,
+.doc-prose h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-top: 1.15rem;
+  margin-bottom: 0.35rem;
+}
+.doc-prose p,
+.doc-prose ul,
+.doc-prose ol,
+.doc-prose blockquote {
+  margin: 0.65rem 0;
+}
+.doc-prose ul,
+.doc-prose ol {
+  padding-left: 1.4rem;
+}
+.doc-prose ul {
+  list-style: disc;
+}
+.doc-prose ol {
+  list-style: decimal;
+}
+.doc-prose li {
+  margin: 0.25rem 0;
+}
+.doc-prose li.doc-task {
+  list-style: none;
+  margin-left: -1.15rem;
+  display: flex;
+  gap: 0.45rem;
+}
+.doc-prose a {
+  color: var(--primary);
+  text-decoration: none;
+}
+.doc-prose a:hover {
+  text-decoration: underline;
+}
+.doc-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+  background: var(--muted);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+.doc-prose .doc-code-block {
+  margin: 0.9rem 0;
+}
+.doc-prose .doc-code-lang {
+  font-size: 0.72rem;
+  color: var(--muted-foreground);
+  margin-bottom: 0.25rem;
+}
+.doc-prose pre {
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.85rem;
+  overflow-x: auto;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.doc-prose pre code {
+  background: transparent;
+  padding: 0;
+}
+.doc-prose blockquote {
+  border-left: 3px solid var(--border);
+  padding: 0.2rem 0.9rem;
+  color: var(--muted-foreground);
+}
+.doc-prose .doc-table-wrap {
+  overflow-x: auto;
+  margin: 0.9rem 0;
+}
+.doc-prose table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.875rem;
+}
+.doc-prose th,
+.doc-prose td {
+  border: 1px solid var(--border);
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+  vertical-align: top;
+}
+.doc-prose th {
+  background: var(--muted);
+  font-weight: 600;
+}
+.doc-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.25rem 0;
+}

@@ -1,7 +1,7 @@
 // Sidebar navigation, grouped by what people do. Add a page here and it appears in the sidebar,
 // the phone menu and the Ctrl+K search for everyone whose role allows it. Sections with no
 // visible items are not shown.
-import { Activity, BookOpen, Lightbulb, Gauge, Building2, CircleDollarSign, CreditCard, TrendingUp, Wallet, KeyRound, Rocket, Languages, Mail, LayoutDashboard, ListChecks, ListRestart, Phone, PlayCircle, Plus, Radio, ScrollText, Settings, ShieldAlert, SlidersHorizontal, ToggleRight, Users, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, CircleHelp, FileText, Lightbulb, Gauge, Building2, CircleDollarSign, CreditCard, TrendingUp, Wallet, KeyRound, Rocket, Languages, Mail, LayoutDashboard, ListChecks, ListRestart, Phone, PlayCircle, Plus, Radio, ScrollText, Settings, ShieldAlert, SlidersHorizontal, ToggleRight, Users, type LucideIcon } from "lucide-react";
 import type { BusinessPermission, PlatformPermission } from "../../lib/access";
 import { layoutMessages as m } from "../../messages/layout";
 import type { Shell } from "./types";
@@ -37,6 +37,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { to: "/settings/team", get label() { return m.nav.team; }, icon: Users, anyOf: ["team:manage"] },
       { to: "/settings/business", get label() { return m.nav.settings; }, icon: Settings, anyOf: ["settings:edit", "numbers:manage", "tools:configure"] },
+      { to: "/help", get label() { return m.nav.help; }, icon: CircleHelp, anyOf: ["calls:read"] },
     ],
   },
   { get label() { return m.groups.platform; }, items: [{ to: "/console/businesses", get label() { return m.nav.admin; }, icon: LayoutDashboard, platform: true }] },
@@ -79,6 +80,7 @@ export const consoleGroups: NavGroup[] = [
       { to: "/console/health", label: m.console.nav.health, icon: Activity, platformAnyOf: ["health:read"] },
       { to: "/console/cost-guard", label: m.console.nav.costGuard, icon: ShieldAlert, platformAnyOf: ["usage:read"] },
       { to: "/console/audit", label: m.console.nav.audit, icon: ScrollText, platformAnyOf: ["audit:read"] },
+      { to: "/console/docs", label: m.console.nav.docs, icon: FileText, platformAnyOf: ["tenants:read"] },
     ],
   },
   {

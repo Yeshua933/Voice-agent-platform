@@ -26,5 +26,13 @@ export {
   type DashboardPreset,
   type DashboardWidgetKey,
 } from "./dashboard.js";
+export {
+  escapeHtml,
+  extractDocTitle,
+  markdownToHtml,
+  renderStandaloneHtml,
+  stripFrontmatter,
+  type MarkdownRenderOptions,
+} from "./markdown.js";
 export { fumifaster } from "./fumifaster.js";
 export { TOOL_CATALOG, enabledToolDefinitions, type ToolDefinition } from "./tools.js";
