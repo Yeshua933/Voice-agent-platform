@@ -1,5 +1,6 @@
 // Admin console reads and writes for one business (P8). Cross-business, so everything runs as
 // vap_admin; the server functions in fns.ts check the platform permission first.
+import { randomUUID } from "node:crypto";
 import { desc, eq, sql } from "drizzle-orm";
 import { schema, withAdmin } from "@vap/db";
 import { pool } from "./db";
@@ -21,6 +22,26 @@ export async function businessRecord(tenantId: string) {
       suspendedReason: t.suspendedReason,
       numbers: numbers.map((n) => ({ e164: n.e164, label: n.label, active: n.active })),
     };
+  });
+}
+
+/** Recover an imported organization that has no team. Never replace an existing member. */
+export async function assignFirstBusinessOwner(tenantId: string, email: string, by: string) {
+  return withAdmin(pool, async (db) => {
+    const tenant = await db.execute(sql`SELECT id FROM tenants WHERE id = ${tenantId} FOR UPDATE`);
+    if (!tenant.rowCount) throw new Error("Business not found");
+    await db.execute(sql`SET LOCAL ROLE vap_auth`);
+    const org = await db.execute(sql`SELECT id FROM organization WHERE id = ${tenantId} FOR UPDATE`);
+    if (!org.rowCount) throw new Error("Business has no organization");
+    const team = await db.execute(sql`SELECT 1 FROM member WHERE "organizationId" = ${tenantId} LIMIT 1`);
+    if (team.rowCount) return { ok: false as const, reason: "This business already has a team." };
+    const users = await db.execute<{ id: string }>(sql`SELECT id FROM "user" WHERE lower(email) = ${email} AND "emailVerified" FOR UPDATE`);
+    if (users.rows.length !== 1) return { ok: false as const, reason: "Enter an existing verified portal email." };
+    await db.execute(sql`INSERT INTO member (id, "organizationId", "userId", role, "createdAt")
+      VALUES (${randomUUID()}, ${tenantId}, ${users.rows[0]!.id}, 'owner', now())`);
+    await db.execute(sql`SET LOCAL ROLE vap_admin`);
+    await db.insert(adminAudit).values({ adminEmail: by, action: `first_business_owner:${email}`, subjectTenantId: tenantId });
+    return { ok: true as const };
   });
 }
 

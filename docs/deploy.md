@@ -2,7 +2,9 @@
 
 How to run the agent, portal, scoring worker and Postgres in production on the shared Lightsail host at `voice.whitetower.app`. The plan, the decisions and the cutover live in the vault note `SyncedProjects/voice-agent-platform/infrastructure/deploy-plan.md`.
 
-**Status (2026-12-16):** the production host runs image `1c3ee30`. The first owner was provisioned inside the running container. The permanent CLI and removal of automatic grants are pending deployment in [PR #66](https://github.com/Yeshua933/Voice-agent-platform/pull/66). Checked with a local Podman run of the image: migrations ran, `/health` answered 200, the portal served `/sign-in`, the worker started with the fake reviewer. Memory at idle: agent about 115 MB, portal about 145 MB, worker about 95 MB, Postgres about 45 MB.
+**Verified 2026-12-16** — The first platform owner was provisioned inside the running container and verified by email. Production deployed [PR #66](https://github.com/Yeshua933/Voice-agent-platform/pull/66), [PR #67](https://github.com/Yeshua933/Voice-agent-platform/pull/67) and [PR #68](https://github.com/Yeshua933/Voice-agent-platform/pull/68). The portal, agent, worker and database were running. A production voice call and webhook cutover remain unverified.
+
+**Earlier local check** — Checked with a local Podman run of the image: migrations ran, `/health` answered 200, the portal served `/sign-in`, the worker started with the fake reviewer. Memory at idle: agent about 115 MB, portal about 145 MB, worker about 95 MB, Postgres about 45 MB.
 
 ## What runs
 
@@ -48,3 +50,9 @@ Run `deploy/deploy.sh` with the previous image tag (stored in `/opt/voice-agent-
 In the business portal, open Calls → Getting started. A verified business owner, published hours and services, a disclosure in the greeting, a ready plan and an active number are required. Enter the phone you will call from with its country code and choose **Allow test calls**. Call the assigned number within ten minutes with caller ID enabled. A new entry replaces the previous caller. The portal and agent must share the same `BETTER_AUTH_SECRET`. Only a keyed hash of the test number is stored for this check.
 
 The check relies on the caller ID presented by the carrier. It is a routing filter, not proof of identity. If forwarding changes caller ID, test the direct number first. For the local console replay use the fixture caller `+15555550199`. After publishing a new version during setup, finish a new test call on that version. Confirm the team step and choose **Go live** only after the business approves the answers and forwarding is ready. Existing live businesses retain their current routing.
+
+## Recover an imported pilot
+
+A migration marked older businesses live. Check the onboarding board before forwarding calls. For an imported live business with no recorded calls, a platform owner can choose **Move to setup** in Console → Onboarding. Confirming this action blocks ordinary calls until the business goes live again.
+
+If the organization has zero members, open Console → Businesses → the business → Users and roles. Enter a verified portal email, review the address and business, then choose **Assign owner**. This grants business access only. Both recovery actions are audited. Use the existing team settings for organizations that already have members.

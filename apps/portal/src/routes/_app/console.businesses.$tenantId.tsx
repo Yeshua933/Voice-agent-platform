@@ -26,6 +26,7 @@ import {
   getConsoleBusiness,
   getConsoleFeatures,
   getConsoleMembers,
+  recoverBusinessOwner,
   getConsoleUsage,
   getBusinessPlan,
   getPlans,
@@ -114,7 +115,7 @@ function BusinessPage() {
           </div>
         )}
         {current === "features" && <Features tenantId={tenantId} canManage={b.can.manageFeatures} />}
-        {current === "users" && <Users tenantId={tenantId} />}
+        {current === "users" && <Users tenantId={tenantId} canCreate={canCreate} />}
         {current === "usage" && <Usage tenantId={tenantId} />}
         {current === "billing" && <BusinessBilling tenantId={tenantId} />}
         {current === "audit" && <Audit tenantId={tenantId} />}
@@ -256,12 +257,57 @@ function Features({ tenantId, canManage }: { tenantId: string; canManage: boolea
   );
 }
 
-function Users({ tenantId }: { tenantId: string }) {
+function FirstOwner({ tenantId }: { tenantId: string }) {
+  const client = useQueryClient();
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Card className="space-y-3 p-4" data-testid="first-owner">
+      <h3 className="font-semibold">This business has no team</h3>
+      <p className="text-sm">Assign the first owner using a verified portal account. This grants access to the business, including its calls, team and billing.</p>
+      <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); setConfirm(true); }}>
+        <label className="space-y-1 text-sm">Owner email
+          <Input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+        </label>
+        <Button type="submit">Review assignment</Button>
+      </form>
+      <Dialog open={confirm} onOpenChange={setConfirm}>
+        <DialogContent>
+          <DialogTitle>Assign first business owner?</DialogTitle>
+          <DialogDescription>Give {email} full owner access to {tenantId}? This will be recorded in the audit log.</DialogDescription>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setConfirm(false)}>Cancel</Button>
+            <Button disabled={busy} onClick={async () => {
+              setBusy(true);
+              try {
+                const result = await recoverBusinessOwner({ data: { tenantId, email } });
+                if (!result.ok) return toast.error(result.reason);
+                setConfirm(false);
+                toast.success("Business owner assigned.");
+                await client.invalidateQueries({ queryKey: ["console"] });
+                await router.invalidate();
+              } catch {
+                toast.error("Could not assign the owner. Refresh the team and try again.");
+              } finally {
+                setBusy(false);
+              }
+            }}>Assign owner</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
+  );
+}
+
+function Users({ tenantId, canCreate }: { tenantId: string; canCreate: boolean }) {
   const u = m.users;
   const query = useQuery({ queryKey: ["console", "members", tenantId], queryFn: () => getConsoleMembers({ data: { tenantId } }) });
   return (
     <div className="max-w-3xl space-y-3">
       <p className="text-sm text-muted-foreground">{u.intro}</p>
+      {canCreate && query.data?.length === 0 && <FirstOwner key={tenantId} tenantId={tenantId} />}
       <Table>
         <THead>
           <Tr>

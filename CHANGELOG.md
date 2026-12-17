@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Recover an empty business
+
+- Platform owners can move an imported live business with no calls back to setup after confirmation. They can assign a verified portal account as the first owner from Users and roles when a business has no members. The console asks for confirmation and records the assignment in the audit log. Existing teams are unchanged.
+
 ## 2026-12-16 — Call routing during setup
 
 - Setup businesses accept only the designated test caller for ten minutes. Enter the calling phone in Getting started after verifying the owner, plan, published knowledge, disclosure and active number. Go live requires an ended call on the current published version. Repeated clicks create one audit entry.

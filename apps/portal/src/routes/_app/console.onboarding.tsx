@@ -5,7 +5,7 @@ import { TBody, THead, Table, Td, Th, Tr } from "../../components/ui/table";
 import { SignupSettings } from "../../components/console/signup-settings";
 import { Button } from "../../components/ui/button";
 import { toast } from "../../components/ui/toaster";
-import { consoleGoLive, getOnboardingBoard } from "../../server/fns";
+import { startImportedSetup, consoleGoLive, getOnboardingBoard } from "../../server/fns";
 
 /** Onboarding (billing plan B10): every business by stage, stuck ones first. */
 export const Route = createFileRoute("/_app/console/onboarding")({
@@ -73,7 +73,19 @@ function OnboardingBoard() {
                 </Td>
                 <Td>
                   {r.stage === "live" ? (
-                    "—"
+                    canGoLive && r.canStartSetup ? (
+                      <Button variant="secondary" size="sm" onClick={async () => {
+                        if (!window.confirm(`Move ${r.name} to setup? Ordinary calls will be refused until the checklist passes and you choose Go live.`)) return;
+                        try {
+                          const result = await startImportedSetup({ data: { tenantId: r.tenantId } });
+                          if (result.ok) toast.success("Setup started. Ordinary calls are blocked.");
+                          else toast.error("This business is no longer eligible. Check its stage and call history.");
+                          await queryClient.invalidateQueries({ queryKey: ["console", "onboarding"] });
+                        } catch {
+                          toast.error("Could not start setup. Refresh and try again.");
+                        }
+                      }}>Move to setup</Button>
+                    ) : "—"
                   ) : canGoLive && GO_LIVE.every((k) => r.steps.find((s) => s.key === k)?.done) ? (
                     <Button
                       size="sm"

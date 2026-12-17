@@ -31,6 +31,9 @@ export function SignupSettings() {
           At /sign-up a business creates its own account after confirming its email, then goes through the wizard and starts a free trial. Limits: 5 requests per hour per IP address, 3 per email per day, one account per email, one trial per email domain (per address for webmail) and per phone number.
         </p>
       </div>
+      {!d.trialAvailable && (
+        <p className="text-sm font-medium">Self-serve signup is unavailable until a public trial plan and checkout are ready. Invite codes cannot override this. Add pilots from the business console.</p>
+      )}
       <label className="flex items-center gap-2 text-sm">
         <Switch checked={enabled} onCheckedChange={setEnabled} aria-label="Open to everyone" />
         Open to everyone (off: invite codes only)

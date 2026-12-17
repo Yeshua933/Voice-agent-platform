@@ -156,3 +156,36 @@ test("branding: unreadable colours are refused; a saved accent and logo apply to
   await sql(`UPDATE tenants SET accent_color = NULL, logo_data = NULL WHERE id = 'fumifaster'`);
   await setFeature(admin, "fumifaster", "branding", false, "e2e branding done");
 });
+
+test("only a platform owner can assign a verified first owner to an empty business", async ({ page, browser }) => {
+  const id = "empty-import";
+  await sql("INSERT INTO tenants (id, name, slug, timezone) VALUES ($1, 'Imported', $1, 'America/Cancun')", [id]);
+  await sql(`INSERT INTO organization (id, name, slug, "createdAt") VALUES ($1, 'Imported', $1, now())`, [id]);
+  await sql("INSERT INTO onboarding (subject_tenant_id, stage, created_by, live_at) VALUES ($1, 'live', 'migration', now())", [id]);
+  const support = await browser.newPage();
+  await signIn(support, "support@platform.test");
+  await support.goto(`/console/businesses/${id}`);
+  await support.getByRole("tab", { name: "Users and roles" }).click();
+  await expect(support.getByText("Who can sign in", { exact: false })).toBeVisible();
+  await expect(support.getByTestId("first-owner")).toHaveCount(0);
+  await support.close();
+  await signIn(page, ADMIN);
+  await page.goto("/console/onboarding");
+  const row = page.locator(`[data-tenant="${id}"]`);
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await row.getByRole("button", { name: "Move to setup" }).click();
+  await expect(row.getByText("Live", { exact: true })).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await row.getByRole("button", { name: "Move to setup" }).click();
+  await expect(row).toContainText("Setting up");
+  expect(await sql("SELECT 1 FROM admin_audit WHERE subject_tenant_id = $1 AND action = 'start_imported_setup'", [id])).toHaveLength(1);
+  await page.goto(`/console/businesses/${id}`);
+  await page.getByRole("tab", { name: "Users and roles" }).click();
+  await page.getByLabel("Owner email").fill(ADMIN);
+  await page.getByRole("button", { name: "Review assignment" }).click();
+  expect(await sql('SELECT 1 FROM member WHERE "organizationId" = $1', [id])).toEqual([]);
+  await page.getByRole("button", { name: "Assign owner" }).click();
+  await expect(page.getByTestId("first-owner")).toHaveCount(0);
+  expect(await sql('SELECT role FROM member WHERE "organizationId" = $1', [id])).toEqual([{ role: "owner" }]);
+  expect(await sql("SELECT 1 FROM admin_audit WHERE subject_tenant_id = $1 AND action LIKE 'first_business_owner:%'", [id])).toHaveLength(1);
+});
