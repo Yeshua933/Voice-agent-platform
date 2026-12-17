@@ -18,13 +18,15 @@ test("customer help docs stay localized and block path traversal", () => {
   assert.equal(readHelpDoc("../../README", "en-US"), null);
 });
 
-test("console docs enforce platform_owner vs partner visibility on list and direct read", () => {
+test("console docs exclude private founder notes and enforce platform_owner vs partner visibility", () => {
   const ownerDocs = listConsoleDocs("platform_owner", PLATFORM_ROLE_PERMISSIONS.platform_owner);
   const partnerDocs = listConsoleDocs("partner", PLATFORM_ROLE_PERMISSIONS.partner);
 
   assert.ok(ownerDocs.some((d) => d.id === "project/financials/startup-investment-and-server-costs.md"));
-  assert.ok(ownerDocs.some((d) => d.id === "project/business/platform-licensing-and-ventures.md"));
   assert.ok(ownerDocs.some((d) => d.id === "repo/deploy.md"));
+  // Private founder-only Vault notes must never be synced into the app repository.
+  assert.equal(ownerDocs.some((d) => d.id.includes("platform-licensing")), false);
+  assert.equal(ownerDocs.some((d) => d.id.includes("us-wellness-growth-venture")), false);
 
   // Partner sees commercial, branding, demo, and pilot docs...
   assert.ok(partnerDocs.some((d) => d.id === "project/business/product-offering-and-client-presentation.md"));
@@ -34,7 +36,6 @@ test("console docs enforce platform_owner vs partner visibility on list and dire
   // ...and never sees raw financials, deploy internals, or private licensing notes.
   assert.equal(partnerDocs.some((d) => d.category === "financials"), false);
   assert.equal(partnerDocs.some((d) => d.category === "technical"), false);
-  assert.equal(partnerDocs.some((d) => d.id.includes("platform-licensing")), false);
   assert.equal(readConsoleDoc("project/financials/startup-investment-and-server-costs.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
-  assert.equal(readConsoleDoc("project/business/platform-licensing-and-ventures.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
+  assert.equal(readConsoleDoc("repo/deploy.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
 });

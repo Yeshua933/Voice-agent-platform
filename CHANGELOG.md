@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Three-way documentation sync, repository `AGENTS.md`, and partner doc hygiene
+
+- Added root `AGENTS.md` codifying the three-way documentation sync rule across Vault (`SyncedProjects/voice-agent-platform/`), this repository (`docs/project/` via `npm run docs:sync`), and the live portal (`/console/docs` and `/help`), along with git worktree safety and partner visibility boundaries.
+- Excluded founder-private governance notes (`business/platform-licensing-and-ventures.md` and `business/us-wellness-growth-venture.md`) from `scripts/sync-vault-docs.mjs` so they never sync into `docs/project/` or appear in the live portal.
+- Re-synced `docs/project/` from Vault so partner-facing docs reflect the current Mexico operating team (Yeshua + brother + brother's wife) with all parked venture/partner references removed.
+
 ## 2026-12-17 — Production email + password sign-in and password setup flow
 
 - Enabled Better Auth email + password sign-in in production (for invited/provisioned accounts; public self-signup stays disabled unless enabled via `/sign-up`).

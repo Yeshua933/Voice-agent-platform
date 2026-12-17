@@ -10,7 +10,7 @@ Open [Fumifaster pilot](fumifaster/README.md) for scope, context and tests. Keep
 
 ## Hotel chain demonstration
 
-**2026-12-17** — [Hoteles Brisa Nopal · Demo](https://voice.whitetower.app/console/businesses/brisa-nopal-demo) is a private production workspace for presentations. The database check confirmed Setup, a complimentary Piloto subscription, one founder owner, one draft with 13 FAQs, no assigned destination and no calls. The [profile and walkthrough](https://github.com/Yeshua933/Voice-agent-platform/tree/b8fa7cadb9fc1a3720763fecfc9726719c2e9229/docs/demos) contain only fictional business details.
+**2026-12-17 (updated after PR #73–#76)** — [Hoteles Brisa Nopal · Demo](https://voice.whitetower.app/console/businesses/brisa-nopal-demo) is a private production workspace for client presentations. Production verification confirmed Setup, a complimentary Piloto subscription, one founder owner, a loaded **20-FAQ draft** (via `load-demo-draft`, covering MXN/USD reference rates, pools/beach/day pass, breakfast/room service, check-in/late check-out, cancellation, parking, pets, accessibility, groups/CFDI, and English-on-request), and a pre-configured **Hotel Demo Dashboard** with 4 quick-reference highlight cards. The [profile and walkthrough](https://github.com/Yeshua933/Voice-agent-platform/tree/main/docs/demos) contain only fictional business details. Next step for live phone demos: toggle `+1 689 588 1826` off on Fumifaster, assign it to `brisa-nopal-demo`, publish the draft, and run a Spanish + English test call.
 
 | Hotel | Example question | Expected distinction |
 |---|---|---|

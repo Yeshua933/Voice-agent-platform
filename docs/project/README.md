@@ -28,8 +28,16 @@ Use this table to open the owner of each topic.
 | Trace the original build order | [Portal iterations](portal/iterations.md) |
 | Compare AI models and managed providers | [AI options](ai/README.md) |
 | Calculate pilot cost, server costs, startup investment, and margins | [Financials](financials/README.md) · [Startup investment and server costs](financials/startup-investment-and-server-costs.md) |
-| Understand target clients, founders, offering, branding, and licensing | [Business](business/README.md) · [Product offering & client presentation](business/product-offering-and-client-presentation.md) · [Naming, branding & domains](business/naming-branding-and-domains.md) · [Platform licensing](business/platform-licensing-and-ventures.md) |
+| Understand target clients, founders, offering, and branding | [Business](business/README.md) · [Product offering & client presentation](business/product-offering-and-client-presentation.md) · [Naming, branding & domains](business/naming-branding-and-domains.md) |
 | Prepare a fictional hotel demonstration | [Hoteles Brisa Nopal](pilots/README.md#hotel-chain-demonstration) |
 | Configure and validate the pilot | [Fumifaster](pilots/README.md) · [Go-live and onboarding checklist](pilots/fumifaster/go-live.md) |
 
 Keep implementation code in the code repository, and never store credentials, caller details or raw transcripts in this vault. The unrelated Florida pest-control business remains [separate](../fumigation-business/README.md). Follow the [documentation standards](../../Vault/documentation/README.md).
+
+## Three-way documentation sync rule
+
+Whenever project documentation changes, keep all three surfaces synchronized in the same task:
+
+1. **Vault (canonical Markdown):** Author or update narrative, business, financial, and operational notes here under `SyncedProjects/voice-agent-platform/` and publish a ready pull request to `Yeshua933/vault`.
+2. **Code repository (`docs/project/` and `docs/`):** Run `npm run docs:sync` inside `Voice-agent-platform` to mirror the Vault Markdown files into `docs/project/`, update any repo operational docs (`docs/*.md`, `docs/demos/*`, `docs/help/*`, `CHANGELOG.md`), and open a pull request to `Yeshua933/Voice-agent-platform`.
+3. **Live portal (`/console/docs` and `/help`):** Merging the `Voice-agent-platform` pull request automatically deploys the synced Markdown files so owners, partners, and customers see up-to-date HTML and Markdown documentation on `https://voice.whitetower.app`.
