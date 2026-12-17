@@ -9,6 +9,8 @@ import { signInMessages as m } from "../messages/sign-in";
 import { getShell } from "../server/fns";
 
 export const Route = createFileRoute("/sign-in")({
+  validateSearch: (s: Record<string, unknown>): { error?: string } =>
+    typeof s.error === "string" ? { error: s.error } : {},
   beforeLoad: async () => {
     if (await getShell()) throw redirect({ to: "/calls" });
   },
@@ -123,9 +125,10 @@ function PasswordForm() {
 }
 
 function MagicLinkForm() {
+  const { error: linkError } = Route.useSearch();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(linkError === "new_user_signup_disabled" ? m.noAccess : linkError ? m.invalidLink : "");
   const [busy, setBusy] = useState(false);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,7 +137,7 @@ function MagicLinkForm() {
     const res = await fetch("/api/auth/sign-in/magic-link", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, callbackURL: "/calls" }),
+      body: JSON.stringify({ email, callbackURL: "/calls", errorCallbackURL: "/sign-in" }),
     });
     setBusy(false);
     if (res.ok) setSent(true);

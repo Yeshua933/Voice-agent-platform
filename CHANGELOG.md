@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 2026-12-16 (first founder sign-in)
+
+- A configured platform owner can sign in by email on an unseeded installation. The first verified session grants the owner role. Failed links now explain how to retry or create a business account.
+
 
 ## Unreleased — 2026-12-17 (email through Resend)
 

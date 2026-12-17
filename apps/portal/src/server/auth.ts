@@ -19,6 +19,24 @@ export const authPool = new pg.Pool({
 });
 authPool.on("error", (error) => console.error(`Auth database connection lost: ${error.message}`));
 
+export function isBootstrapOwner(email: string): boolean {
+  const bootstrap = (process.env.PLATFORM_ADMIN_EMAILS ?? (import.meta.env.DEV ? "admin@platform.test" : ""))
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return bootstrap.includes(email.toLowerCase());
+}
+
+/** Create an unverified account only. The email link still has to prove ownership. */
+export async function ensureUser(email: string) {
+  await authPool.query(
+    `INSERT INTO "user" ("id", "name", "email", "emailVerified")
+     SELECT $1, $2, $3, false WHERE NOT EXISTS (SELECT 1 FROM "user" WHERE lower("email") = $3)
+     ON CONFLICT ("email") DO NOTHING`,
+    [randomUUID(), email, email.toLowerCase()],
+  );
+}
+
 /** Sign-in links to hand back to a just-verified sign-up instead of emailing them (B13). */
 export const signInHandOver = new Map<string, (url: string) => void>();
 
@@ -39,7 +57,7 @@ export const auth = betterAuth({
   plugins: [
     organization({ allowUserToCreateOrganization: false }),
     magicLink({
-      // Only seeded or invited users may sign in.
+      // Verification requires an existing account.
       disableSignUp: true,
       expiresIn: 10 * 60,
       sendMagicLink: async ({ email, url }) => {
@@ -51,6 +69,8 @@ export const auth = betterAuth({
           handOver(url);
           return;
         }
+        // A fresh production database has no seeded owner. Grant the role only after sign-in.
+        if (isBootstrapOwner(email)) await ensureUser(email);
         // B8: the sign-in email goes to the outbox (no email provider until gate G4), in the
         // language of the person's first business. Development also prints the link.
         if (import.meta.env.DEV) console.info(`\n[magic link] ${email}\n${url}\n`);

@@ -11,7 +11,7 @@ import {
   type PlatformRole,
 } from "../lib/access";
 import { allTenants, audit } from "./admin";
-import { auth, authPool } from "./auth";
+import { auth, authPool, isBootstrapOwner } from "./auth";
 import { GRACE_DAYS } from "@vap/billing";
 import { pool } from "./db";
 
@@ -27,11 +27,7 @@ async function platformRoleFor(email: string): Promise<PlatformRole | null> {
   const key = email.toLowerCase();
   const rows = await withAdmin(pool, (db) => db.select({ role: schema.platformStaff.role }).from(schema.platformStaff).where(eq(schema.platformStaff.email, key)));
   if (rows[0]) return rows[0].role;
-  const bootstrap = (process.env.PLATFORM_ADMIN_EMAILS ?? (import.meta.env.DEV ? "admin@platform.test" : ""))
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  if (!bootstrap.includes(key)) return null;
+  if (!isBootstrapOwner(key)) return null;
   await withAdmin(pool, (db) => db.insert(schema.platformStaff).values({ email: key, role: "platform_owner", addedBy: "PLATFORM_ADMIN_EMAILS" }).onConflictDoNothing());
   await audit(key, "bootstrap_platform_owner", null);
   return "platform_owner";
