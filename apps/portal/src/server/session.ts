@@ -10,27 +10,19 @@ import {
   type PlatformPermission,
   type PlatformRole,
 } from "../lib/access";
-import { allTenants, audit } from "./admin";
-import { auth, authPool, isBootstrapOwner } from "./auth";
+import { allTenants } from "./admin";
+import { auth, authPool } from "./auth";
 import { GRACE_DAYS } from "@vap/billing";
 import { pool } from "./db";
 
 /** Cookie holding the business a platform staff member is viewing ("view as"). */
 export const VIEW_AS_COOKIE = "vap_view_as";
 
-/**
- * Platform role from the platform_staff table. PLATFORM_ADMIN_EMAILS (development falls back to
- * admin@platform.test) only bootstraps: a listed email with no row becomes platform owner once,
- * and that is written to the audit log.
- */
+/** Only an explicit platform_staff row grants console access. */
 async function platformRoleFor(email: string): Promise<PlatformRole | null> {
   const key = email.toLowerCase();
   const rows = await withAdmin(pool, (db) => db.select({ role: schema.platformStaff.role }).from(schema.platformStaff).where(eq(schema.platformStaff.email, key)));
-  if (rows[0]) return rows[0].role;
-  if (!isBootstrapOwner(key)) return null;
-  await withAdmin(pool, (db) => db.insert(schema.platformStaff).values({ email: key, role: "platform_owner", addedBy: "PLATFORM_ADMIN_EMAILS" }).onConflictDoNothing());
-  await audit(key, "bootstrap_platform_owner", null);
-  return "platform_owner";
+  return rows[0]?.role ?? null;
 }
 
 function readCookie(request: Request, name: string): string | null {

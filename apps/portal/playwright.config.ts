@@ -30,7 +30,8 @@ export default defineConfig({
     env: {
       POSTGRES_DB: "vap_test",
       PORTAL_URL: `http://127.0.0.1:${E2E_PORT}`,
-      PLATFORM_ADMIN_EMAILS: "admin@platform.test, Founder@platform.test",
+      // Legacy deployments may still set this. It must never grant access.
+      PLATFORM_ADMIN_EMAILS: "founder@platform.test,owner@demo.test",
       // Billing tests start a fake Stripe here (billing plan B14); nothing reaches Stripe.
       FAKE_STRIPE_URL: `http://127.0.0.1:${FAKE_STRIPE_PORT}`,
     },

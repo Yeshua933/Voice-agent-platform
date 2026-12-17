@@ -6,7 +6,7 @@ import { deleteCookie, getRequest, setCookie } from "@tanstack/react-start/serve
 import { AGENT_LANGUAGES, AGENT_STYLES, TOOL_CATALOG } from "@vap/context";
 import { z } from "zod";
 import { addRate, allTenants, audit, createBusiness, health, listRates, overview } from "./admin";
-import { auth, ensureUser, signInHandOver } from "./auth";
+import { auth, signInHandOver } from "./auth";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { activeTemplates, discardDraft, dismissTopic, listTopics, listVersions, mergeTopic, openTopics, publishDraft, renameTopic, restoreAsDraft, restoreTopic, saveDraft, splitQuestion } from "./context";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
@@ -16,7 +16,7 @@ import { compPlan, listPlans, savePlan, subscriptionFor } from "./plans";
 import { PROVIDER_CHECKS, acknowledge, costGuardView, openAlerts, saveSettings, setProviderCheck } from "./cost-guard";
 import { callTimeline, configView, jobs, recentCalls, replay, replayAvailable, retryJob } from "./developer";
 import { auditLog, businessAudit, businessFeatures, businessRecord, businessUsage, deleteStaff, featureCatalog, featureRollout, platformStaffList, setKilled, setSuspended, upsertStaff } from "./console";
-import { addMember, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
+import { addMember, ensureUser, getBusiness, listTeam, removeMember, setMemberRole, updateBusiness } from "./setup";
 import { GO_LIVE_STEPS, goLive, onboardingStatus, setWorkingAlone, countryLocales, isLocale, resolveLocale, saveCountryLocales, suggestCountry, featureStates, schema, setTenantFeature, usageSummary, withAdmin, withTenant, type FeatureKey } from "@vap/db";
 import { eq, sql } from "drizzle-orm";
 import { accentProblem } from "../lib/color";

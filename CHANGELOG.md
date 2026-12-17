@@ -1,9 +1,8 @@
 # Changelog
 
-## Unreleased — 2026-12-16 (first founder sign-in)
+## Unreleased — 2026-12-16 (first platform owner)
 
-- A configured platform owner can sign in by email on an unseeded installation. The first verified session grants the owner role. Failed links now explain how to retry or create a business account.
-
+- Run the one-time `bootstrap-owner` command on the server to create the first platform owner. Sign-in now reads roles only from `platform_staff`. Existing staff keep their roles and `PLATFORM_ADMIN_EMAILS` no longer grants or restores access. Failed email links explain how to retry or create a business account.
 
 ## Unreleased — 2026-12-17 (email through Resend)
 
