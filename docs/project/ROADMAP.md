@@ -2,9 +2,9 @@
 
 **One-line:** Deliver a working call first, then business knowledge, lead actions, live validation and only then a second tenant.
 
-**Up:** [Project map](../README.md).
+**Up:** [Project map](README.md).
 
-**Status (2026-12-17)** — Sandbox connectivity passed on Dec 3. Discovery still needs owner approval and business knowledge awaits the [20-call evaluation](../pilots/fumifaster/testing.md). Shipped platform capabilities are tracked in [production readiness](../portal/production-readiness.md).
+**Status (2026-12-17)** — Sandbox connectivity passed on Dec 3. Discovery still needs owner approval and business knowledge awaits the [20-call evaluation](operations/pilots/fumifaster/testing.md). Shipped platform capabilities are tracked in [production readiness](technical/production-readiness.md).
 
 ## Phase gates
 
@@ -24,4 +24,4 @@ Each phase has an observable exit criterion. Work can stop at any gate without c
 
 Start with one vertical slice per pull request. Maintain the code changelog and update the owning vault note after review. Prefer a single small backend and static business profile now; add persistence only when the first business action needs it. Measure call minutes, model token usage, response latency, correct answers and lead conversion before selecting a commercial price. No calendar, POS, dashboard, billing or recording is required for the initial demo.
 
-Before production, verify failure handling, privacy, spend controls and owner sign-off. See [pilot tests](../pilots/fumifaster/testing.md).
+Before production, verify failure handling, privacy, spend controls and owner sign-off. See [pilot tests](operations/pilots/fumifaster/testing.md).

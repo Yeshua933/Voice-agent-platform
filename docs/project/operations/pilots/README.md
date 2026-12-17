@@ -2,7 +2,7 @@
 
 **One-line:** Fumifaster is the first customer pilot. The hotel chain is a separate fictional demonstration.
 
-**Up:** [Project map](../README.md).
+**Up:** [Operations](../README.md) · [Project map](../../README.md).
 
 **Status (2026-12-17)** — The first sandbox call passed. [Fumifaster onboarding](fumifaster/go-live.md) is blocked before customer forwarding.
 

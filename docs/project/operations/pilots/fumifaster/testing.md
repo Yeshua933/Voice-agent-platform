@@ -4,7 +4,7 @@
 
 **Up:** [Fumifaster pilot](README.md).
 
-**2026-12-17** — One sandbox call established connectivity. No production run of the 20 cases is recorded. See [what passed locally](../../portal/production-readiness.md) and [the launch checklist](go-live.md#first-client-onboarding-checklist).
+**2026-12-17** — One sandbox call established connectivity. No production run of the 20 cases is recorded. See [what passed locally](../../../technical/production-readiness.md) and [the launch checklist](go-live.md#first-client-onboarding-checklist).
 
 ## Sandbox call cases
 

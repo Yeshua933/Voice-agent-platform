@@ -2,7 +2,7 @@
 
 **One-line:** Start with direct OpenAI Realtime SIP integration; evaluate other voice stacks on Mexican Spanish quality, correctness, latency and actual cost.
 
-**Up:** [Project map](../README.md).
+**Up:** [Technical reference](../README.md) · [Project map](../../README.md).
 
 **Status (2026-12-01):** Proposed shortlist, not benchmarked.
 

@@ -13,7 +13,7 @@ aliases:
 
 **One-line:** Present the platform as a 24/7 bilingual AI phone receptionist plus live control portal that recovers missed calls for less than 10% of a full-time salary, demonstrated privately through the fictional Hoteles Brisa Nopal walkthrough.
 
-**Up:** [Business](README.md) · [Project map](../README.md) · [Hoteles Brisa Nopal demo](../pilots/README.md#hotel-chain-demonstration).
+**Up:** [Marketing and sales](README.md) · [Project map](../README.md) · [Hoteles Brisa Nopal demo](../operations/pilots/README.md#hotel-chain-demonstration).
 
 **Status (2026-12-17):** Active messaging draft aligned to deployed features through application PR #72 (`b8fa7ca`). Commercial MXN prices remain placeholders (gate G1); do not publish binding prices or promise unbuilt booking integrations. Review by 2027-02-15.
 
@@ -33,7 +33,7 @@ aliases:
 
 ## Verified capabilities versus roadmap boundaries
 
-Keep every client conversation and marketing video strictly honest about what works in production today versus future phases ([Production readiness](../portal/production-readiness.md)).
+Keep every client conversation and marketing video strictly honest about what works in production today versus future phases ([Production readiness](../technical/production-readiness.md)).
 
 - **Incluido y listo en la plataforma hoy:** Recepción telefónica 24/7 en español mexicano (con opción de cambio a inglés a pedido), conservación del número público actual vía desvío condicional, portal web en español e inglés, transcripción en vivo (sin grabar audio), editor de horarios/servicios/preguntas frecuentes con historial de versiones, panel de preguntas que la IA no supo contestar, tablero de seguimientos para devolver llamadas, control de minutos incluidos y tope de minutos extra sin cargos sorpresa.
 - **No prometer todavía (fases futuras):** Reservaciones automáticas en sistemas de hotel (Property Management System [PMS]) o restaurantes (Point of Sale [POS]), cobros telefónicos, envío automático de WhatsApp/Short Message Service (SMS) o escritura automática en Customer Relationship Management (CRM). Hoy la IA informa con precisión y el equipo humano cierra la reserva o cotización desde el Tablero de Seguimientos.
@@ -55,7 +55,7 @@ La tabla compara el costo mensual estimado contra alternativas reales en México
 
 ## Incorporating the Hoteles Brisa Nopal demonstration
 
-[Hoteles Brisa Nopal · Demo](../pilots/README.md#hotel-chain-demonstration) (shipped in application PR #72, profile in `docs/demos/brisa-nopal.json`) is a fictional Mexican hotel chain with three properties designed specifically for private client walkthroughs and marketing clips.
+[Hoteles Brisa Nopal · Demo](../operations/pilots/README.md#hotel-chain-demonstration) (shipped in application PR #72, profile in `docs/demos/brisa-nopal.json`) is a fictional Mexican hotel chain with three properties designed specifically for private client walkthroughs and marketing clips.
 
 The table below lists the three properties and the exact proof points to show during a demo.
 

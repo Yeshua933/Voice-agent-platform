@@ -9,7 +9,18 @@ import { Card } from "../ui/card";
 import { Input } from "../ui/input";
 import { toast } from "../ui/toaster";
 
-const CATEGORY_ORDER: DocCategory[] = ["overview", "business", "pilots", "financials", "technical", "customer_help"];
+const CATEGORY_ORDER: DocCategory[] = [
+  "overview",
+  "business",
+  "product",
+  "design",
+  "marketing",
+  "operations",
+  "legal",
+  "financials",
+  "technical",
+  "customer_help",
+];
 
 export function DocViewer({
   title,

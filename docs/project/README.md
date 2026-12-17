@@ -11,33 +11,42 @@ aliases:
 
 **Up:** [SyncedProjects](../README.md).
 
-**Status (2026-12-17)** — Lightsail is serving the application. One Spanish sandbox call passed. Customer forwarding remains blocked. Start with [implemented features and production verification](portal/production-readiness.md) and the [pilot checklist](pilots/fumifaster/go-live.md).
+**Status (2026-12-17)** — Lightsail is serving the application at `voice.whitetower.app`. One Spanish sandbox call passed; customer forwarding remains off until pilot sign-off. Start with [Production readiness](technical/production-readiness.md) and the [Fumifaster onboarding checklist](operations/pilots/fumifaster/go-live.md).
 
-## Project map
+## Start here
 
-Use this table to open the owner of each topic.
+Use these root hubs to check current work, milestones, and shipped changes.
 
-| I need to… | Start here |
+| Doc | Answers |
 |---|---|
-| Compare shipped features, local tests and outstanding production checks | [Production readiness](portal/production-readiness.md) |
-| See the next action and blockers | [Active work](ACTIVE.md) |
-| See agreed but unscheduled work: Go scoring worker, job queue choice, paid AI scoring | [Backlog](BACKLOG.md) |
-| Understand how Twilio, OpenAI and the backend connect | [Infrastructure](infrastructure/README.md) |
-| Follow the phased implementation and scale gates | [Roadmap](roadmap/README.md) |
-| Read the original portal designs: transcripts, live monitoring, business context, UI, cost and scoring | [Call portal plan](portal/transcript-portal.md) · [UI layout options](portal/transcript-portal-ui-options.md) · [Cost, tools and scoring](portal/call-measurement.md) |
-| Trace the original build order | [Portal iterations](portal/iterations.md) |
-| Compare AI models and managed providers | [AI options](ai/README.md) |
-| Calculate pilot cost, server costs, startup investment, and margins | [Financials](financials/README.md) · [Startup investment and server costs](financials/startup-investment-and-server-costs.md) |
-| Understand target clients, founders, offering, and branding | [Business](business/README.md) · [Product offering & client presentation](business/product-offering-and-client-presentation.md) · [Naming, branding & domains](business/naming-branding-and-domains.md) |
-| Prepare a fictional hotel demonstration | [Hoteles Brisa Nopal](pilots/README.md#hotel-chain-demonstration) |
-| Configure and validate the pilot | [Fumifaster](pilots/README.md) · [Go-live and onboarding checklist](pilots/fumifaster/go-live.md) |
+| **[Active work](ACTIVE.md)** | Immediate priorities, next actions, and open blockers |
+| **[Roadmap](ROADMAP.md)** | Phased implementation milestones and scale exit gates |
+| **[Backlog](BACKLOG.md)** | Agreed, unscheduled work (Go scoring worker, job queue, paid AI scoring) |
+| **Changelog** | Shipped production releases in `Yeshua933/Voice-agent-platform/CHANGELOG.md` |
 
-Keep implementation code in the code repository, and never store credentials, caller details or raw transcripts in this vault. The unrelated Florida pest-control business remains [separate](../fumigation-business/README.md). Follow the [documentation standards](../../Vault/documentation/README.md).
+## Domains
+
+This project follows the [Startup project documentation layout](../../Templates/Startup%20Project%20Layout.md) under the Vault `engineering` profile. Each domain owns one subject and maps to one visibility tier in the live portal (`/console/docs`).
+
+| Domain | Owns | Default visibility | Start at |
+|---|---|---|---|
+| **`business/`** | Business model, founders and roles, target segments, service packages | Partner + Owner | [Business](business/README.md) |
+| **`product/`** | Living product capabilities, portal features, Phase 1 scope boundaries | Partner + Owner | [Product](product/README.md) |
+| **`design/`** | Brand naming, domains, visual theme, portal UI/UX layout options | Partner + Owner | [Design](design/README.md) |
+| **`marketing/`** | Client presentation deck, value prop, video scripts, outreach | Partner + Owner | [Marketing](marketing/README.md) |
+| **`operations/`** | Client onboarding SOP, live demos (Hoteles Brisa Nopal), Fumifaster pilot, QA | Partner + Owner | [Operations](operations/README.md) |
+| **`legal/`** | Spoken AI/privacy disclosures, Mexican LFPDPPP, Twilio bundle, contract checklists | Partner + Owner | [Legal](legal/README.md) |
+| **`financials/`** | Server costs, startup investment (*inversión inicial*), pilot unit economics | Owner / Billing | [Financials](financials/README.md) |
+| **`technical/`** | Production readiness, architecture, infrastructure, deploy plan, AI options, history | Owner / Developer | [Technical](technical/README.md) |
+
+*(Founder-only governance notes live in `private/` inside this Vault and are automatically excluded from syncing to the app repository and live portal.)*
 
 ## Three-way documentation sync rule
 
 Whenever project documentation changes, keep all three surfaces synchronized in the same task:
 
-1. **Vault (canonical Markdown):** Author or update narrative, business, financial, and operational notes here under `SyncedProjects/voice-agent-platform/` and publish a ready pull request to `Yeshua933/vault`.
-2. **Code repository (`docs/project/` and `docs/`):** Run `npm run docs:sync` inside `Voice-agent-platform` to mirror the Vault Markdown files into `docs/project/`, update any repo operational docs (`docs/*.md`, `docs/demos/*`, `docs/help/*`, `CHANGELOG.md`), and open a pull request to `Yeshua933/Voice-agent-platform`.
+1. **Vault (canonical Markdown):** Author or update narrative, business, design, marketing, operational, legal, financial, and technical notes here under `SyncedProjects/voice-agent-platform/` and publish a ready pull request to `Yeshua933/vault`.
+2. **Code repository (`docs/project/` and `docs/`):** Run `npm run docs:sync` inside `Voice-agent-platform` to mirror non-private Vault Markdown files into `docs/project/` (`private/**` is excluded automatically), update any repo operational docs (`docs/*.md`, `docs/demos/*`, `docs/help/*`, `CHANGELOG.md`), and open a pull request to `Yeshua933/Voice-agent-platform`.
 3. **Live portal (`/console/docs` and `/help`):** Merging the `Voice-agent-platform` pull request automatically deploys the synced Markdown files so owners, partners, and customers see up-to-date HTML and Markdown documentation on `https://voice.whitetower.app`.
+
+Keep implementation code in `Yeshua933/Voice-agent-platform`, and never store credentials, caller details, or raw transcripts in this Vault. The unrelated Florida pest-control business remains [separate](../fumigation-business/README.md). Follow the [documentation standards](../../Vault/documentation/README.md).

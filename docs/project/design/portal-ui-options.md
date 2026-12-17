@@ -8,9 +8,9 @@ reviewed: 2026-12-02
 
 **One-line:** Layout options for the multi-tenant call tracker, the workflow they support, and the chosen layout with call cost, tool calls and score.
 
-**Up:** [Call portal plan](transcript-portal.md). That note owns the architecture, data model and build order; this one covers only screens. How cost, tools and score are measured: [Call cost, tool calls and scoring](call-measurement.md).
+**Up:** [Call portal plan](../technical/architecture/transcript-portal.md). That note owns the architecture, data model and build order; this one covers only screens. How cost, tools and score are measured: [Call cost, tool calls and scoring](../technical/architecture/call-measurement.md).
 
-**Historical design.** For the implementation as of 2026-12-17, see [features and production verification](production-readiness.md). The status and examples below describe the original plan.
+**Historical design.** For the implementation as of 2026-12-17, see [features and production verification](../technical/production-readiness.md). The status and examples below describe the original plan.
 
 **Status (2026-12-02):** **Layout chosen: Options A + B, with D on phones** ([jump to it](#chosen-layout)). Nothing is built. These are ASCII wireframes, not final designs. All names, numbers and costs are made up. Labels are in English for now; whether the portal is in Spanish is still an open decision.
 
@@ -33,7 +33,7 @@ flowchart LR
     K -. next calls improve .-> A
 ```
 
-Editable source: [transcript-portal-workflow.mmd](transcript-portal-workflow.mmd). Alt text: a call goes live, ends, and either closes, joins the follow-up board for the owner, or adds an unanswered question to a gaps list that feeds the business context editor. All of it is planned.
+Editable source: [transcript-portal-workflow.mmd](../technical/architecture/transcript-portal-workflow.mmd). Alt text: a call goes live, ends, and either closes, joins the follow-up board for the owner, or adds an unanswered question to a gaps list that feeds the business context editor. All of it is planned.
 
 Two loops come out of this:
 
@@ -52,7 +52,7 @@ This table lists each type of user and what they need first.
 
 ### What the workflow adds to the data model
 
-These fields are not in the [plan's data model](transcript-portal.md#data-model-planned) yet. Add them when building the follow-up and gaps features.
+These fields are not in the [plan's data model](../technical/architecture/transcript-portal.md#data-model-planned) yet. Add them when building the follow-up and gaps features.
 
 | Field | Purpose | How it gets set |
 |---|---|---|
@@ -61,7 +61,7 @@ These fields are not in the [plan's data model](transcript-portal.md#data-model-
 | `calls.summary`, `calls.topic` | One-line topic in lists, short summary in details | Post-call text model (open decision in the plan) |
 | `unanswered_questions` table | Gaps list | Agent tool call when it has no answer, or the post-call summary |
 
-Cost, tool call and score tables are defined in [Call cost, tool calls and scoring](call-measurement.md#data-model-additions).
+Cost, tool call and score tables are defined in [Call cost, tool calls and scoring](../technical/architecture/call-measurement.md#data-model-additions).
 
 ## Option A — Three-pane live inbox
 
@@ -200,7 +200,7 @@ This table compares the four options against the workflow above.
 
 ## Chosen layout
 
-**Decision (2026-12-02):** build **A (Calls inbox) and B (Follow-up board)** as two screens with separate jobs, and use **D** as the phone layout for both. The wireframes below also show what each part of a call costs to run, the tools the agent calls, and the score after the call. Costs are visible to the platform admin only ([decided 2026-12-02](call-measurement.md#who-sees-what)).
+**Decision (2026-12-02):** build **A (Calls inbox) and B (Follow-up board)** as two screens with separate jobs, and use **D** as the phone layout for both. The wireframes below also show what each part of a call costs to run, the tools the agent calls, and the score after the call. Costs are visible to the platform admin only ([decided 2026-12-02](../technical/architecture/call-measurement.md#who-sees-what)).
 
 ### How A and B split the work
 
@@ -366,7 +366,7 @@ A phone is too narrow for columns, so the board becomes one list grouped by colu
 
 ## Supporting screens
 
-Two more screens complete the workflow. Both are in the plan's scope, which says what each does and when it is built: [context editor](transcript-portal.md#business-context-editor-improvement-loop) and [admin overview](transcript-portal.md#platform-admin-overview-you-only).
+Two more screens complete the workflow. Both are in the plan's scope, which says what each does and when it is built: [context editor](../technical/architecture/transcript-portal.md#business-context-editor-improvement-loop) and [admin overview](../technical/architecture/transcript-portal.md#platform-admin-overview-you-only).
 
 ### Business context editor (improvement loop)
 
@@ -416,4 +416,4 @@ All businesses on one table, with today's cost, cost per call and average score.
 
 ## Next step
 
-The inbox goes into the plan's build steps 6–8, the board into step 16, and cost and score into the [measurement build steps](call-measurement.md#build-steps) 10–13. The fields in [What the workflow adds](#what-the-workflow-adds-to-the-data-model) go into the schema in step 3.
+The inbox goes into the plan's build steps 6–8, the board into step 16, and cost and score into the [measurement build steps](../technical/architecture/call-measurement.md#build-steps) 10–13. The fields in [What the workflow adds](#what-the-workflow-adds-to-the-data-model) go into the schema in step 3.

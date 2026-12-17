@@ -2,7 +2,7 @@
 
 **One-line:** Twilio connects the public phone network to OpenAI over SIP; a minimal Node.js backend controls sessions without relaying audio.
 
-**Up:** [Project map](../README.md).
+**Up:** [Technical reference](../README.md) · [Project map](../../README.md).
 
 **Status (2026-12-17)** — The services run on Lightsail. The diagram shows the intended call path. The production webhook destination and the first full call still need verification. See [deployment evidence](deploy-plan.md).
 
@@ -60,10 +60,10 @@ Host port 3100 is already published by `todo-app-web-1`, so the agent should sit
 4. The backend opens a sideband WebSocket using the call ID and requests a greeting.
 5. The agent handles enabled tools and persists conversation events. The portal streams updates and the worker processes completed calls.
 
-See [AI options](../ai/README.md) and [costs](../financials/README.md) for provider selection and budget.
+See [AI options](../ai/README.md) and [costs](../../financials/README.md) for provider selection and budget.
 
 ## Security and scaling
 
-Use a dedicated sandbox number and API project, secrets in environment variables/secret manager, webhook signature validation, bounded request bodies and timeouts. Do not log audio, transcripts, headers or caller identities. Before live use establish lawful privacy disclosures, retention, access control, owner approval, failover and spending limits. Before a second tenant, repeat the [routing and isolation checks](../pilots/fumifaster/testing.md#technical-checks) with separate numbers. Never trust a caller-provided tenant ID.
+Use a dedicated sandbox number and API project, secrets in environment variables/secret manager, webhook signature validation, bounded request bodies and timeouts. Do not log audio, transcripts, headers or caller identities. Before live use establish lawful privacy disclosures, retention, access control, owner approval, failover and spending limits. Before a second tenant, repeat the [routing and isolation checks](../../operations/pilots/fumifaster/testing.md#technical-checks) with separate numbers. Never trust a caller-provided tenant ID.
 
 References: [Twilio trunking](https://www.twilio.com/docs/sip-trunking), [OpenAI server controls](https://developers.openai.com/api/docs/guides/voice-server-controls?api=realtime), accessed 2026-12-01.

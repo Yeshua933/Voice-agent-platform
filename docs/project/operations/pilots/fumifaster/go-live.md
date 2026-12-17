@@ -12,19 +12,19 @@ reviewed: 2026-12-17
 
 **One-line:** Where the Mexico offering stands on the road to its first live client, and the checklist that takes Fumifaster from today's US test number to real callers on its own 998 number.
 
-**Up:** [Fumifaster pilot](README.md) · [Phases](../../roadmap/README.md) · [Active work](../../ACTIVE.md).
+**Up:** [Fumifaster pilot](README.md) · [Phases](../../../ROADMAP.md) · [Active work](../../../ACTIVE.md).
 
 **Production check on 2026-12-16** — The database migration marked Fumifaster live. At review time the business had a published profile, one active number and a comped Piloto subscription, but no team members, no greeting disclosure and no completed production calls. The verified platform founder has a separate role from a business owner. Keep customer forwarding off until the checklist passes.
 
-The [deployment note](../../infrastructure/deploy-plan.md) records hosting and founder access. [PR #67](https://github.com/Yeshua933/Voice-agent-platform/pull/67) keeps business and owner creation together. Staff can onboard pilots while self-service trials are unavailable. [PR #68](https://github.com/Yeshua933/Voice-agent-platform/pull/68) restricts calls during setup. [PR #69](https://github.com/Yeshua933/Voice-agent-platform/pull/69) adds the recovery actions below. The Chrome tests used simulated calls and checkout.
+The [deployment note](../../../technical/infrastructure/deploy-plan.md) records hosting and founder access. [PR #67](https://github.com/Yeshua933/Voice-agent-platform/pull/67) keeps business and owner creation together. Staff can onboard pilots while self-service trials are unavailable. [PR #68](https://github.com/Yeshua933/Voice-agent-platform/pull/68) restricts calls during setup. [PR #69](https://github.com/Yeshua933/Voice-agent-platform/pull/69) adds the recovery actions below. The Chrome tests used simulated calls and checkout.
 
-**Review on 2026-12-17** — Published hours still included “pendiente de confirmar”. No solo confirmation was recorded. One active number does not establish Mexican routing. [PR #70](https://github.com/Yeshua933/Voice-agent-platform/pull/70) protects setup edits across business switches. See [feature coverage and test results](../../portal/production-readiness.md).
+**Review on 2026-12-17** — Published hours still included “pendiente de confirmar”. No solo confirmation was recorded. One active number does not establish Mexican routing. [PR #70](https://github.com/Yeshua933/Voice-agent-platform/pull/70) protects setup edits across business switches. See [feature coverage and test results](../../../technical/production-readiness.md).
 
 **Production recovery on 2026-12-17** — With approval for both changes, the operator confirmed the imported Live record had zero calls and an empty team. One database transaction moved the existing business to Setup and assigned the verified platform founder as its first business owner. After commit, the database showed Setup, no live date, one member matching the verified founder with the owner role, zero calls and one audit entry for each action. No carrier settings changed. A fresh owner session and a controlled call are still pending.
 
 ## Where the plan stands
 
-The table maps each phase of the [roadmap](../../roadmap/README.md) to what exists today.
+The table maps each phase of the [roadmap](../../../ROADMAP.md) to what exists today.
 
 | Phase | Status | Evidence or gap |
 |---|---|---|
@@ -54,7 +54,7 @@ Charging money is a separate gate: the partners' agreement, which entity charges
 
 **Routing decision on 2026-12-17** — Customers keep calling the existing Mexican business line. After approval, forward unanswered calls to a new Mexican AI destination dedicated to Fumifaster. The same service can answer for many businesses. Each business needs its own destination because the agent selects the published profile by called number. [Twilio's forwarding field](https://www.twilio.com/docs/voice/twiml) depends on carrier support.
 
-The [Business Partner](../../portal/production-readiness.md#business-partner-access) selects the existing Fumifaster record in All businesses and enters the public contact line in setup. The platform owner separately assigns the new AI destination after purchase and provisioning. Entering a contact number cannot port, buy or forward a line. No purchase or forwarding change is recorded here.
+The [Business Partner](../../../technical/production-readiness.md#business-partner-access) selects the existing Fumifaster record in All businesses and enters the public contact line in setup. The platform owner separately assigns the new AI destination after purchase and provisioning. Entering a contact number cannot port, buy or forward a line. No purchase or forwarding change is recorded here.
 
 ```mermaid
 flowchart LR
@@ -122,7 +122,7 @@ The portal's Getting started checklist (iteration B10) ticks most of these from 
 **First two weeks**
 
 - [ ] Review calls and the Caller questions tab twice a week; turn unanswered questions into answers.
-- [ ] Compare minutes and cost per call with the [cost model](../../financials/README.md); update it with measured numbers.
+- [ ] Compare minutes and cost per call with the [cost model](../../../financials/README.md); update it with measured numbers.
 - [ ] Ask the owner whether calls were recovered and whether they would pay, and at what price.
 
-Related: [cost per client against the plans](../../financials/README.md#cost-per-client-against-the-plans).
+Related: [cost per client against the plans](../../../financials/README.md#cost-per-client-against-the-plans).

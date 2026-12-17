@@ -12,7 +12,7 @@ aliases:
 
 **One-line:** Select one bilingual brand name, visual theme, and `.com` domain that works naturally in both Mexico and the United States so the product can move off the internal `voice.whitetower.app` hostname when launching commercially.
 
-**Up:** [Business](README.md) · [Project map](../README.md) · [Deploy plan](../infrastructure/deploy-plan.md).
+**Up:** [Design and brand](README.md) · [Project map](../README.md) · [Deploy plan](../technical/infrastructure/deploy-plan.md).
 
 **Status (2026-12-17):** Effort opened; no commercial brand name or domain purchased yet. `voice.whitetower.app` remains the live technical hostname during the Fumifaster pilot. Domain availability and trademark checks are pending. Review by 2027-02-15.
 

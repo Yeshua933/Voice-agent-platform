@@ -8,9 +8,9 @@ reviewed: 2026-12-02
 
 **One-line:** Plan for a multi-tenant TanStack Start portal, backed by PostgreSQL, that stores each business's agent context and shows text transcripts live while calls are in progress.
 
-**Up:** [Project map](../README.md). This plan builds on the current call flow in [Infrastructure](../infrastructure/README.md) and the code repository's runbook `~/Projects/Apps/voice-agent-platform/docs/local-test-setup.md`.
+**Up:** [Project map](../../README.md). This plan builds on the current call flow in [Infrastructure](../infrastructure/README.md) and the code repository's runbook `~/Projects/Apps/voice-agent-platform/docs/local-test-setup.md`.
 
-**Historical design.** For the implementation as of 2026-12-17, see [features and production verification](production-readiness.md). The status and examples below describe the original plan.
+**Historical design.** For the implementation as of 2026-12-17, see [features and production verification](../production-readiness.md). The status and examples below describe the original plan.
 
 **Status (2026-12-02):** **Planned.** Nothing below is implemented. The current agent ([code repository](https://github.com/Yeshua933/Voice-agent-platform)) keeps no call data, reads business context from code (`src/businesses/fumifaster.ts`) and closes its connection to OpenAI right after the greeting.
 
@@ -202,7 +202,7 @@ Key choices:
 - **Follow-up board (B):** a board with columns To call back → In progress → Done. It is for *acting* on calls: who needs a callback, who is on it, notes.
 - **Phone layout (D):** the inbox becomes list → transcript → details; the board becomes one grouped list.
 
-The two screens don't repeat each other: each fact lives on one of them, and the other links to it. The split, the chosen wireframes (with cost, tool calls and score), the other options considered and the follow-up workflow are in [UI layout options](transcript-portal-ui-options.md#chosen-layout).
+The two screens don't repeat each other: each fact lives on one of them, and the other links to it. The split, the chosen wireframes (with cost, tool calls and score), the other options considered and the follow-up workflow are in [UI layout options](../../design/portal-ui-options.md#chosen-layout).
 
 ```mermaid
 flowchart LR
@@ -210,7 +210,7 @@ flowchart LR
     M --> R["Right: call details<br/>number (masked), duration timer<br/>context version used<br/>outcome, summary, events"]
 ```
 
-Editable source: [transcript-portal-ui.mmd](transcript-portal-ui.mmd). Low-fidelity layout, not a final design.
+Editable source: [transcript-portal-ui.mmd](../../design/portal-ui.mmd). Low-fidelity layout, not a final design.
 
 Pages:
 
@@ -232,7 +232,7 @@ Later, not in the first build: a small stats strip above the call list (calls to
 
 ### Business context editor (improvement loop)
 
-**Planned.** Where a business keeps the facts and rules the agent uses, and where calls the agent handled badly turn into better answers. Wireframe: [context editor](transcript-portal-ui-options.md#business-context-editor-improvement-loop).
+**Planned.** Where a business keeps the facts and rules the agent uses, and where calls the agent handled badly turn into better answers. Wireframe: [context editor](../../design/portal-ui-options.md#business-context-editor-improvement-loop).
 
 What it does:
 
@@ -248,7 +248,7 @@ Later: try a draft by text chat before publishing it.
 
 ### Platform admin overview (you only)
 
-**Planned.** Your view across every business: is each one working, what is it costing, and how good are its calls. Wireframe: [admin overview](transcript-portal-ui-options.md#platform-admin-overview-you-only).
+**Planned.** Your view across every business: is each one working, what is it costing, and how good are its calls. Wireframe: [admin overview](../../design/portal-ui-options.md#platform-admin-overview-you-only).
 
 What it does:
 
@@ -285,7 +285,7 @@ No audio is recorded, but a text transcript of what a caller said is still perso
 
 ## Build order
 
-Each step is one pull request with its own check. Estimates are rough guesses, not measured. For building with an agent loop, the same work is split into 18 self-checking iterations with gates in [Iterations for an agent loop](iterations.md).
+Each step is one pull request with its own check. Estimates are rough guesses, not measured. For building with an agent loop, the same work is split into 18 self-checking iterations with gates in [Iterations for an agent loop](../history/portal-iterations.md).
 
 | # | Step | Done when | Est. |
 |---|---|---|---|

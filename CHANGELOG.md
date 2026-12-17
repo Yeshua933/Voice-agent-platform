@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Startup domain documentation layout and folder-based `/console/docs` categories
+
+- Reorganized synced project documentation (`docs/project/`) to match the Vault Startup Project Layout (`business/`, `product/`, `design/`, `marketing/`, `operations/`, `legal/`, `financials/`, `technical/`) with root `README.md`, `ACTIVE.md`, `ROADMAP.md`, and `BACKLOG.md`.
+- Updated `scripts/sync-vault-docs.mjs` to exclude the entire Vault `private/` folder automatically so founder-only governance notes never enter the app repo.
+- Updated `/console/docs` categories and server-side RBAC classification (`apps/portal/src/server/docs.ts`, `doc-viewer.tsx`, `messages/docs.ts`) to map 1-to-1 to the new domain folders.
+
 ## 2026-12-17 — Three-way documentation sync, repository `AGENTS.md`, and partner doc hygiene
 
 - Added root `AGENTS.md` codifying the three-way documentation sync rule across Vault (`SyncedProjects/voice-agent-platform/`), this repository (`docs/project/` via `npm run docs:sync`), and the live portal (`/console/docs` and `/help`), along with git worktree safety and partner visibility boundaries.

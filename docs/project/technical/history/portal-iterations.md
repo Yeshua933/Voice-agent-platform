@@ -8,9 +8,9 @@ reviewed: 2026-12-02
 
 **One-line:** The call portal plan split into 20 small iterations, each one pull request that an agent can pick up, build, check and hand back, looping until every iteration is done; the app is built first and automated tests are batched at the end.
 
-**Up:** [Call portal plan](transcript-portal.md). That note says *what* to build and why; this one says *in what order* and *how an agent proves each piece works*. Cost, tools and scoring details: [Call cost, tool calls and scoring](call-measurement.md). Screens: [UI layout options](transcript-portal-ui-options.md#chosen-layout).
+**Up:** [Call portal plan](../architecture/transcript-portal.md). That note says *what* to build and why; this one says *in what order* and *how an agent proves each piece works*. Cost, tools and scoring details: [Call cost, tool calls and scoring](../architecture/call-measurement.md). Screens: [UI layout options](../../design/portal-ui-options.md#chosen-layout).
 
-**Historical design.** For the implementation as of 2026-12-17, see [features and production verification](production-readiness.md). The status and examples below describe the original plan.
+**Historical design.** For the implementation as of 2026-12-17, see [features and production verification](../production-readiness.md). The status and examples below describe the original plan.
 
 **Status (2026-12-02):** **In progress.** I0 is merged; I1 is in review. Progress is tracked in the code repository, not here (see [Progress tracker](#progress-tracker)).
 
@@ -87,7 +87,7 @@ Read this whole section at the start of every run. These rules override anything
 - **No secrets in git.** Real keys stay in LastPass and `.env`. Tests use made-up keys and the fake server.
 - **No real caller data.** Fixtures are synthetic; the H1 recording is reviewed and anonymized by the owner before it is committed.
 - **No phone calls, no spending.** Only the owner makes calls and runs the real AI review (H1, D4).
-- **No audio** is stored anywhere ([why](transcript-portal.md#what-the-portal-does)).
+- **No audio** is stored anywhere ([why](../architecture/transcript-portal.md#what-the-portal-does)).
 - **Git safety:** never `checkout`, `stash`, `reset` or `rebase` in `~/Projects/Apps/voice-agent-platform`; never commit changes you did not make.
 - **Vault notes** are changed only through the vault's own process (`~/Projects/Documentation/AGENTS.md`), at milestone ends, never in the middle of an iteration.
 
@@ -219,7 +219,7 @@ This table lists the quick check that closes each build iteration. "Browser" mea
 #### I1 — Local Postgres, schema and row-level security
 
 - **Goal:** the full data model in Postgres, with each business's data walled off from the others.
-- **Depends on:** I0. **Gate:** none. **Est.:** 1 day. **Plan:** [data model](transcript-portal.md#data-model-planned), [measurement tables](call-measurement.md#data-model-additions), [workflow fields](transcript-portal-ui-options.md#what-the-workflow-adds-to-the-data-model).
+- **Depends on:** I0. **Gate:** none. **Est.:** 1 day. **Plan:** [data model](../architecture/transcript-portal.md#data-model-planned), [measurement tables](../architecture/call-measurement.md#data-model-additions), [workflow fields](../../design/portal-ui-options.md#what-the-workflow-adds-to-the-data-model).
 - **Scope:** `packages/db/` (Drizzle schema, migrations, seed, RLS policies), root scripts `db:up`, `db:migrate`, `db:seed`, `db:reset`.
 - **Tasks:**
   1. `db:up` starts `postgres:17` in Podman on a local port; credentials only in `.env`.
@@ -234,7 +234,7 @@ This table lists the quick check that closes each build iteration. "Browser" mea
 #### I3 — Tenant, context and durable call record
 
 - **Goal:** the agent knows which business was called and records each call once.
-- **Depends on:** I1. **Gate:** none. **Est.:** 1 day. **Plan:** [multi-tenancy](transcript-portal.md#multi-tenancy), [agent changes](transcript-portal.md#changes-needed-in-the-agent) 4–5.
+- **Depends on:** I1. **Gate:** none. **Est.:** 1 day. **Plan:** [multi-tenancy](../architecture/transcript-portal.md#multi-tenancy), [agent changes](../architecture/transcript-portal.md#changes-needed-in-the-agent) 4–5.
 - **Tasks:**
   1. Move `buildInstructions` and the profile type to a shared package so the portal can preview the same prompt later.
   2. On the webhook: read the called number from the SIP headers, look up `phone_numbers`, load the published context version, insert the `calls` row, then accept. An unknown number is rejected and logged by ID only.
@@ -245,7 +245,7 @@ This table lists the quick check that closes each build iteration. "Browser" mea
 #### I4 — Live transcript and call end
 
 - **Goal:** every caller and agent line lands in Postgres in order, and listeners are told.
-- **Depends on:** I3. **Gate:** none. **Est.:** 1–2 days. **Plan:** [real-time hops](transcript-portal.md#answer-how-does-real-time-work-if-not-a-webhook), [agent changes](transcript-portal.md#changes-needed-in-the-agent) 1–3 and 6.
+- **Depends on:** I3. **Gate:** none. **Est.:** 1–2 days. **Plan:** [real-time hops](../architecture/transcript-portal.md#answer-how-does-real-time-work-if-not-a-webhook), [agent changes](../architecture/transcript-portal.md#changes-needed-in-the-agent) 1–3 and 6.
 - **Tasks:**
   1. Keep the sideband socket open for the whole call; send the greeting on it.
   2. Turn on caller transcription in the accept settings.
@@ -257,7 +257,7 @@ This table lists the quick check that closes each build iteration. "Browser" mea
 #### I5 — Cost capture
 
 - **Goal:** every billable piece of a call becomes a cost line.
-- **Depends on:** I4. **Gate:** none. **Est.:** 1–1.5 days. **Plan:** [how a cost is calculated](call-measurement.md#how-a-cost-is-calculated).
+- **Depends on:** I4. **Gate:** none. **Est.:** 1–1.5 days. **Plan:** [how a cost is calculated](../architecture/call-measurement.md#how-a-cost-is-calculated).
 - **Tasks:**
   1. From each `response.done` and caller transcription event, store quantities and compute `cost_usd` with the rate in effect.
   2. Phone line: estimated line during the call (duration × rate), marked `estimated`.
@@ -272,7 +272,7 @@ This table lists the quick check that closes each build iteration. "Browser" mea
 #### I6 — TanStack Start spike
 
 - **Goal:** prove the risky part of the framework before building screens.
-- **Depends on:** I1. **Gate:** D1. **Est.:** 1 day. **Plan:** [framework choice](transcript-portal.md#framework-choice).
+- **Depends on:** I1. **Gate:** D1. **Est.:** 1 day. **Plan:** [framework choice](../architecture/transcript-portal.md#framework-choice).
 - **Scope:** `apps/portal/` (new), Playwright setup.
 - **Tasks:**
   1. Create a TanStack Start app that runs as a Node server.
@@ -284,7 +284,7 @@ This table lists the quick check that closes each build iteration. "Browser" mea
 #### I7 — Portal shell and call history
 
 - **Goal:** a logged-in owner sees only their business's calls.
-- **Depends on:** I6. **Gate:** D2. **Est.:** 1–2 days. **Plan:** [pages](transcript-portal.md#recommended-ui).
+- **Depends on:** I6. **Gate:** D2. **Est.:** 1–2 days. **Plan:** [pages](../architecture/transcript-portal.md#recommended-ui).
 - **Tasks:**
   1. Map Better Auth organizations to tenants; owner and viewer roles.
   2. Layout: nav (Calls, Follow-ups, Context, Team), business switcher, shadcn/ui.
@@ -295,7 +295,7 @@ This table lists the quick check that closes each build iteration. "Browser" mea
 #### I8 — Live calls inbox (Option A)
 
 - **Goal:** watch a call's transcript appear live.
-- **Depends on:** I4, I7. **Gate:** H1 recommended. **Est.:** 1.5–2 days. **Plan:** [chosen layout](transcript-portal-ui-options.md#chosen-layout).
+- **Depends on:** I4, I7. **Gate:** H1 recommended. **Est.:** 1.5–2 days. **Plan:** [chosen layout](../../design/portal-ui-options.md#chosen-layout).
 - **Tasks:**
   1. Three panes: list (Live / Today / All), transcript, details. Phone layout list → transcript → details sheet.
   2. SSE per call with catch-up after the last `seq`; auto-scroll with "Jump to latest".
@@ -307,7 +307,7 @@ This table lists the quick check that closes each build iteration. "Browser" mea
 #### I9 — Business context editor
 
 - **Goal:** owners change what the agent knows without code.
-- **Depends on:** I7 (and I3 for the agent side). **Gate:** none. **Est.:** 1.5–2 days. **Plan:** [context editor](transcript-portal.md#business-context-editor-improvement-loop).
+- **Depends on:** I7 (and I3 for the agent side). **Gate:** none. **Est.:** 1.5–2 days. **Plan:** [context editor](../architecture/transcript-portal.md#business-context-editor-improvement-loop).
 - **Tasks:** sections with TanStack Form and Zod; draft, publish and restore-as-new-version; prompt preview built by the shared `buildInstructions`; size in tokens; diff against the published version; publish recorded with user and time.
 - **Done when:** Playwright publishes new Saturday hours; a fixture call started afterwards is accepted with instructions containing them, while a call already in progress kept the old version.
 - **Out of scope:** the gaps panel (I15).
@@ -315,14 +315,14 @@ This table lists the quick check that closes each build iteration. "Browser" mea
 #### I10 — Live cost in the inbox
 
 - **Goal:** see what a call is costing as it happens.
-- **Depends on:** I5, I8. **Gate:** D3. **Est.:** 0.5–1 day. **Plan:** [who sees what](call-measurement.md#who-sees-what).
+- **Depends on:** I5, I8. **Gate:** D3. **Est.:** 0.5–1 day. **Plan:** [who sees what](../architecture/call-measurement.md#who-sees-what).
 - **Tasks:** running total in the call header and list; cost per agent turn and caller line; cost breakdown in the details pane; visible only to the roles D3 allows.
 - **Done when:** Playwright: during a fixture replay the total rises after each agent turn and matches the database; a business user under the D3 default sees no dollar amounts.
 
 #### I11 — Scoring job
 
 - **Goal:** every ended call gets a score with reasons.
-- **Depends on:** I4. **Gate:** D4 for the real model only. **Est.:** 2 days. **Plan:** [scoring](call-measurement.md#scoring-at-the-end-of-a-call).
+- **Depends on:** I4. **Gate:** D4 for the real model only. **Est.:** 2 days. **Plan:** [scoring](../architecture/call-measurement.md#scoring-at-the-end-of-a-call).
 - **Tasks:**
   1. Postgres-backed job queue (`pg-boss`); a job queued when a call ends.
   2. Code checks: response speed, tool errors, invented-price pattern.
@@ -342,14 +342,14 @@ This table lists the quick check that closes each build iteration. "Browser" mea
 #### I13 — Follow-up board (Option B)
 
 - **Goal:** work callbacks without repeating the inbox.
-- **Depends on:** I8 (I11 for the "why it's here" text). **Gate:** none. **Est.:** 1.5–2 days. **Plan:** [how A and B split the work](transcript-portal-ui-options.md#how-a-and-b-split-the-work).
+- **Depends on:** I8 (I11 for the "why it's here" text). **Gate:** none. **Est.:** 1.5–2 days. **Plan:** [how A and B split the work](../../design/portal-ui-options.md#how-a-and-b-split-the-work).
 - **Tasks:** `/follow-ups` with To call back, In progress and Done this week; drawer with reason, assignee, note, earlier calls from the same number and "Open call →"; drag and drop plus Start/Done buttons; phone list; "Send to follow-ups" in the inbox; the scoring job can flag calls.
 - **Done when:** Playwright: a call sent from the inbox appears on the board in a second browser, moves to Done, and the inbox shows the new status; nothing on the board shows transcript text.
 
 #### I14 — Platform admin overview
 
 - **Goal:** you see every business, its cost and its quality.
-- **Depends on:** I10. **Gate:** none. **Est.:** 2 days. **Plan:** [admin overview](transcript-portal.md#platform-admin-overview-you-only).
+- **Depends on:** I10. **Gate:** none. **Est.:** 2 days. **Plan:** [admin overview](../architecture/transcript-portal.md#platform-admin-overview-you-only).
 - **Tasks:** platform-admin flag on the user; separate database role for cross-tenant reads; `/admin/tenants` table; view as admin with banner and audit log; add a business (tenant, number, first context, owner invite); `/admin/rates`; `/admin/health`.
 - **Done when:** Playwright: an admin sees both seeded businesses with cost and score; opening one logs an audit row; a normal owner gets "not found" on every `/admin` page.
 
@@ -365,14 +365,14 @@ This table lists the quick check that closes each build iteration. "Browser" mea
 #### I16 — Tool call framework and log
 
 - **Goal:** any future tool is logged and shown the same way.
-- **Depends on:** I8. **Gate:** none. **Est.:** 1–1.5 days. **Plan:** [tool calls](call-measurement.md#tool-calls).
+- **Depends on:** I8. **Gate:** none. **Est.:** 1–1.5 days. **Plan:** [tool calls](../architecture/call-measurement.md#tool-calls).
 - **Tasks:** tool registry; tools turned on per context version; `tool_calls` rows with masked arguments, status, duration and cost; result sent back to OpenAI; tool lines in the transcript. Ship only a harmless test tool; real business tools wait for roadmap phase 3 decisions.
 - **Done when:** the tool fixture shows a running then finished tool line in the live inbox; arguments containing a phone number are stored masked; a tool that is off for the context version is refused.
 
 #### I17 — Privacy and retention
 
 - **Goal:** the platform is ready for the privacy sign-off.
-- **Depends on:** I12. **Gate:** none (H2 comes after). **Est.:** 1 day. **Plan:** [privacy and safety](transcript-portal.md#privacy-and-safety).
+- **Depends on:** I12. **Gate:** none (H2 comes after). **Est.:** 1 day. **Plan:** [privacy and safety](../architecture/transcript-portal.md#privacy-and-safety).
 - **Tasks:** nightly job deletes transcripts and tool arguments older than the retention setting (default 90 days); greeting disclosure text in the context editor; admin view audit is on; a test proves no transcript text reaches logs.
 - **Done when:** a test with backdated calls deletes only expired data and keeps cost and score totals; `npm run verify` passes.
 
@@ -459,7 +459,7 @@ Statuses: `todo`, `in_progress`, `in_review`, `blocked`, `done`. A gate is clear
 
 ## Mapping to the plan's build steps
 
-This table maps each build step in the [plan's build order](transcript-portal.md#build-order) to its iteration, so either list can be used.
+This table maps each build step in the [plan's build order](../architecture/transcript-portal.md#build-order) to its iteration, so either list can be used.
 
 | Plan step | Iteration |
 |---|---|
