@@ -30,7 +30,7 @@ function action(key: string, can: Data["can"]) {
   return null;
 }
 
-function TestCaller() {
+function TestCaller({ tenantId }: { tenantId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   return (
@@ -41,7 +41,7 @@ function TestCaller() {
       setBusy(true);
       setMessage("");
       try {
-        const result = await enableTestCaller({ data: { caller } });
+        const result = await enableTestCaller({ data: { caller, tenantId } });
         setMessage(result.ok ? m.testReady : m.testError);
         if (result.ok) form.reset();
       } catch {
@@ -64,7 +64,7 @@ export function GettingStarted({ tenantId }: { tenantId: string | undefined }) {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["onboarding", tenantId], queryFn: () => getOnboarding(), refetchInterval: 30_000 });
   const d = query.data;
-  if (!d) return null;
+  if (!d || d.tenantId !== tenantId) return null;
   const pct = Math.round((d.done / d.total) * 100);
   return (
     <Card className="space-y-3 p-4" data-testid="getting-started">
@@ -84,13 +84,13 @@ export function GettingStarted({ tenantId }: { tenantId: string | undefined }) {
             {s.done ? <CheckCircle2 className="size-4 shrink-0 text-ok" aria-hidden /> : <Circle className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
             <span className={cn("min-w-0 flex-1", s.done && "text-muted-foreground line-through")}>{m.steps[s.key] ?? s.key}</span>
             {s.done && s.at ? <span className="text-xs text-muted-foreground">{m.doneBy(fmt.date(s.at))}</span> : action(s.key, d.can)}
-            {s.key === "test_call" && d.canTest && <TestCaller key={tenantId} />}
+            {s.key === "test_call" && d.canTest && <TestCaller key={tenantId} tenantId={d.tenantId} />}
             {s.key === "team" && !s.done && d.can.team && (
               <label className="flex w-full items-center gap-2 pl-6 text-xs text-muted-foreground">
                 <Switch
                   checked={d.workingAlone}
                   onCheckedChange={async (alone) => {
-                    await setOnboardingAlone({ data: { alone } });
+                    await setOnboardingAlone({ data: { alone, tenantId: d.tenantId } });
                     await queryClient.invalidateQueries({ queryKey: ["onboarding"] });
                   }}
                   aria-label={m.alone}
@@ -107,7 +107,7 @@ export function GettingStarted({ tenantId }: { tenantId: string | undefined }) {
           <Button
             disabled={d.missing.length > 0}
             onClick={async () => {
-              const result = await goLiveBusiness();
+              const result = await goLiveBusiness({ data: { tenantId: d.tenantId } });
               if (result.ok) {
                 toast.success(m.live);
                 await queryClient.invalidateQueries();

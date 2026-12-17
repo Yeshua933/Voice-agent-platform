@@ -55,18 +55,28 @@ test.describe.serial("onboarding", () => {
     await expect(card).toContainText("Primeros pasos");
     await expect(op.getByTestId("go-live").getByRole("button", { name: "Empezar a atender" })).toBeDisabled();
 
+    await sql(`UPDATE context_versions SET profile = profile || '{"industry":"pest_control"}'::jsonb,
+      resolves_gaps = '["00000000-0000-4000-8000-000000000001"]'::jsonb WHERE tenant_id = 'arranque' AND status = 'draft'`);
     // The wizard: resumes where it stopped, publishes without the Knowledge page.
     await card.locator("[data-step=knowledge]").getByRole("link", { name: "Continuar configuración" }).click();
     await op.waitForURL(/\/setup/);
     await op.getByTestId("wizard-next").click();
     await expect(op.getByTestId("wizard-next")).toBeDisabled();
-    await op.locator("#w-hours").fill("Lunes a viernes, 9:00 a 18:00");
+    expect(await sql("SELECT profile->>'industry' AS industry, jsonb_array_length(resolves_gaps) AS gaps FROM context_versions WHERE tenant_id = 'arranque' AND status = 'draft'")).toEqual([{ industry: "pest_control", gaps: 1 }]);
     await op.locator("#w-services").fill("Plomería residencial");
+    await op.locator("#w-hours").fill("Lunes a viernes, 9:00 a 18:00 (pendiente de confirmar)");
+    await expect(op.getByTestId("wizard-next")).toBeDisabled();
+    await expect(op.getByText(/Confirma el horario y los servicios/)).toBeVisible();
+    await op.locator("#w-hours").fill("Lunes a viernes, 9:00 a 18:00");
     await op.getByTestId("wizard-next").click();
     await expect(op.getByTestId("wizard-step-2")).toBeVisible();
     await op.goto("/calls");
     await op.goto("/setup");
     await expect(op.getByTestId("wizard-step-2")).toBeVisible();
+    await op.getByRole("button", { name: "Agregar una pregunta" }).click();
+    await op.getByLabel("Pregunta", { exact: true }).fill("¿Atienden los domingos?");
+    await expect(op.getByTestId("wizard-next")).toBeDisabled();
+    await op.getByLabel("Respuesta", { exact: true }).fill("No.");
     await op.getByTestId("wizard-next").click();
     await op.locator("#w-disclosure").fill("Esta llamada se transcribe; consulte nuestro aviso de privacidad.");
     await expect(op.getByTestId("greeting-preview")).toContainText("Hola, gracias por llamar a Arranque Plomería.");

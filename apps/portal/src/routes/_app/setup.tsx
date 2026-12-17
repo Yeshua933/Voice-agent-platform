@@ -87,10 +87,16 @@ function toProfile(f: Form, businessId: string): DraftProfile {
   };
 }
 
+// The seeded pilot includes an unconfirmed-hours note after the hours themselves.
+function hasPendingFacts(form: Form) {
+  return [form.publishedHours, ...lines(form.services)].some((value) => /pendiente/i.test(value));
+}
+
 /** What each step needs before "Save and continue". */
 function stepReady(step: number, f: Form): boolean {
   if (step === 0) return Boolean(f.name.trim() && f.publicPhone.trim().length >= 5);
-  if (step === 1) return Boolean(f.publishedHours.trim() && lines(f.services).length);
+  if (step === 1) return Boolean(f.publishedHours.trim() && lines(f.services).length && !hasPendingFacts(f));
+  if (step === 2) return f.faqs.every((item) => Boolean(item.question.trim()) === Boolean(item.answer.trim()));
   if (step === 3) return Boolean(f.greetingDisclosure.trim());
   return true;
 }
@@ -109,9 +115,14 @@ function Field({ id, label, help, children }: { id: string; label: string; help?
 
 function Wizard() {
   const { shell } = Route.useRouteContext();
+  const tenantId = shell.active?.tenantId;
+  return tenantId ? <BusinessWizard key={tenantId} tenantId={tenantId} /> : null;
+}
+
+function BusinessWizard({ tenantId }: { tenantId: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["wizard", shell.active?.tenantId], queryFn: () => getWizard() });
+  const query = useQuery({ queryKey: ["wizard", tenantId], queryFn: () => getWizard({ data: { tenantId } }) });
   const [form, setForm] = useState<Form | null>(null);
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -124,18 +135,22 @@ function Wizard() {
       setStep(Math.min(data.step, STEPS - 1));
     }
   }, [data, form]);
-  if (!data || !form || !shell.active) return <p className="text-muted-foreground">…</p>;
-  const tenantId = shell.active.tenantId;
+  if (query.isError) return <p role="alert">{m.reload}</p>;
+  if (!data || !form) return <p className="text-muted-foreground">…</p>;
   const set = (patch: Partial<Form>) => setForm({ ...form, ...patch });
-  const profile = toProfile(form, tenantId);
+  const profile = { ...toProfile(form, tenantId), industry: data.profile?.industry };
+  const incompleteFaq = !stepReady(2, form);
+  const missing = [0, 1, 2, 3].find((index) => !stepReady(index, form));
 
   const go = async (to: number) => {
+    if (incompleteFaq) return;
     setBusy(true);
     try {
       // Every step saves the draft, so the business can stop and come back.
       await saveContextDraft({ data: { profile, note: m.steps[step] } });
-      await setWizardStep({ data: { step: to } });
+      await setWizardStep({ data: { step: to, tenantId } });
       setStep(to);
+      setPublished(null);
       await queryClient.invalidateQueries({ queryKey: ["onboarding"] });
     } catch (error) {
       toast.error((error as Error).message);
@@ -148,7 +163,7 @@ function Wizard() {
     setBusy(true);
     try {
       await saveContextDraft({ data: { profile, note: m.steps[STEPS - 1] } });
-      const { version } = await publishContext();
+      const { version } = await publishContext({ data: { tenantId } });
       setPublished(version);
       toast.success(m.review.published(version));
       await queryClient.invalidateQueries();
@@ -171,7 +186,7 @@ function Wizard() {
           <li key={label}>
             <button
               type="button"
-              disabled={busy || i > Math.max(step, data.step)}
+              disabled={busy || incompleteFaq || i > Math.max(step, data.step)}
               onClick={() => (i !== step ? go(i) : undefined)}
               className={cn(
                 "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs",
@@ -314,11 +329,17 @@ function Wizard() {
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
           {step > 0 && (
-            <Button variant="secondary" disabled={busy} onClick={() => go(step - 1)}>
+            <Button variant="secondary" disabled={busy || incompleteFaq} onClick={() => go(step - 1)}>
               {m.back}
             </Button>
           )}
-          {!stepReady(step, form) && <span className="text-xs text-muted-foreground">{m.required}</span>}
+          {step === 5 && missing !== undefined ? (
+            <Button variant="link" disabled={busy} onClick={() => go(missing)}>{m.steps[missing]}</Button>
+          ) : !stepReady(step, form) && (
+            <span className="text-xs text-muted-foreground" role="status">
+              {incompleteFaq ? m.incompleteFaq : step === 1 && hasPendingFacts(form) ? m.pendingFacts : m.required}
+            </span>
+          )}
           <span className="flex-1" />
           {step < STEPS - 1 ? (
             <Button disabled={busy || !stepReady(step, form)} onClick={() => go(step + 1)} data-testid="wizard-next">
@@ -328,7 +349,7 @@ function Wizard() {
             <Button onClick={() => navigate({ to: "/calls" })}>{m.review.done}</Button>
           ) : (
             data.canPublish && (
-              <Button disabled={busy || ![0, 1, 3].every((s) => stepReady(s, form))} onClick={publish} data-testid="wizard-publish">
+              <Button disabled={busy || missing !== undefined} onClick={publish} data-testid="wizard-publish">
                 {busy ? m.review.publishing : m.review.publish}
               </Button>
             )

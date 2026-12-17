@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 — Keep setup changes with the selected business
+
+- Switching businesses reloads the wizard. The server rejects stale setup, publishing and go-live actions from a different business. Wizard saves preserve industry and caller-question links. The wizard flags incomplete questions and unconfirmed pilot hours before publishing.
+
 ## 2026-12-16 — Recover an empty business
 
 - Platform owners can move an imported live business with no calls back to setup after confirmation. They can assign a verified portal account as the first owner from Users and roles when a business has no members. The console asks for confirmation and records the assignment in the audit log. Existing teams are unchanged.
