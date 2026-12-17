@@ -1,78 +1,107 @@
 {
   "businessId": "brisa-nopal-demo",
   "name": "Hoteles Brisa Nopal",
-  "location": "Cadena ficticia en México con tres hoteles de demostración en Cancún, Playa del Carmen y Mérida",
+  "location": "Cadena ficticia en México con tres hoteles de demostración en Cancún (Mar), Playa del Carmen (Patio) y Mérida (Ceiba)",
   "website": "",
-  "publicPhone": "Sin línea pública. Demostración privada",
-  "publishedHours": "Recepción las 24 horas, todos los días. Entrada a partir de las 15:00 y salida hasta las 12:00, hora local de cada hotel",
+  "publicPhone": "Línea de demostración privada (sin reservaciones reales)",
+  "publishedHours": "Recepción las 24 horas, todos los días. Check-in a partir de las 15:00 y check-out hasta las 12:00, hora local de cada hotel",
   "services": [
-    "Orientación para elegir hotel",
-    "Información de habitaciones y servicios",
-    "Horarios de llegada, desayuno y salida",
-    "Políticas de mascotas, accesibilidad y traslados"
+    "Orientación para elegir hotel y tipo de habitación",
+    "Tarifas de referencia de demostración y políticas de reservación",
+    "Información de albercas, playa, day pass y amenidades",
+    "Horarios de check-in, desayuno, restaurantes y check-out",
+    "Políticas de mascotas, niños, estacionamiento, accesibilidad y facturación"
   ],
   "sectors": [
     "Viajes en familia",
-    "Parejas",
-    "Viajes de negocios"
+    "Parejas y escapadas solo adultos",
+    "Viajes de negocios y grupos pequeños"
   ],
   "industry": "hotel",
   "language": "es-MX",
   "englishOnRequest": true,
   "style": "warm",
-  "greetingDisclosure": "Esta es una demostración ficticia. La llamada se transcribe. No comparta datos personales.",
+  "greetingDisclosure": "Esta es una demostración ficticia de Hoteles Brisa Nopal. La llamada se transcribe. No comparta datos personales ni tarjetas.",
   "faqs": [
     {
       "question": "¿Qué hotel me recomiendan?",
-      "answer": "Mar, en Cancún, es ideal para familias y playa. Patio, en Playa del Carmen, es solo para adultos. Ceiba, en Mérida, tiene espacios de trabajo. ¿Qué tipo de viaje tiene en mente?"
+      "answer": "Mar, en Cancún, es ideal para familias y playa. Patio, en Playa del Carmen, es un hotel boutique solo para adultos con alberca en terraza. Ceiba, en Mérida, es tranquilo, pet-friendly y tiene espacios de trabajo. ¿Qué tipo de viaje tiene en mente?"
     },
     {
       "question": "¿Qué incluye Mar en Cancún?",
-      "answer": "Tiene acceso a la playa, alberca infantil y habitaciones familiares para dos adultos y dos menores de hasta 12 años. El desayuno está incluido."
+      "answer": "Mar en Cancún tiene acceso directo a la playa, alberca principal, alberca infantil climatizada y habitaciones familiares para dos adultos y dos menores de hasta 12 años. El desayuno buffet está incluido."
     },
     {
       "question": "¿Qué ofrece Patio en Playa del Carmen?",
-      "answer": "Es para huéspedes de 18 años en adelante. Tiene terraza con alberca y bicicletas de cortesía sujetas a disponibilidad. El desayuno se paga aparte."
+      "answer": "Patio en Playa del Carmen es solo para adultos de 18 años en adelante. Cuenta con alberca en terraza rooftop, bar en terraza y bicicletas de cortesía sujetas a disponibilidad. El desayuno se paga aparte."
     },
     {
       "question": "¿Qué ofrece Ceiba en Mérida?",
-      "answer": "Tiene un patio con jardín, wifi incluido y sala de trabajo de 7 de la mañana a 9 de la noche. El desayuno está incluido."
+      "answer": "Ceiba en Mérida tiene un patio central con jardín, alberca pequeña de descanso, wifi de alta velocidad y sala de trabajo de 7 de la mañana a 9 de la noche. El desayuno está incluido."
     },
     {
-      "question": "¿A qué hora sirven el desayuno?",
-      "answer": "En los tres hoteles se sirve de 7 a 11 de la mañana, hora local."
+      "question": "¿Cuáles son los precios o tarifas por noche?",
+      "answer": "Como tarifas de referencia de demostración por noche para dos adultos, más 16% de IVA y 5% de impuesto de hospedaje: en Mar Cancún, habitación estándar desde 4,200 pesos (210 dólares) y familiar desde 5,600 pesos (280 dólares) con desayuno; en Patio Playa del Carmen, habitación boutique desde 3,400 pesos (170 dólares) y suite terraza desde 4,600 pesos (230 dólares) sin desayuno; en Ceiba Mérida, estándar desde 2,400 pesos (120 dólares) y ejecutiva desde 3,100 pesos (155 dólares) con desayuno. La tarifa exacta varía por temporada y disponibilidad."
     },
     {
-      "question": "¿Puedo llegar antes de las tres?",
-      "answer": "La entrada anticipada depende de disponibilidad. Los tres hoteles ofrecen resguardo de equipaje el día de llegada."
+      "question": "¿Tienen disponibilidad para este fin de semana o para fechas específicas?",
+      "answer": "En esta demostración no tengo acceso al inventario en tiempo real ni puedo confirmar disponibilidad para fechas exactas. Puedo compartirle tarifas de referencia, tipos de habitación y políticas, y en una operación real recepción o el equipo de reservas confirma la disponibilidad."
     },
     {
-      "question": "¿Puedo viajar con mi perro?",
-      "answer": "Solo Ceiba admite un perro de hasta 10 kilos por habitación, con autorización previa. No puedo confirmar un lugar ni el costo."
+      "question": "¿Pueden hacer una reservación, modificarla o cobrarme ahora?",
+      "answer": "No puedo crear, modificar ni cancelar reservaciones, cobrar ni recibir datos personales o de tarjeta en esta demostración. En la versión en vivo el equipo de recepción recibe el resumen de su llamada para completar la reserva."
+    },
+    {
+      "question": "¿Cuál es la política de cancelación y depósito?",
+      "answer": "En tarifa flexible se puede cancelar sin cargo hasta 48 horas antes de la llegada. La tarifa no reembolsable no permite cambios ni devoluciones. En temporada alta se solicita un depósito equivalente a 1 noche al confirmar con recepción. No comparta aquí números de reserva ni tarjetas."
+    },
+    {
+      "question": "¿Cómo son las albercas y los horarios de alberca y playa?",
+      "answer": "En Mar Cancún la alberca principal y la alberca infantil climatizada abren de 8 de la mañana a 9 de la noche, con acceso directo a la playa, toallas y camastros incluidos para huéspedes. En Patio Playa del Carmen la alberca rooftop solo para adultos abre de 9 de la mañana a 10 de la noche con bar en terraza. En Ceiba Mérida la alberca de descanso en el jardín abre de 8 de la mañana a 8 de la noche."
+    },
+    {
+      "question": "¿Ofrecen day pass para personas que no se hospedan?",
+      "answer": "Solo Patio en Playa del Carmen ofrece un day pass de demostración solo para adultos por 850 pesos (42 dólares) por persona, de los cuales 500 pesos (25 dólares) son consumibles en alimentos y bebidas, sujeto a cupo diario. Mar en Cancún y Ceiba en Mérida son de uso exclusivo para huéspedes."
+    },
+    {
+      "question": "¿Cuántas personas caben por habitación y cobran por niños o camas extra?",
+      "answer": "Las habitaciones estándar y boutique son para máximo 2 adultos. La habitación familiar en Mar Cancún aloja hasta 2 adultos y 2 menores de hasta 12 años. En Mar y Ceiba los menores de 0 a 5 años no pagan compartiendo cama y hay cuna sin costo bajo solicitud; una persona adicional tiene un costo de referencia de 750 pesos (38 dólares) por noche, sujeto a disponibilidad."
+    },
+    {
+      "question": "¿A qué hora sirven el desayuno y tienen restaurante o room service?",
+      "answer": "El desayuno se sirve de 7 a 11 de la mañana hora local en los tres hoteles; está incluido en Mar y Ceiba, y en Patio cuesta 320 pesos (16 dólares) por persona. Mar y Patio cuentan con servicio a la habitación de 7 de la mañana a 10 de la noche, y los tres hoteles manejan opciones vegetarianas y sin gluten avisando al llegar."
+    },
+    {
+      "question": "¿Puedo hacer early check-in o late check-out?",
+      "answer": "El check-in es a partir de las 3 de la tarde y el check-out hasta las 12 del día. Tanto el early check-in como el late check-out hasta las 3 de la tarde dependen de disponibilidad el día de su estancia; el late check-out tiene un costo de referencia de 600 pesos (30 dólares). Los tres hoteles ofrecen resguardo de equipaje sin costo."
+    },
+    {
+      "question": "¿Tienen estacionamiento y wifi?",
+      "answer": "El wifi de alta velocidad está incluido sin costo en los tres hoteles. Mar en Cancún y Ceiba en Mérida cuentan con estacionamiento en cortesía sujeto a disponibilidad. Patio en Playa del Carmen tiene convenio de estacionamiento con valet por 250 pesos (13 dólares) por día."
+    },
+    {
+      "question": "¿Puedo viajar con mi perro o mascota?",
+      "answer": "Solo Ceiba en Mérida admite un perro de hasta 10 kilos por habitación con autorización previa, con un cargo de limpieza de referencia de 500 pesos (25 dólares) por estancia. Mar en Cancún y Patio en Playa del Carmen no admiten mascotas, salvo perros de servicio acreditados."
     },
     {
       "question": "¿Hay habitaciones accesibles?",
-      "answer": "Mar y Ceiba cuentan con habitaciones de acceso sin escalones. Hay que confirmar disponibilidad y necesidades específicas con recepción."
+      "answer": "Mar en Cancún y Ceiba en Mérida cuentan con habitaciones de acceso sin escalones y regadera a nivel de piso. Hay que confirmar disponibilidad y necesidades específicas con recepción."
     },
     {
       "question": "¿Incluyen el traslado del aeropuerto?",
-      "answer": "Ninguna propiedad incluye traslado. No puedo cotizar ni programar transporte."
+      "answer": "Ninguna de las tres propiedades incluye traslado del aeropuerto. Recepción puede orientarle sobre taxis autorizados o transporte privado, pero en esta demostración no puedo cotizar ni programar traslados."
     },
     {
-      "question": "¿Cuánto cuesta una habitación y pueden reservarla?",
-      "answer": "Es una demostración sin acceso a tarifas ni inventario real. No puedo crear, modificar ni cancelar reservaciones, cobrar ni recibir datos personales."
-    },
-    {
-      "question": "¿Qué política de cancelación tienen?",
-      "answer": "Depende de la tarifa contratada. Consulte las condiciones de su confirmación. No comparta aquí su número de reserva."
+      "question": "¿Manejan grupos, bodas o facturación CFDI?",
+      "answer": "Para grupos de 5 habitaciones o más y eventos pequeños se prepara una cotización personalizada con el área de ventas. En operación real los tres hoteles emiten factura CFDI en recepción presentando constancia fiscal dentro del mismo mes de la estancia."
     },
     {
       "question": "¿Dónde está el hotel exactamente?",
-      "answer": "Son hoteles ficticios para esta demostración. No hay una dirección real, sitio de venta ni teléfono público."
+      "answer": "Hoteles Brisa Nopal es una cadena ficticia creada únicamente para demostraciones privadas en vivo. No corresponde a propiedades reales, ni cuenta con dirección comercial o venta al público."
     },
     {
       "question": "Can we speak English?",
-      "answer": "Of course. Which hotel would you like to hear about, Mar in Cancún, Patio in Playa del Carmen or Ceiba in Mérida?"
+      "answer": "Of course. I can help you in English. Which property would you like to hear about: Mar in Cancún for families and beach, Patio in Playa del Carmen for adults-only rooftop stays, or Ceiba in Mérida for business and pet-friendly travel?"
     }
   ]
 }

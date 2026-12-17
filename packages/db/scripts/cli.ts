@@ -6,6 +6,7 @@ import { connectionString } from "../src/config.js";
 import { setDevPassword } from "../src/dev-password.js";
 import { seedRoleUsers } from "../src/seed.js";
 import { bootstrapOwner } from "./bootstrap-owner.js";
+import { loadDemoDraft } from "./load-demo-draft.js";
 import { createDatabaseIfMissing, migrateDatabase, resetDatabase, seedDatabase } from "../src/setup.js";
 
 const command = process.argv[2];
@@ -65,7 +66,21 @@ switch (command) {
     console.log(`Added role test users to "${database}" (existing users left alone).`);
     break;
   }
+  case "load-demo-draft": {
+    if (process.argv.length !== 5) {
+      console.error("Usage: cli.ts load-demo-draft <tenant-id> <profile.json>");
+      process.exit(1);
+    }
+    try {
+      const { version, updated } = await loadDemoDraft(config, process.argv[3]!, process.argv[4]!);
+      console.log(`${updated ? "Updated" : "Created"} draft v${version} for "${process.argv[3]}". Review and publish in the portal.`);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : "Failed to load demo draft.");
+      process.exitCode = 1;
+    }
+    break;
+  }
   default:
-    console.error("Usage: cli.ts bootstrap-owner|migrate|seed|reset|set-password|seed-roles");
+    console.error("Usage: cli.ts bootstrap-owner|load-demo-draft|migrate|seed|reset|set-password|seed-roles");
     process.exit(1);
 }
