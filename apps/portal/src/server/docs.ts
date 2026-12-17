@@ -158,7 +158,20 @@ function catalogEntries(): RawConsoleEntry[] {
     });
   }
 
-  // 2. Native repo docs (`docs/*.md`, `docs/demos/*.md`, `docs/portal/*.md`)
+  // 2. Native repo docs (`CHANGELOG.md`, `docs/*.md`, `docs/demos/*.md`, `docs/portal/*.md`)
+  const changelogPath = path.resolve(docsRoot, "..", "CHANGELOG.md");
+  if (existsSync(changelogPath)) {
+    entries.push({
+      id: "repo/CHANGELOG.md",
+      absPath: changelogPath,
+      category: "overview",
+      source: "repo",
+      pathLabel: "CHANGELOG.md",
+      needsConfig: true,
+      partnerAllowed: false,
+    });
+  }
+
   for (const rel of walkMarkdown(docsRoot)) {
     if (rel.startsWith("project/") || rel.startsWith("help/")) continue;
     const isDemo = rel.startsWith("demos/");
@@ -191,6 +204,48 @@ function catalogEntries(): RawConsoleEntry[] {
   return entries;
 }
 
+const CATEGORY_RANK: Record<DocCategory, number> = {
+  overview: 0,
+  business: 1,
+  product: 2,
+  design: 3,
+  marketing: 4,
+  operations: 5,
+  legal: 6,
+  financials: 7,
+  technical: 8,
+  customer_help: 9,
+};
+
+const OVERVIEW_PRIORITY: Record<string, number> = {
+  "project/README.md": 0,
+  "project/ROADMAP.md": 1,
+  "project/ACTIVE.md": 2,
+  "project/BACKLOG.md": 3,
+  "repo/CHANGELOG.md": 4,
+};
+
+function sortKey(entry: RawConsoleEntry): [number, number, number, string] {
+  const catRank = CATEGORY_RANK[entry.category];
+  if (entry.category === "overview") {
+    return [catRank, OVERVIEW_PRIORITY[entry.id] ?? 10, 0, entry.id];
+  }
+  const parts = entry.id.split("/");
+  const isDomainReadme = parts.length === 3 && parts[2] === "README.md";
+  const isSubReadme = parts.at(-1) === "README.md";
+  const rank = isDomainReadme ? 0 : isSubReadme ? 1 : 2;
+  return [catRank, rank, parts.length, entry.id];
+}
+
+function compareEntries(a: RawConsoleEntry, b: RawConsoleEntry): number {
+  const ka = sortKey(a);
+  const kb = sortKey(b);
+  if (ka[0] !== kb[0]) return ka[0] - kb[0];
+  if (ka[1] !== kb[1]) return ka[1] - kb[1];
+  if (ka[2] !== kb[2]) return ka[2] - kb[2];
+  return ka[3].localeCompare(kb[3]);
+}
+
 function canSeeEntry(entry: RawConsoleEntry, role: PlatformRole, perms: readonly PlatformPermission[]): boolean {
   if (role === "platform_owner") return true;
   if (entry.ownerOnly) return false;
@@ -203,6 +258,7 @@ function canSeeEntry(entry: RawConsoleEntry, role: PlatformRole, perms: readonly
 export function listConsoleDocs(role: PlatformRole, perms: readonly PlatformPermission[]): DocMeta[] {
   return catalogEntries()
     .filter((e) => canSeeEntry(e, role, perms))
+    .sort(compareEntries)
     .map((e) => {
       const md = readFileSync(e.absPath, "utf8");
       return {

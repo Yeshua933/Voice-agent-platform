@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — In-app documentation refresh, Dashboard/password Help guides, and `/console/docs` UX
+
+- Refreshed repository `README.md`, `docs/deploy.md`, and `docs/portal/PROGRESS.md` to reflect production Lightsail deployment (`voice.whitetower.app`), email + password sign-in, `/dashboard`, `/console/docs`, `/help`, `load-demo-draft`, and the new Vault domain paths.
+- Added bilingual Customer Help Center guides (`docs/help/05-dashboard-and-account.en.md` and `.es.md`) explaining password setup/reset and Dashboard customization.
+- Upgraded `/console/docs` (`apps/portal/src/server/docs.ts`, `doc-viewer.tsx`, `messages/docs.ts`) so `project/README.md` opens first by default, domain `README.md` files sort first in every group, `CHANGELOG.md` is included for platform owners/developers, and the sidebar features collapsible domain sections with counts plus category and source badges.
+
 ## 2026-12-17 — Startup domain documentation layout and folder-based `/console/docs` categories
 
 - Reorganized synced project documentation (`docs/project/`) to match the Vault Startup Project Layout (`business/`, `product/`, `design/`, `marketing/`, `operations/`, `legal/`, `financials/`, `technical/`) with root `README.md`, `ACTIVE.md`, `ROADMAP.md`, and `BACKLOG.md`.

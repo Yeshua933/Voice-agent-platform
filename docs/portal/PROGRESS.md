@@ -1,6 +1,8 @@
-# Call portal progress
+# Call portal progress (initial build log)
 
-Plan: ~/Projects/Documentation/SyncedProjects/voice-agent-platform/portal/iterations.md
+Plan: `SyncedProjects/voice-agent-platform/technical/history/portal-iterations.md` (synced at `docs/project/technical/history/portal-iterations.md`).
+
+**Status (2026-12-17):** This log records the original I0–I19 call portal iterations (PRs #3–#23). All subsequent production releases (PRs #24–#79, including Lightsail deployment, Business Partner approvals, English on request, configurable `/dashboard`, `/console/docs`, `/help`, and production passwords) are tracked in [CHANGELOG.md](../../CHANGELOG.md) and [Production readiness](../project/technical/production-readiness.md).
 
 **Platform UI loop (done 2026-12-04):** [Platform UI plan](platform-ui-plan.md), P1–P12.
 
