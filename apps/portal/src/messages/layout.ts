@@ -4,7 +4,7 @@ import { catalogue } from "../lib/i18n";
 const en = {
   appName: "Call portal",
   settingsCrumb: "Settings",
-  nav: { calls: "Calls", followUps: "Follow-ups", context: "Knowledge", usage: "Usage", team: "Team", settings: "Business settings", admin: "Admin console" },
+  nav: { dashboard: "Dashboard", calls: "Calls", followUps: "Follow-ups", context: "Knowledge", usage: "Usage", team: "Team", settings: "Business settings", admin: "Admin console" },
   groups: { work: "Work", agent: "Agent", insights: "Insights", setup: "Setup", platform: "Platform" },
   viewingAs: (name: string) => `You are viewing ${name} as platform admin. Every call you open is logged.`,
   stopViewing: "Stop viewing",
@@ -63,7 +63,7 @@ const en = {
 const es: typeof en = {
   appName: "Portal de llamadas",
   settingsCrumb: "Configuración",
-  nav: { calls: "Llamadas", followUps: "Seguimientos", context: "Conocimiento", usage: "Uso", team: "Equipo", settings: "Configuración del negocio", admin: "Consola de administración" },
+  nav: { dashboard: "Inicio", calls: "Llamadas", followUps: "Seguimientos", context: "Conocimiento", usage: "Uso", team: "Equipo", settings: "Configuración del negocio", admin: "Consola de administración" },
   groups: { work: "Trabajo", agent: "Agente", insights: "Análisis", setup: "Ajustes", platform: "Plataforma" },
   viewingAs: (name: string) => `Estás viendo ${name} como administrador de la plataforma. Cada llamada que abras queda registrada.`,
   stopViewing: "Dejar de ver",

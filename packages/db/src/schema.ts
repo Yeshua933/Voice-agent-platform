@@ -59,6 +59,8 @@ export const tenants = pgTable("tenants", {
   accentColor: text("accent_color"),
   /** Small logo as a data: URL (PNG, JPEG, WebP or SVG, at most 100 KB), shown in an <img>. */
   logoData: text("logo_data"),
+  /** Configurable client dashboard layout and pinned highlights (`DashboardConfig`). */
+  dashboardConfig: jsonb("dashboard_config"),
   createdAt: createdAt(),
 });
 

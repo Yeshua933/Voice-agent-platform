@@ -14,5 +14,17 @@ export {
   type AgentLanguage,
   type AgentStyle,
 } from "./style.js";
+export {
+  DASHBOARD_PRESETS,
+  DASHBOARD_WIDGET_KEYS,
+  HOTEL_DEMO_DASHBOARD,
+  PRESET_WIDGETS,
+  defaultDashboardConfig,
+  resolveDashboardConfig,
+  type DashboardConfig,
+  type DashboardHighlight,
+  type DashboardPreset,
+  type DashboardWidgetKey,
+} from "./dashboard.js";
 export { fumifaster } from "./fumifaster.js";
 export { TOOL_CATALOG, enabledToolDefinitions, type ToolDefinition } from "./tools.js";
