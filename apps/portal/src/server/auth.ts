@@ -33,9 +33,28 @@ export const auth = betterAuth({
   // Development fallback only; production refuses to start without BETTER_AUTH_SECRET (above).
   secret: secret ?? "dev-only-secret-change-me-dev-only-secret",
   database: authPool,
-  // Email + password only in development builds (import.meta.env.DEV is false in `vite build`),
-  // so the owner can sign in locally without the email link. Production stays magic-link only.
-  emailAndPassword: { enabled: import.meta.env.DEV, disableSignUp: true },
+  // Email + password works in both development and production (invited/provisioned accounts only).
+  emailAndPassword: {
+    enabled: true,
+    disableSignUp: true,
+    minPasswordLength: 8,
+    sendResetPassword: async ({ user, url }) => {
+      if (import.meta.env.DEV) console.info(`\n[reset password] ${user.email}\n${url}\n`);
+      const sent = await sendEmail(pool, {
+        to: user.email,
+        template: "password_reset",
+        locale: await localeForEmail(pool, user.email).catch(() => "en-US" as const),
+        data: { url },
+        dedupeKey: `pw_reset:${randomUUID()}`,
+        secretUrl: true,
+      });
+      if (!sent) throw new Error("Password reset email delivery failed");
+    },
+    onPasswordReset: async ({ user }) => {
+      // Completing a verified password-reset email confirms mailbox ownership for invited users.
+      await authPool.query(`UPDATE "user" SET "emailVerified" = true WHERE "id" = $1`, [user.id]);
+    },
+  },
   plugins: [
     organization({ allowUserToCreateOrganization: false }),
     magicLink({
