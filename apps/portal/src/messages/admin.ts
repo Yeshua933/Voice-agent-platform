@@ -1,5 +1,7 @@
-// Visible text for the platform admin pages (gate D2).
-export const adminMessages = {
+// Visible text for the platform admin pages (English + Mexican Spanish).
+import { catalogue } from "../lib/i18n";
+
+const en = {
   title: "Platform admin",
   tabs: { tenants: "All businesses", rates: "Pricing and rates", health: "Health", new: "Add a business" },
   tenants: {
@@ -46,9 +48,65 @@ export const adminMessages = {
     refresh: "Refresh",
   },
   create: {
-    intro: "Creates the business, its phone number, a first context version as a draft (the agent answers no calls until the owner publishes it), and the owner's account. The owner signs in with an email link.",
+    intro: "Creates the business, its phone number, a first context version as a draft (the agent answers no calls until the owner publishes it), and the owner's account. The owner signs in with an email link or password.",
     fields: { id: "ID (lowercase, used in links)", name: "Business name", timezone: "Time zone", phone: "Phone number called (E.164)", ownerEmail: "Owner's email" },
     save: "Create business",
     created: (name: string) => `${name} was created. Its context is a draft until the owner publishes it.`,
   },
 };
+
+const es: typeof en = {
+  title: "Administración de la plataforma",
+  tabs: { tenants: "Todos los negocios", rates: "Precios y tarifas", health: "Salud del sistema", new: "Agregar negocio" },
+  tenants: {
+    intro: "Todos los negocios de un vistazo. «Hoy» corresponde al día local de cada negocio (su zona horaria). Abrir uno muestra su portal como administrador y queda registrado.",
+    columns: {
+      name: "Negocio",
+      live: "En vivo",
+      callsToday: "Llamadas hoy",
+      minutesToday: "Minutos",
+      costToday: "Costo hoy",
+      costPerCall: "Por llamada",
+      avgScore: "Calificación prom. (30 d)",
+      followUps: "Seguimientos abiertos",
+      context: "Conocimiento",
+      numbers: "Números",
+      status: "Estado",
+    },
+    suspended: "Suspendido",
+    active: "Activo",
+    published: (v: number) => `v${v} en vivo`,
+    noPublished: "Sin publicar",
+    draft: "borrador",
+    view: "Ver como admin",
+  },
+  rates: {
+    intro: "Precios usados para calcular el costo de cada llamada. Un precio nuevo aplica desde su fecha y cierra el anterior; las llamadas pasadas conservan su costo original.",
+    columns: { provider: "Proveedor", sku: "SKU", unit: "Unidad", price: "USD por unidad", from: "Desde", to: "Hasta", source: "Fuente" },
+    add: "Agregar precio",
+    save: "Guardar precio",
+    saved: "Agregado.",
+    current: "vigente",
+  },
+  health: {
+    intro: "¿Todo está funcionando en este momento?",
+    agent: "Agente",
+    up: "En línea",
+    down: "Caído",
+    stuck: "Llamadas atascadas en vivo (más de 2 h)",
+    queued: "Trabajos de evaluación en cola",
+    running: "Trabajos de evaluación en curso",
+    failed: "Trabajos de evaluación fallidos",
+    errors: "Errores de llamada en las últimas 24 h",
+    abandoned: "Llamadas abandonadas en las últimas 24 h",
+    refresh: "Actualizar",
+  },
+  create: {
+    intro: "Crea el negocio, su número telefónico, una primera versión de conocimiento en borrador (el agente no contesta llamadas hasta que el dueño la publique) y la cuenta del dueño.",
+    fields: { id: "ID (minúsculas, usado en enlaces)", name: "Nombre del negocio", timezone: "Zona horaria", phone: "Número telefónico destino (E.164)", ownerEmail: "Correo del dueño" },
+    save: "Crear negocio",
+    created: (name: string) => `Se creó ${name}. Su conocimiento queda en borrador hasta que el dueño lo publique.`,
+  },
+};
+
+export const adminMessages = catalogue(en, es);

@@ -26,9 +26,9 @@ function compare(en: unknown, es: unknown, at: string, problems: string[]) {
 
 test("every Spanish catalogue is complete", async () => {
   const { catalogues } = await import("../src/lib/i18n");
-  // Loading the business messages files registers their catalogues (the console stays English).
-  for (const file of readdirSync(messagesDir).filter((f) => !["console.ts", "admin.ts"].includes(f))) await import(path.join(messagesDir, file));
-  assert.ok(catalogues.length >= 12, `found ${catalogues.length} catalogues`);
+  // Loading all messages files registers their catalogues (including Console and Admin).
+  for (const file of readdirSync(messagesDir).filter((f) => f.endsWith(".ts"))) await import(path.join(messagesDir, file));
+  assert.ok(catalogues.length >= 20, `found ${catalogues.length} catalogues`);
   const problems: string[] = [];
   catalogues.forEach((c, i) => compare(c.en, c.es, `catalogue ${i}`, problems));
   assert.deepEqual(problems, []);

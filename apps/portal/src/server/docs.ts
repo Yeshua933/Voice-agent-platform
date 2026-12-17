@@ -17,11 +17,14 @@ export type DocCategory =
   | "technical"
   | "customer_help";
 
+export type DocLanguage = "en" | "es";
+
 export interface DocMeta {
   id: string;
   title: string;
   category: DocCategory;
   source: "vault" | "repo" | "help";
+  language: DocLanguage;
   pathLabel: string;
   excerpt: string;
 }
@@ -57,6 +60,22 @@ function walkMarkdown(root: string, prefix = ""): string[] {
   return results;
 }
 
+function detectDocLanguage(pathLabel: string, markdown: string): DocLanguage {
+  const lower = pathLabel.toLowerCase();
+  if (lower.endsWith(".es.md")) return "es";
+  if (lower.endsWith(".en.md")) return "en";
+  const fm = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (fm) {
+    const langMatch = fm[1]!.match(/^(?:lang|language)\s*:\s*['"]?([a-z-]+)/im);
+    if (langMatch) {
+      const code = langMatch[1]!.toLowerCase();
+      if (code.startsWith("es")) return "es";
+      if (code.startsWith("en")) return "en";
+    }
+  }
+  return "en";
+}
+
 function makeExcerpt(markdown: string): string {
   const oneLine = markdown.match(/\*\*One-line:\*\*\s*(.+)/);
   if (oneLine) return oneLine[1]!.replace(/[*_`[\]]/g, "").slice(0, 160);
@@ -80,6 +99,7 @@ export function listHelpDocs(locale: string): DocMeta[] {
       title: extractDocTitle(md, slug),
       category: "customer_help" as const,
       source: "help" as const,
+      language: langSuffix === ".es.md" ? ("es" as const) : ("en" as const),
       pathLabel: `docs/help/${file}`,
       excerpt: makeExcerpt(md),
     };
@@ -101,6 +121,7 @@ export function readHelpDoc(slug: string, locale: string): DocDetail | null {
     title,
     category: "customer_help",
     source: "help",
+    language: langSuffix === ".es.md" ? "es" : "en",
     pathLabel: `docs/help/${file}`,
     excerpt: makeExcerpt(md),
     markdown: md,
@@ -266,6 +287,7 @@ export function listConsoleDocs(role: PlatformRole, perms: readonly PlatformPerm
         title: extractDocTitle(md, path.basename(e.pathLabel, ".md")),
         category: e.category,
         source: e.source,
+        language: detectDocLanguage(e.pathLabel, md),
         pathLabel: e.pathLabel,
         excerpt: makeExcerpt(md),
       };
@@ -297,6 +319,7 @@ export function readConsoleDoc(docId: string, role: PlatformRole, perms: readonl
     title,
     category: entry.category,
     source: entry.source,
+    language: detectDocLanguage(entry.pathLabel, md),
     pathLabel: entry.pathLabel,
     excerpt: makeExcerpt(md),
     markdown: md,
