@@ -4,7 +4,7 @@
 
 **Up:** [Project map](../README.md).
 
-**Status (2026-12-17):** Operating team updated to Yeshua, his brother, and his brother's wife; earlier Leandro and Frankie US wellness concept is parked. Live site runs at `voice.whitetower.app`; pricing, ownership percentages, and formal legal agreements remain open before charging paid customers. Review by 2027-02-15.
+**Status (2026-12-17):** Operating team is Yeshua, his brother, and his brother's wife. Live site runs at `voice.whitetower.app`; pricing, ownership percentages, and formal legal agreements remain open before charging paid customers. Review by 2027-02-15.
 
 ## Founders and operating responsibilities
 
@@ -16,7 +16,7 @@ The team combines US platform engineering with a 7-year Playa del Carmen operati
 | Brother | Playa del Carmen, Mexico | Business partner and sales lead | Local sales, leveraging 7-year Fumifaster credibility and existing hotel client relationships, pilot validation, and Mexico client operations | `Business Partner` in Console → Team (individual email; optional Fumifaster team role) |
 | Brother's wife | Playa del Carmen, Mexico | Marketing and operations support | Marketing videos and presentations, social media, helping prepare client Knowledge/FAQs, reviewing transcripts, and managing follow-ups | `Business Partner` in Console → Team (individual email, if supporting multiple businesses) or Fumifaster-only role in Settings → Team |
 
-Ownership percentages, compensation, expenses, intellectual property (IP) licensing, exit rights, and legal/tax structure remain open; document the agreement before accepting paid customers ([Core platform licensing](platform-licensing-and-ventures.md)).
+Ownership percentages, compensation, expenses, intellectual property, exit rights, and legal/tax structure remain open; document the agreement before accepting paid customers.
 
 ## Pilot and go-to-market approach
 
@@ -56,5 +56,3 @@ The table below routes to each commercial, branding, and governance document own
 | Product offering, cost vs. value, marketing video scripts, and Hoteles Brisa Nopal presentation guide | [Product offering, client presentation, and marketing guide](product-offering-and-client-presentation.md) |
 | Bilingual US and Mexico brand naming, visual theme, and domain selection effort | [Brand naming, visual theme, and domain selection effort](naming-branding-and-domains.md) |
 | Server costs, initial cash investment (inversion inicial), and Mexico break-even budget | [Startup investment, server costs, and Mexico launch budget](../financials/startup-investment-and-server-costs.md) |
-| Core software IP licensing and cross-border entity structure notes | [Core platform licensing and multi-venture separation](platform-licensing-and-ventures.md) |
-| Parked US wellness concept (paused 2026-12-17 in favor of brother + wife focus) | [US wellness growth and AI intake venture](us-wellness-growth-venture.md) |

@@ -11,15 +11,18 @@
 ### Production infrastructure and safety
 - [x] Deploy the services on Lightsail (`voice.whitetower.app`), upgrade host to 4 GB RAM ($24/month), and verify public health, sign-in, and Resend founder email (2026-12-16 to 2026-12-17).
 - [x] Ship Business Partner role, approval queue (PR #71), English-on-request, and Hoteles Brisa Nopal demo (PR #72).
+- [x] Ship 20-FAQ hotel demo profile + `load-demo-draft` + inactive-number reassignment (PR #73), configurable per-client Dashboard `/dashboard` (PR #74 & PR #76), in-app Markdown/HTML Docs Hub `/console/docs` + Customer Help Center `/help` + `npm run docs:sync` (PR #75), and production email + password sign-in with `/reset-password` and Account menu password dialog (PR #77).
 - [ ] Point OpenAI webhook from Tailscale Funnel to `https://voice.whitetower.app/webhooks/openai` and verify CrowdSec logs during a controlled production call ([Deploy plan](infrastructure/deploy-plan.md)).
 - [ ] Turn on Lightsail automatic snapshots plus nightly `pg_dump`, and verify restart and database restore ([Testing](pilots/fumifaster/testing.md#technical-checks)).
 - [ ] Set OpenAI project budget ($5/day, $50/month cap), verify Twilio balance/auto-recharge, and rotate the OpenAI API key before 2027-01-01.
 
 ### Partner enrollment and controlled Fumifaster pilot
-- [ ] Collect individual email addresses for Yeshua's brother and brother's wife, enroll them in `https://voice.whitetower.app/console/team` as `Business Partner` (and Fumifaster `Settings → Team` if business-specific access is needed), and verify Resend magic-link delivery to their real mailboxes.
+- [x] Enroll Yeshua's brother as `Business Partner` (`partner`) + Fumifaster `owner` on production Lightsail and verify external Resend invite delivery (2026-12-17).
+- [ ] Collect brother's wife's email when ready, enroll her in `Console → Team` (or Fumifaster `Settings → Team`), and confirm both partner accounts set their production passwords and sign in cleanly.
+- [x] Load the 20-FAQ `Hoteles Brisa Nopal` draft and pre-configured Hotel Demo Dashboard on Lightsail (2026-12-17).
+- [ ] Reassign US demo number `+1 689 588 1826` from Fumifaster (toggle Off) to `Hoteles Brisa Nopal · Demo`, publish the 20-FAQ draft, and run a live Spanish + English test call ([Hoteles Brisa Nopal](pilots/README.md#hotel-chain-demonstration)).
 - [ ] Approve and purchase a Mexican local Twilio number ($6.25/month) with regulatory bundle ([Go-live](pilots/fumifaster/go-live.md#get-the-mexican-number)).
 - [ ] Confirm Fumifaster hours, services, quote rules, and spoken privacy disclosure (gate H2), then complete the controlled low-volume pilot (routing only a few selected/unanswered calls, not the full line) and run the 20 [test scenarios](pilots/fumifaster/testing.md).
-- [ ] Test a live bilingual call on [Hoteles Brisa Nopal](pilots/README.md#hotel-chain-demonstration) using a dedicated test destination before recording real audio clips.
 
 ### Commercial, branding, and marketing
 - [ ] Finalize bilingual US/Mexico brand name, visual theme, and `.com` domain ([Naming, branding, and domains](business/naming-branding-and-domains.md)), then verify Resend sender on the new domain.
