@@ -25,6 +25,7 @@ The table below lists each product capability currently built and deployed, alon
 | **Knowledge drafts and approvals** | Draft-vs-published editing for FAQs, hours, greeting, and boundaries. Business Partners propose updates into `Console -> Approvals` so nothing changes on a live phone line without platform owner review. | Business owners, managers, partners, platform owner |
 | **Calls, transcripts, and Follow-ups** | Searchable call log with transcripts, automated quality scoring, unanswered question tracking, and a Follow-up board for staff callbacks. | Business team and partners |
 | **Customer Help Center (`/help`)** | Bilingual Mexican Spanish and English step-by-step guides strictly isolated from internal or financial docs. | Customers |
+| **Agent-first screen assistant** | Collapsible bilingual copilot aware of the active screen, UI layout, and data with low-token models and confirmation-gated actions. Enabled by default for the platform owner; **off by default** for client businesses unless opted in via `Console → Features` (`ai_assistant`). | Platform owner (default), opted-in businesses |
 | **Role-based authentication** | Email + password sign-in with self-service password reset, magic-link backup, per-business roles (`owner`, `admin`, `manager`, `staff`, `viewer`), and platform roles (`platform_owner`, `partner`, `support`, `developer`, `billing`). | All portal users |
 
 ## Explicit Phase 1 boundaries
