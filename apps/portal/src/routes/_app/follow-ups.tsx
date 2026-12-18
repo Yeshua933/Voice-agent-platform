@@ -11,6 +11,7 @@ import { Select, Textarea } from "../../components/ui/input";
 import { DialogTitle, Sheet, SheetContent } from "../../components/ui/dialog";
 import { DataList, type ColumnDef } from "../../components/patterns/data-list";
 import { Kanban, List } from "lucide-react";
+import { useRegisterScreenContext } from "../../lib/assistant-context";
 import { useLiveInvalidation } from "../../lib/live";
 import { cn } from "../../lib/utils";
 import { followUpMessages as m } from "../../messages/follow-ups";
@@ -56,6 +57,22 @@ function Board() {
   const query = useQuery({ queryKey: ["follow-ups", shell.active?.tenantId], queryFn: () => getFollowUps() });
   const [dragging, setDragging] = useState<string | null>(null);
   const data = query.data;
+
+  useRegisterScreenContext(
+    data
+      ? {
+          layout: layout === "list" ? "sortable-list-view" : "three-column-kanban-board",
+          activeFilters: { layout, ...(search.assigned ? { assigned: search.assigned } : {}) },
+          selectedEntity: open ? { kind: "call", id: open } : null,
+          summary: {
+            toCallBack: data.cards.filter((c) => c.status === "to_call_back").length,
+            inProgress: data.cards.filter((c) => c.status === "in_progress").length,
+            doneRecent: data.cards.filter((c) => c.status === "done").length,
+          },
+        }
+      : null,
+    [data, layout, search.assigned, open],
+  );
 
   const move = async (callId: string, status: Column | "none") => {
     // Optimistic: move the card now, then confirm with the server.

@@ -47,7 +47,7 @@ test("console docs sort README first, include CHANGELOG, exclude private/, and e
   assert.equal(ownerDocs.some((d) => d.id.includes("platform-licensing")), false);
   assert.equal(ownerDocs.some((d) => d.id.includes("us-wellness-growth-venture")), false);
 
-  // Partner sees business, product, design, marketing, operations, legal, and demo docs...
+  // Partner sees business, product, design, marketing, operations, legal, and demo docs (both EN and ES)...
   assert.ok(partnerDocs.some((d) => d.id === "project/business/README.md" && d.category === "business"));
   assert.ok(partnerDocs.some((d) => d.id === "project/product/platform-overview.md" && d.category === "product"));
   assert.ok(partnerDocs.some((d) => d.id === "project/design/naming-and-domains.md" && d.category === "design"));
@@ -55,14 +55,47 @@ test("console docs sort README first, include CHANGELOG, exclude private/, and e
   assert.ok(partnerDocs.some((d) => d.id === "project/operations/client-onboarding-sop.md" && d.category === "operations"));
   assert.ok(partnerDocs.some((d) => d.id === "project/legal/privacy-and-call-consent.md" && d.category === "legal"));
   assert.ok(partnerDocs.some((d) => d.id === "repo/demos/README.md" && d.category === "operations"));
+  assert.ok(partnerDocs.some((d) => d.id === "repo/demos/README.es.md" && d.category === "operations" && d.language === "es"));
 
-  // ...and never sees raw financials, technical internals, ACTIVE/BACKLOG, CHANGELOG, or private notes.
+  // ...and never sees raw financials, technical internals, ACTIVE/BACKLOG, CHANGELOG, or private notes (in EN or ES).
   assert.equal(partnerDocs.some((d) => d.category === "financials"), false);
   assert.equal(partnerDocs.some((d) => d.category === "technical"), false);
   assert.equal(partnerDocs.some((d) => d.id === "project/ACTIVE.md" || d.id === "project/BACKLOG.md" || d.id === "repo/CHANGELOG.md"), false);
   assert.equal(readConsoleDoc("project/financials/startup-investment-and-server-costs.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
+  assert.equal(readConsoleDoc("project/financials/startup-investment-and-server-costs.es.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
   assert.equal(readConsoleDoc("project/technical/production-readiness.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
+  assert.equal(readConsoleDoc("project/technical/production-readiness.es.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
   assert.equal(readConsoleDoc("repo/deploy.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
+  assert.equal(readConsoleDoc("repo/deploy.es.md", "partner", PLATFORM_ROLE_PERMISSIONS.partner), null);
+});
+
+test("docs translation layer tracks source_hash freshness and fallback filtering", () => {
+  const docs = listConsoleDocs("platform_owner", PLATFORM_ROLE_PERMISSIONS.platform_owner);
+
+  // Every paired Spanish Vault & repo doc matches its canonical English source_hash.
+  const pairedEsDocs = docs.filter((d) => d.language === "es" && d.source !== "help");
+  assert.ok(pairedEsDocs.length >= 35, `Expected at least 35 paired Spanish docs, got ${pairedEsDocs.length}`);
+  for (const doc of pairedEsDocs) {
+    assert.ok(doc.pairedDocId, `Expected pairedDocId for ${doc.id}`);
+    assert.equal(doc.translationStatus, "fresh", `Expected fresh translationStatus for ${doc.id}`);
+  }
+
+  // Detail loader preserves translationStatus and resolves Spanish relative links.
+  const techEs = readConsoleDoc("project/technical/README.es.md", "platform_owner", PLATFORM_ROLE_PERMISSIONS.platform_owner);
+  assert.equal(techEs?.translationStatus, "fresh");
+  assert.equal(techEs?.pairedDocId, "project/technical/README.md");
+  assert.ok(techEs?.html.includes("production-readiness.es.md"));
+
+  // Fallback mode in Spanish keeps all Spanish docs + EN-only docs without duplicating paired English docs.
+  const esWithFallback = filterDocs(docs, { language: "es", fallbackToCanonical: true });
+  assert.ok(esWithFallback.some((d) => d.id === "project/README.es.md"));
+  assert.equal(esWithFallback.some((d) => d.id === "project/README.md"), false);
+  assert.ok(esWithFallback.some((d) => d.id === "project/ACTIVE.md"));
+  assert.ok(esWithFallback.some((d) => d.id === "repo/CHANGELOG.md"));
+
+  const fallbackCounts = countDocsByCategory(docs, "es", { fallbackToCanonical: true });
+  const totalFromCounts = Object.values(fallbackCounts).reduce((sum, n) => sum + (n ?? 0), 0);
+  assert.equal(totalFromCounts, esWithFallback.length);
 });
 
 test("docs multi-filter combines language, multiple domains, and search text", () => {
@@ -84,8 +117,9 @@ test("docs multi-filter combines language, multiple domains, and search text", (
   assert.ok(narrowed.some((d) => d.id === "project/operations/client-onboarding-sop.md"));
   assert.ok(narrowed.every((d) => d.category === "operations" || d.category === "legal"));
 
-  // Category counts respect the selected language filter.
+  // Category counts respect the selected language filter (including newly translated financials & technical docs).
   const esCounts = countDocsByCategory(docs, "es");
   assert.ok((esCounts.customer_help ?? 0) >= 5);
-  assert.equal(esCounts.technical, undefined);
+  assert.ok((esCounts.financials ?? 0) >= 3);
+  assert.ok((esCounts.technical ?? 0) >= 12);
 });

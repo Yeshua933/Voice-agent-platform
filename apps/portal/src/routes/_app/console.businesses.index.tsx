@@ -4,6 +4,7 @@ import { ScoreBadge } from "../../components/score";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { TBody, THead, Table, Td, Th, Tr } from "../../components/ui/table";
+import { useRegisterScreenContext } from "../../lib/assistant-context";
 import { formatUsd } from "../../lib/money";
 import { adminMessages as m } from "../../messages/admin";
 import { getAdminOverview, setActiveBusiness } from "../../server/fns";
@@ -20,6 +21,21 @@ function Tenants() {
   const canViewAs = shell.platformPermissions.includes("tenants:view_as");
   const queryClient = useQueryClient();
   const rows = useQuery({ queryKey: ["admin", "overview"], queryFn: () => getAdminOverview(), refetchInterval: 15_000 });
+
+  useRegisterScreenContext(
+    rows.data
+      ? {
+          layout: "platform-overview-table",
+          summary: {
+            businesses: rows.data.length,
+            liveCalls: rows.data.reduce((n, r) => n + r.live, 0),
+            callsToday: rows.data.reduce((n, r) => n + r.calls_today, 0),
+            openFollowUps: rows.data.reduce((n, r) => n + r.open_follow_ups, 0),
+          },
+        }
+      : null,
+    [rows.data],
+  );
 
   const viewAs = async (tenantId: string, setup = false) => {
     await setActiveBusiness({ data: { tenantId } });

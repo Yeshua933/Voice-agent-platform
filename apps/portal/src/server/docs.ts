@@ -1,5 +1,6 @@
 // Server-side Markdown documentation loader with strict path jailing and role-based access control.
 // Customer Help Center reads ONLY `docs/help/`; Admin Console Docs reads `docs/project/` + repo `docs/`.
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { extractDocTitle, markdownToHtml, renderStandaloneHtml } from "@vap/context";
@@ -18,6 +19,7 @@ export type DocCategory =
   | "customer_help";
 
 export type DocLanguage = "en" | "es";
+export type DocTranslationStatus = "fresh" | "stale" | "manual";
 
 export interface DocMeta {
   id: string;
@@ -26,6 +28,7 @@ export interface DocMeta {
   source: "vault" | "repo" | "help";
   language: DocLanguage;
   pairedDocId?: string | null;
+  translationStatus?: DocTranslationStatus | null;
   pathLabel: string;
   excerpt: string;
 }
@@ -77,8 +80,42 @@ function detectDocLanguage(pathLabel: string, markdown: string): DocLanguage {
   return "en";
 }
 
+function parseFrontmatter(markdown: string): { meta: Record<string, string>; body: string } {
+  const match = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  if (!match) return { meta: {}, body: markdown };
+  const meta: Record<string, string> = {};
+  for (const line of match[1]!.split(/\r?\n/)) {
+    const kv = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
+    if (kv) meta[kv[1]!.trim().toLowerCase()] = kv[2]!.trim().replace(/^['"]|['"]$/g, "");
+  }
+  return { meta, body: markdown.slice(match[0].length) };
+}
+
+export function computeDocSourceHash(markdown: string): string {
+  const { body } = parseFrontmatter(markdown);
+  const normalized = body.replace(/\r\n/g, "\n").trim();
+  return createHash("sha256").update(normalized, "utf8").digest("hex").slice(0, 8);
+}
+
+function getTranslationStatus(
+  entry: RawConsoleEntry,
+  language: DocLanguage,
+  md: string,
+  pairedDocId: string | null,
+  entryById: ReadonlyMap<string, RawConsoleEntry>,
+): DocTranslationStatus | null {
+  if (language !== "es" || entry.source === "help" || !pairedDocId) return null;
+  const { meta } = parseFrontmatter(md);
+  if ((meta.translation ?? "").toLowerCase() === "manual") return "manual";
+  const sourceEntry = entryById.get(pairedDocId);
+  if (!sourceEntry) return null;
+  const expectedHash = computeDocSourceHash(readFileSync(sourceEntry.absPath, "utf8"));
+  const recordedHash = (meta.source_hash ?? "").trim();
+  return recordedHash && recordedHash === expectedHash ? "fresh" : "stale";
+}
+
 function makeExcerpt(markdown: string): string {
-  const oneLine = markdown.match(/\*\*One-line:\*\*\s*(.+)/);
+  const oneLine = markdown.match(/\*\*(?:One-line|En una línea):\*\*\s*(.+)/i);
   if (oneLine) return oneLine[1]!.replace(/[*_`[\]]/g, "").slice(0, 160);
   const body = markdown.replace(/^---[\s\S]*?---\n/, "").replace(/^#.+$/gm, "").trim();
   const firstPara = body.split(/\n\s*\n/).find((p) => p.trim() && !p.trim().startsWith("|") && !p.trim().startsWith("```"));
@@ -159,7 +196,9 @@ function classifyVaultPath(rel: string): Pick<RawConsoleEntry, "category" | "own
   if (rel.startsWith("marketing/")) return { category: "marketing", partnerAllowed: true };
   if (rel.startsWith("operations/") || rel.startsWith("pilots/")) return { category: "operations", partnerAllowed: true };
   if (rel.startsWith("legal/")) return { category: "legal", partnerAllowed: true };
-  if (rel === "BACKLOG.md" || rel === "ACTIVE.md") return { category: "overview", needsConfig: true, partnerAllowed: false };
+  if (rel === "BACKLOG.md" || rel === "BACKLOG.es.md" || rel === "ACTIVE.md" || rel === "ACTIVE.es.md") {
+    return { category: "overview", needsConfig: true, partnerAllowed: false };
+  }
   return { category: "overview", partnerAllowed: true };
 }
 
@@ -197,7 +236,7 @@ function catalogEntries(): RawConsoleEntry[] {
   for (const rel of walkMarkdown(docsRoot)) {
     if (rel.startsWith("project/") || rel.startsWith("help/")) continue;
     const isDemo = rel.startsWith("demos/");
-    const isCosts = rel === "costs.md";
+    const isCosts = rel === "costs.md" || rel === "costs.es.md";
     entries.push({
       id: `repo/${rel}`,
       absPath: path.join(docsRoot, rel),
@@ -302,15 +341,19 @@ function canSeeEntry(entry: RawConsoleEntry, role: PlatformRole, perms: readonly
 export function listConsoleDocs(role: PlatformRole, perms: readonly PlatformPermission[]): DocMeta[] {
   const visible = catalogEntries().filter((e) => canSeeEntry(e, role, perms)).sort(compareEntries);
   const visibleIds = new Set(visible.map((e) => e.id));
+  const entryById = new Map(visible.map((e) => [e.id, e]));
   return visible.map((e) => {
     const md = readFileSync(e.absPath, "utf8");
+    const language = detectDocLanguage(e.pathLabel, md);
+    const pairedDocId = getPairedDocId(e.id, visibleIds);
     return {
       id: e.id,
       title: extractDocTitle(md, path.basename(e.pathLabel, ".md")),
       category: e.category,
       source: e.source,
-      language: detectDocLanguage(e.pathLabel, md),
-      pairedDocId: getPairedDocId(e.id, visibleIds),
+      language,
+      pairedDocId,
+      translationStatus: getTranslationStatus(e, language, md, pairedDocId, entryById),
       pathLabel: e.pathLabel,
       excerpt: makeExcerpt(md),
     };
@@ -320,12 +363,14 @@ export function listConsoleDocs(role: PlatformRole, perms: readonly PlatformPerm
 export function readConsoleDoc(docId: string, role: PlatformRole, perms: readonly PlatformPermission[]): DocDetail | null {
   const visible = catalogEntries().filter((e) => canSeeEntry(e, role, perms));
   const visibleIds = new Set(visible.map((e) => e.id));
+  const entryById = new Map(visible.map((e) => [e.id, e]));
   const entry = visible.find((e) => e.id === docId);
   if (!entry) return null;
 
   const md = readFileSync(entry.absPath, "utf8");
   const title = extractDocTitle(md, path.basename(entry.pathLabel, ".md"));
   const language = detectDocLanguage(entry.pathLabel, md);
+  const pairedDocId = getPairedDocId(entry.id, visibleIds);
   const currentDir = path.posix.dirname(entry.id);
 
   const html = markdownToHtml(md, {
@@ -346,7 +391,8 @@ export function readConsoleDoc(docId: string, role: PlatformRole, perms: readonl
     category: entry.category,
     source: entry.source,
     language,
-    pairedDocId: getPairedDocId(entry.id, visibleIds),
+    pairedDocId,
+    translationStatus: getTranslationStatus(entry, language, md, pairedDocId, entryById),
     pathLabel: entry.pathLabel,
     excerpt: makeExcerpt(md),
     markdown: md,

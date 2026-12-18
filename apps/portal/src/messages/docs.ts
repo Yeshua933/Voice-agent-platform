@@ -10,7 +10,7 @@ const en = {
   console: {
     title: "Project documentation",
     subtitle: "All project Markdown docs rendered live as HTML. Switch between HTML and Markdown or export standalone HTML anytime.",
-    syncHint: "Source: plain .md files in docs/ (run `npm run docs:sync` to pull Vault updates).",
+    syncHint: "Source: plain .md files in docs/ (`npm run docs:sync` pulls Vault updates; `npm run docs:translate -- --check` audits Spanish pairs).",
   },
   searchPlaceholder: "Filter documents…",
   emptyList: "No matching documents.",
@@ -23,6 +23,12 @@ const en = {
   exportHtml: "Export HTML",
   exported: "Downloaded standalone HTML file.",
   print: "Print",
+  switchToEs: "Leer en español",
+  switchToEn: "Read in English",
+  fallbackBadge: "EN only",
+  fallbackNotice: "This document is currently available in English only.",
+  staleBadge: "Translation outdated",
+  staleNotice: "The English source has changed since this Spanish translation was generated. Run `npm run docs:translate` to refresh it.",
   langFilter: {
     label: "Document language",
     en: "English",
@@ -78,7 +84,7 @@ const es: typeof en = {
   console: {
     title: "Documentación del proyecto",
     subtitle: "Todos los documentos Markdown del proyecto renderizados en vivo como HTML. Cambia entre HTML y Markdown o exporta HTML en cualquier momento.",
-    syncHint: "Fuente: archivos .md en docs/ (ejecuta `npm run docs:sync` para traer cambios del Vault).",
+    syncHint: "Fuente: archivos .md en docs/ (`npm run docs:sync` trae cambios del Vault; `npm run docs:translate -- --check` audita traducciones).",
   },
   searchPlaceholder: "Buscar documentos…",
   emptyList: "Sin documentos que coincidan.",
@@ -91,6 +97,12 @@ const es: typeof en = {
   exportHtml: "Exportar HTML",
   exported: "Archivo HTML descargado.",
   print: "Imprimir",
+  switchToEs: "Leer en español",
+  switchToEn: "Ver en inglés",
+  fallbackBadge: "Solo EN",
+  fallbackNotice: "Este documento aún solo está disponible en inglés.",
+  staleBadge: "Traducción desactualizada",
+  staleNotice: "El documento original en inglés cambió desde que se generó esta traducción. Ejecuta `npm run docs:translate` para actualizarla.",
   langFilter: {
     label: "Idioma de documentos",
     en: "Inglés",
