@@ -57,6 +57,13 @@ export function DocViewer({
     setCollapsed((prev) => ({ ...prev, [cat]: !prev[cat] }));
   };
 
+  const handleLangChange = (code: DocLanguageFilter) => {
+    setLangFilter(code);
+    if (code !== "all" && activeDoc && activeDoc.language !== code && activeDoc.pairedDocId) {
+      onSelect(activeDoc.pairedDocId);
+    }
+  };
+
   const toggleDomain = (cat: DocCategory) => {
     setSelectedDomains((prev) => (prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]));
   };
@@ -158,7 +165,7 @@ export function DocViewer({
                   <button
                     key={code}
                     type="button"
-                    onClick={() => setLangFilter(code)}
+                    onClick={() => handleLangChange(code)}
                     className={cn(
                       "rounded px-1.5 py-1 text-center transition-colors",
                       active ? "bg-surface text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
@@ -322,6 +329,20 @@ export function DocViewer({
                   <span className="rounded-full border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
                     {m.langBadge[activeDoc.language]}
                   </span>
+                  {activeDoc.pairedDocId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextLang = activeDoc.language === "es" ? "en" : "es";
+                        setLangFilter(nextLang);
+                        onSelect(activeDoc.pairedDocId!);
+                      }}
+                      className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/15"
+                      data-testid="doc-switch-paired-lang"
+                    >
+                      {activeDoc.language === "es" ? "Read in English" : "Leer en español"}
+                    </button>
+                  )}
                   <span className="truncate text-xs text-muted-foreground">{activeDoc.pathLabel}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">

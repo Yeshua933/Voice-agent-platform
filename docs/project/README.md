@@ -13,6 +13,17 @@ aliases:
 
 **Status (2026-12-17)** — Lightsail is serving the application at `voice.whitetower.app`. One Spanish sandbox call passed; customer forwarding remains off until pilot sign-off. Start with [Production readiness](technical/production-readiness.md) and the [Fumifaster onboarding checklist](operations/pilots/fumifaster/go-live.md).
 
+## System card
+
+| Field | Value |
+|---|---|
+| **System key** | `voice-agent-platform` ([Systems registry](../../Vault/documentation/model/registry.md#systems)) |
+| **Profile** | `venture` ([App documentation standard](../../Templates/App%20Documentation%20Standard.md)) |
+| **Live URL** | `https://voice.whitetower.app` (in-app docs: `/console/docs`, `/help`) |
+| **Code repo** | `Yeshua933/Voice-agent-platform` |
+| **Stack & hosting** | TanStack Start + Postgres 17 + OpenAI Realtime on Lightsail (`firefly-traefik`) |
+| **Docs sync** | `npm run docs:sync` in repo + automatic `docs-hub` build |
+
 ## Start here
 
 Use these root hubs to check current work, milestones, and shipped changes.
