@@ -8,7 +8,7 @@ aliases: deploy plan, go live hosting, voice.whitetower.app, put the voice platf
 
 > **Summary:** Run the agent, portal, scoring worker and Postgres as containers on the shared 4 GB Lightsail host, behind the shared Traefik on one hostname, then point OpenAI's webhook at it; Twilio does not change.
 
-**Up:** [Infrastructure](README.md) · [Fumifaster go-live](../../operations/pilots/fumifaster/go-live.md). Host facts: [[SyncedProjects/budget/documentation/production-architecture#Lightsail host (checked 2026-12-16)|Lightsail host]].
+**Up:** [Infrastructure](README.md) · [Fumifaster go-live](../../operations/pilots/fumifaster/go-live.md). Host facts: [[SyncedProjects/budget/documentation/technical/architecture/production-architecture#Lightsail host (checked 2026-12-16)|Lightsail host]].
 
 **Deployment check on 2026-12-17** — [Application deployment](https://github.com/Yeshua933/Voice-agent-platform/actions/runs/50063992278) completed and the running image matched `26a683d`. On `voice.whitetower.app`, `/health` and `/sign-in` returned 200. Signed-out requests to `/setup` and `/console/onboarding` returned 307 to sign-in. Earlier checks saw the same protection on `/calls` and a 200 response on `/sign-up` with trials unavailable. Health only checks agent liveness. [Production verification](../production-readiness.md) lists the remaining checks.
 

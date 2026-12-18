@@ -25,6 +25,7 @@ export interface DocMeta {
   category: DocCategory;
   source: "vault" | "repo" | "help";
   language: DocLanguage;
+  pairedDocId?: string | null;
   pathLabel: string;
   excerpt: string;
 }
@@ -240,11 +241,32 @@ const CATEGORY_RANK: Record<DocCategory, number> = {
 
 const OVERVIEW_PRIORITY: Record<string, number> = {
   "project/README.md": 0,
+  "project/README.es.md": 0.5,
   "project/ROADMAP.md": 1,
+  "project/ROADMAP.es.md": 1.5,
   "project/ACTIVE.md": 2,
   "project/BACKLOG.md": 3,
   "repo/CHANGELOG.md": 4,
 };
+
+function getPairedDocId(id: string, visibleIds: ReadonlySet<string>): string | null {
+  if (/\.es\.md$/i.test(id)) {
+    const enExplicit = id.replace(/\.es\.md$/i, ".en.md");
+    if (visibleIds.has(enExplicit)) return enExplicit;
+    const enPlain = id.replace(/\.es\.md$/i, ".md");
+    if (visibleIds.has(enPlain)) return enPlain;
+    return null;
+  }
+  if (/\.en\.md$/i.test(id)) {
+    const esSibling = id.replace(/\.en\.md$/i, ".es.md");
+    return visibleIds.has(esSibling) ? esSibling : null;
+  }
+  if (/\.md$/i.test(id)) {
+    const esSibling = id.replace(/\.md$/i, ".es.md");
+    return visibleIds.has(esSibling) ? esSibling : null;
+  }
+  return null;
+}
 
 function sortKey(entry: RawConsoleEntry): [number, number, number, string] {
   const catRank = CATEGORY_RANK[entry.category];
@@ -252,8 +274,9 @@ function sortKey(entry: RawConsoleEntry): [number, number, number, string] {
     return [catRank, OVERVIEW_PRIORITY[entry.id] ?? 10, 0, entry.id];
   }
   const parts = entry.id.split("/");
-  const isDomainReadme = parts.length === 3 && parts[2] === "README.md";
-  const isSubReadme = parts.at(-1) === "README.md";
+  const baseName = (parts.at(-1) ?? "").replace(/\.(en|es)\.md$/i, ".md");
+  const isDomainReadme = parts.length === 3 && baseName === "README.md";
+  const isSubReadme = baseName === "README.md";
   const rank = isDomainReadme ? 0 : isSubReadme ? 1 : 2;
   return [catRank, rank, parts.length, entry.id];
 }
@@ -277,21 +300,21 @@ function canSeeEntry(entry: RawConsoleEntry, role: PlatformRole, perms: readonly
 }
 
 export function listConsoleDocs(role: PlatformRole, perms: readonly PlatformPermission[]): DocMeta[] {
-  return catalogEntries()
-    .filter((e) => canSeeEntry(e, role, perms))
-    .sort(compareEntries)
-    .map((e) => {
-      const md = readFileSync(e.absPath, "utf8");
-      return {
-        id: e.id,
-        title: extractDocTitle(md, path.basename(e.pathLabel, ".md")),
-        category: e.category,
-        source: e.source,
-        language: detectDocLanguage(e.pathLabel, md),
-        pathLabel: e.pathLabel,
-        excerpt: makeExcerpt(md),
-      };
-    });
+  const visible = catalogEntries().filter((e) => canSeeEntry(e, role, perms)).sort(compareEntries);
+  const visibleIds = new Set(visible.map((e) => e.id));
+  return visible.map((e) => {
+    const md = readFileSync(e.absPath, "utf8");
+    return {
+      id: e.id,
+      title: extractDocTitle(md, path.basename(e.pathLabel, ".md")),
+      category: e.category,
+      source: e.source,
+      language: detectDocLanguage(e.pathLabel, md),
+      pairedDocId: getPairedDocId(e.id, visibleIds),
+      pathLabel: e.pathLabel,
+      excerpt: makeExcerpt(md),
+    };
+  });
 }
 
 export function readConsoleDoc(docId: string, role: PlatformRole, perms: readonly PlatformPermission[]): DocDetail | null {
@@ -302,6 +325,7 @@ export function readConsoleDoc(docId: string, role: PlatformRole, perms: readonl
 
   const md = readFileSync(entry.absPath, "utf8");
   const title = extractDocTitle(md, path.basename(entry.pathLabel, ".md"));
+  const language = detectDocLanguage(entry.pathLabel, md);
   const currentDir = path.posix.dirname(entry.id);
 
   const html = markdownToHtml(md, {
@@ -309,8 +333,10 @@ export function readConsoleDoc(docId: string, role: PlatformRole, perms: readonl
       const [filePart, hashPart] = href.split("#");
       if (!filePart || !filePart.endsWith(".md")) return null;
       const resolved = path.posix.normalize(path.posix.join(currentDir, filePart));
-      if (!visibleIds.has(resolved)) return null;
-      return `/console/docs?doc=${encodeURIComponent(resolved)}${hashPart ? `#${hashPart}` : ""}`;
+      const esPreferred = language === "es" && !/\.es\.md$/i.test(resolved) ? resolved.replace(/\.md$/i, ".es.md") : null;
+      const target = esPreferred && visibleIds.has(esPreferred) ? esPreferred : visibleIds.has(resolved) ? resolved : null;
+      if (!target) return null;
+      return `/console/docs?doc=${encodeURIComponent(target)}${hashPart ? `#${hashPart}` : ""}`;
     },
   });
 
@@ -319,7 +345,8 @@ export function readConsoleDoc(docId: string, role: PlatformRole, perms: readonl
     title,
     category: entry.category,
     source: entry.source,
-    language: detectDocLanguage(entry.pathLabel, md),
+    language,
+    pairedDocId: getPairedDocId(entry.id, visibleIds),
     pathLabel: entry.pathLabel,
     excerpt: makeExcerpt(md),
     markdown: md,

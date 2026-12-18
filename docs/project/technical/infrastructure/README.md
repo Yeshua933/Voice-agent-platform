@@ -39,7 +39,7 @@ The [original SIP guide](https://developers.openai.com/api/docs/guides/voice-sip
 
 The [deployment record](deploy-plan.md) covers the running stack behind Traefik. The figures below are sizing assumptions from before deployment.
 
-The first always-on home is the shared Lightsail host, upgraded to 4 GB on 2026-12-16 so the stack fits. Host details: [[SyncedProjects/budget/documentation/production-architecture#Lightsail host (checked 2026-12-16)|Lightsail host]].
+The first always-on home is the shared Lightsail host, upgraded to 4 GB on 2026-12-16 so the stack fits. Host details: [[SyncedProjects/budget/documentation/technical/architecture/production-architecture#Lightsail host (checked 2026-12-16)|Lightsail host]].
 
 The following table lists the measured or estimated memory for each piece of the stack (Fedora, 2026-12-16).
 
