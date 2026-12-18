@@ -1,7 +1,7 @@
 ---
 lang: es
 translated_from: product/platform-overview.md
-source_hash: 304b24c2
+source_hash: d5203c5f
 index: false
 ---
 
@@ -25,6 +25,7 @@ La tabla lista cada capacidad construida y desplegada actualmente, junto con qui
 | **Borradores y aprobaciones de Knowledge** | Edición separada de borrador vs. versión publicada para preguntas frecuentes, horarios, saludo y límites. Los Socios Comerciales proponen cambios en `Console -> Approvals` para que nada cambie en una línea en vivo sin revisión del dueño de la plataforma. | Dueños de negocio, gerentes, socios y dueño de la plataforma |
 | **Llamadas, transcripciones y Seguimientos** | Historial buscable de llamadas con transcripciones, calificación automática de calidad, seguimiento de preguntas sin respuesta y Tablero de Seguimientos para que el equipo devuelva llamadas. | Equipo del negocio y socios |
 | **Centro de Ayuda para clientes (`/help`)** | Guías paso a paso en español mexicano e inglés estrictamente separadas de la documentación interna o financiera. | Clientes |
+| **Asistente IA con contexto de pantalla** | Copiloto bilingüe desplegable que entiende la pantalla actual, el diseño de interfaz y los datos con modelos de pocos tokens y acciones con confirmación. Activo por defecto para el dueño de la plataforma; **apagado por defecto** para negocios clientes salvo que se active en `Console → Features` (`ai_assistant`). | Dueño de la plataforma (por defecto), negocios habilitados |
 | **Autenticación basada en roles** | Acceso con correo y contraseña, recuperación propia de contraseña, enlace mágico de respaldo, roles por negocio (`owner`, `admin`, `manager`, `staff`, `viewer`) y roles de plataforma (`platform_owner`, `partner`, `support`, `developer`, `billing`). | Todos los usuarios del portal |
 
 ## Límites explícitos de Fase 1

@@ -17,6 +17,7 @@ Use this table to open the living technical owner for each subsystem.
 | Deploy, upgrade, or check Lightsail, Caddy, CrowdSec, and backups | [Deploy plan](infrastructure/deploy-plan.md) · [Deploy diagram](infrastructure/deploy-plan.mmd) |
 | Compare AI voice models and managed voice providers | [AI options](ai/README.md) |
 | Review the call portal data model, flows, and scoring architecture | [Transcript portal](architecture/transcript-portal.md) · [Call measurement and scoring](architecture/call-measurement.md) |
+| Review the agent-first screen-aware assistant and reusable `@vap/agent-ui` core | [Agent-first assistant architecture](architecture/agent-first-assistant.md) · [Agent-First App Standard](../../../Templates/Agent-First%20App%20Standard.md) |
 | Trace historical build order and original iteration plans | [Portal iterations (history)](history/portal-iterations.md) |
 
 ## What belongs here

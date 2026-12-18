@@ -1,7 +1,7 @@
 ---
 lang: es
 translated_from: technical/README.md
-source_hash: 6e7fe4b9
+source_hash: 65a6089b
 index: false
 ---
 
@@ -24,6 +24,7 @@ Usa esta tabla para abrir el documento técnico vigente de cada subsistema.
 | Desplegar, actualizar o revisar Lightsail, Caddy, CrowdSec y respaldos | [Plan de despliegue](infrastructure/deploy-plan.md) · [Diagrama de despliegue](infrastructure/deploy-plan.mmd) |
 | Comparar modelos de voz con IA y proveedores administrados de voz | [Opciones de IA](ai/README.md) |
 | Revisar el modelo de datos, flujos y arquitectura de evaluación del portal de llamadas | [Portal de transcripciones](architecture/transcript-portal.md) · [Medición y evaluación de llamadas](architecture/call-measurement.md) |
+| Revisar el asistente IA con contexto de pantalla y el núcleo reutilizable `@vap/agent-ui` | [Arquitectura del asistente agent-first](architecture/agent-first-assistant.md) · [Estándar de apps agent-first](../../../Templates/Agent-First%20App%20Standard.md) |
 | Consultar el orden histórico de construcción y planes originales de iteraciones | [Iteraciones del portal (historia)](history/portal-iterations.md) |
 
 ## Qué pertenece aquí
