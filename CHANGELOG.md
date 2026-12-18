@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-18 — Align `/console/docs` and `/help` viewer structure with `docs-hub`
+
+- Added `extractDocHeadings` (`DocHeading`) in `packages/context/src/markdown.ts` and enriched `DocMeta` / `DocDetail` in `apps/portal/src/server/docs.ts` with `baseId`, `subfolders`, `isFolderIndex`, `readingMinutes`, and extracted H2/H3 `headings` matching rendered anchor IDs.
+- Added pure navigation/tree helpers in `apps/portal/src/lib/docs-tree.ts` (`pickQuickSpine`, `buildFolderTree`, `isLeafFolder`, `formatFolderName`, `flattenNavOrder`, `buildDocBreadcrumbs`) and upgraded `apps/portal/src/components/docs/doc-viewer.tsx` to match the shared `docs-hub` layout:
+  - Pinned **Core Spine** quick pills (`Start`, `Active`, `Roadmap`, `Backlog`, `Changelog`) at the top of the sidebar when unfiltered.
+  - Compact search bar + single **Filters** popover button (with active-filter count badge, Language `EN / ES / All`, multi-select Domains with counts, and dismissible active-filter chips).
+  - **Folded domain index headings** (domain title opens its `README.md` without duplicating it in the list; caret toggles collapse) and collapsible **nested subfolder tree** with single-README leaf collapsing.
+  - **Collapsible sidebar rail** (`[` keyboard shortcut + toggle button persisted in `localStorage`), clickable **breadcrumbs**, **reading time** badge, sticky **"On this page"** TOC on wide viewports, and **Previous / Next** document pagination with hover prefetching.
+- Added unit tests in `packages/context/test/markdown.test.ts` and `apps/portal/test/docs.test.ts` covering heading extraction, Core Spine pinning, folded domain indexes, leaf-collapsing subfolders, breadcrumbs, and reading time.
+
 ## 2026-12-18 — Optimize `/console/docs` and `/help` performance and remove redundant language CTA
 
 - Added process-level in-memory caching in `apps/portal/src/server/docs.ts` (immutable per production deploy, 3s TTL in dev) for the scanned catalog, raw Markdown, SHA-256 translation hashes, role-filtered lists, and rendered docs — speeding up warm catalog reads ~1,050× (`41ms` → `0.04ms`) and warm doc reads ~280× (`3.9ms` → `0.01ms`).

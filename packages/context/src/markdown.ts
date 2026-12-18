@@ -6,6 +6,12 @@ export interface MarkdownRenderOptions {
   resolveLink?: (href: string) => string | null;
 }
 
+export interface DocHeading {
+  id: string;
+  level: 2 | 3;
+  text: string;
+}
+
 export function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -39,6 +45,44 @@ export function extractDocTitle(markdown: string, fallback: string): string {
   const { body } = stripFrontmatter(markdown);
   const match = body.match(/^#\s+(.+)$/m);
   return match ? match[1]!.trim() : fallback;
+}
+
+function stripInlineMarkdown(raw: string): string {
+  return raw
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/~~([^~]+)~~/g, "$1")
+    .trim();
+}
+
+/** Extract H2/H3 heading anchors matching the exact IDs emitted by `markdownToHtml`. */
+export function extractDocHeadings(markdown: string): DocHeading[] {
+  const { body } = stripFrontmatter(markdown);
+  const lines = body.split("\n");
+  const headings: DocHeading[] = [];
+  let inFence = false;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("```")) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+    const match = trimmed.match(/^(#{2,3})\s+(.+)$/);
+    if (!match) continue;
+    const level = match[1]!.length as 2 | 3;
+    const rawText = match[2]!.trim();
+    const id = slugify(rawText);
+    const text = stripInlineMarkdown(rawText);
+    if (id && text) {
+      headings.push({ id, level, text });
+    }
+  }
+  return headings;
 }
 
 function sanitizeHref(raw: string, resolveLink?: (href: string) => string | null): string | null {

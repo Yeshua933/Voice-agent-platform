@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLATFORM_ROLE_PERMISSIONS } from "../src/lib/access";
 import { countDocsByCategory, filterDocs } from "../src/lib/docs-filter";
+import {
+  buildDocBreadcrumbs,
+  buildFolderTree,
+  flattenNavOrder,
+  formatFolderName,
+  isLeafFolder,
+  pickQuickSpine,
+} from "../src/lib/docs-tree";
 import { clearDocsCache, listConsoleDocs, listHelpDocs, readConsoleDoc, readHelpDoc, toWireDoc } from "../src/server/docs";
 
 test("customer help docs stay localized and block path traversal", () => {
@@ -140,4 +148,68 @@ test("docs server cache serves repeat reads from memory and toWireDoc strips dup
   assert.equal("standaloneHtml" in wire, false, "wire payload omits duplicate standaloneHtml");
   assert.equal(wire.html, fullDoc.html);
   assert.equal(wire.markdown, fullDoc.markdown);
+});
+
+test("docs-hub structural parity: tree metadata, Core Spine, folded indexes, breadcrumbs, TOC headings, and reading time", () => {
+  const docs = listConsoleDocs("platform_owner", PLATFORM_ROLE_PERMISSIONS.platform_owner);
+  const enDocs = filterDocs(docs, { language: "en" });
+
+  // Core Spine picks Start, Active, Roadmap, Backlog, Changelog cleanly in order.
+  const spine = pickQuickSpine(enDocs);
+  assert.deepEqual(
+    spine.map((s) => s.key),
+    ["start", "active", "roadmap", "backlog", "changelog"],
+  );
+  assert.equal(spine[0]?.doc.baseId, "project/README");
+
+  // Domain README folds into tree.indexDoc (not duplicated in tree.docs), and nested folders build cleanly.
+  const techItems = enDocs.filter((d) => d.category === "technical");
+  const techTree = buildFolderTree(techItems);
+  assert.equal(techTree.indexDoc?.id, "project/technical/README.md");
+  assert.equal(techTree.docs.some((d) => d.id === "project/technical/README.md"), false);
+  const archFolder = techTree.children.find((c) => c.name === "architecture");
+  assert.ok(archFolder, "expected nested architecture/ folder under technical/");
+  assert.ok(archFolder.docs.length > 0 || archFolder.indexDoc);
+
+  // Operations has both a multi-level nested folder (pilots -> fumifaster) and a leaf-collapsing folder (demos).
+  const opsItems = enDocs.filter((d) => d.category === "operations");
+  const opsTree = buildFolderTree(opsItems);
+  const pilotsFolder = opsTree.children.find((c) => c.name === "pilots");
+  assert.ok(pilotsFolder, "expected pilots/ subfolder under operations/");
+  assert.equal(pilotsFolder.indexDoc?.id, "project/operations/pilots/README.md");
+  const fumiFolder = pilotsFolder.children.find((c) => c.name === "fumifaster");
+  assert.ok(fumiFolder, "expected nested pilots/fumifaster subfolder");
+  assert.equal(fumiFolder.indexDoc?.id, "project/operations/pilots/fumifaster/README.md");
+  assert.equal(isLeafFolder(fumiFolder), false, "fumifaster has sibling docs so it stays expandable");
+  assert.ok(fumiFolder.docs.length >= 3);
+  const demosFolder = opsTree.children.find((c) => c.name === "demos");
+  assert.ok(demosFolder && isLeafFolder(demosFolder), "expected demos/ (README-only) to leaf-collapse");
+
+  // Acronym-aware folder display names.
+  assert.equal(formatFolderName("ai"), "AI");
+  assert.equal(formatFolderName("client-onboarding-sop"), "Client Onboarding SOP");
+
+  // Reading time + H2/H3 TOC headings on detail doc.
+  const budgetDoc = readConsoleDoc(
+    "project/financials/startup-investment-and-server-costs.md",
+    "platform_owner",
+    PLATFORM_ROLE_PERMISSIONS.platform_owner,
+  );
+  assert.ok(budgetDoc);
+  assert.ok(budgetDoc.readingMinutes >= 1);
+  assert.ok(budgetDoc.headings.length >= 2, "expected multiple H2/H3 TOC headings");
+  for (const h of budgetDoc.headings) {
+    assert.ok(budgetDoc.html.includes(`id="${h.id}"`), `TOC anchor #${h.id} must exist in rendered HTML`);
+  }
+
+  // Breadcrumbs link back to the domain README.
+  const crumbs = buildDocBreadcrumbs(budgetDoc, enDocs, "Financials & server costs");
+  assert.equal(crumbs[0]?.label, "Financials & server costs");
+  assert.equal(crumbs[0]?.docId, "project/financials/README.md");
+  assert.equal(crumbs[crumbs.length - 1]?.docId, null);
+
+  // Flattened nav order visits quick spine first, then section index -> docs -> subfolders without duplicates.
+  const nav = flattenNavOrder(spine, [{ category: "technical", items: techItems, tree: techTree }]);
+  assert.equal(nav[0]?.id, "project/README.md");
+  assert.equal(new Set(nav.map((d) => d.id)).size, nav.length);
 });

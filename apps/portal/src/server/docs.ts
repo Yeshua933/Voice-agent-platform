@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { extractDocTitle, markdownToHtml, wrapStandaloneHtml } from "@vap/context";
+import { extractDocHeadings, extractDocTitle, markdownToHtml, wrapStandaloneHtml, type DocHeading } from "@vap/context";
 import type { PlatformPermission, PlatformRole } from "../lib/access";
 
 export type DocCategory =
@@ -24,12 +24,16 @@ export type DocTranslationStatus = "fresh" | "stale" | "manual";
 
 export interface DocMeta {
   id: string;
+  baseId: string;
   title: string;
   category: DocCategory;
   source: "vault" | "repo" | "help";
   language: DocLanguage;
   pairedDocId?: string | null;
   translationStatus?: DocTranslationStatus | null;
+  subfolders: string[];
+  isFolderIndex: boolean;
+  readingMinutes: number;
   pathLabel: string;
   excerpt: string;
 }
@@ -37,6 +41,7 @@ export interface DocMeta {
 export interface DocDetail extends DocMeta {
   markdown: string;
   html: string;
+  headings: DocHeading[];
   standaloneHtml: string;
 }
 
@@ -200,6 +205,27 @@ function makeExcerpt(markdown: string): string {
   return (firstPara ?? "").replace(/\s+/g, " ").replace(/[*_`[\]]/g, "").slice(0, 160);
 }
 
+function estimateReadingMinutes(markdown: string): number {
+  const body = markdown.replace(/^---[\s\S]*?---\n/, "");
+  const words = body.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 220));
+}
+
+function toBaseDocId(id: string): string {
+  return id.replace(/\.(en|es)\.md$/i, "").replace(/\.md$/i, "");
+}
+
+function computeDocTreeMeta(id: string, category: DocCategory): { subfolders: string[]; isFolderIndex: boolean } {
+  const parts = id.split("/");
+  const fileName = parts.at(-1) ?? "";
+  const isFolderIndex = /^readme(?:\.(?:en|es))?\.md$/i.test(fileName);
+  // Drop prefix ("project" | "repo" | "help") and filename.
+  const dirs = parts.slice(1, -1);
+  // Strip leading domain directory when it matches the doc's category (e.g. project/technical/architecture/... -> ["architecture"]).
+  const subfolders = dirs.length > 0 && dirs[0]!.toLowerCase() === category ? dirs.slice(1) : dirs;
+  return { subfolders, isFolderIndex };
+}
+
 // ---- Customer Help Center (strictly jailed to `docs/help/`)
 
 export function listHelpDocs(locale: string): DocMeta[] {
@@ -215,10 +241,14 @@ export function listHelpDocs(locale: string): DocMeta[] {
     const slug = file.slice(0, -langSuffix.length);
     return {
       id: slug,
+      baseId: slug,
       title: extractDocTitle(md, slug),
       category: "customer_help" as const,
       source: "help" as const,
       language: langSuffix === ".es.md" ? ("es" as const) : ("en" as const),
+      subfolders: [],
+      isFolderIndex: false,
+      readingMinutes: estimateReadingMinutes(md),
       pathLabel: `docs/help/${file}`,
       excerpt: makeExcerpt(md),
     };
@@ -247,14 +277,19 @@ export function readHelpDoc(slug: string, locale: string): DocDetail | null {
   const html = markdownToHtml(md);
   const detail: DocDetail = {
     id: slug,
+    baseId: slug,
     title,
     category: "customer_help",
     source: "help",
     language,
+    subfolders: [],
+    isFolderIndex: false,
+    readingMinutes: estimateReadingMinutes(md),
     pathLabel: `docs/help/${file}`,
     excerpt: makeExcerpt(md),
     markdown: md,
     html,
+    headings: extractDocHeadings(md),
     standaloneHtml: wrapStandaloneHtml(title, html, language),
   };
   bucket.helpDetails.set(cacheKey, detail);
@@ -443,14 +478,19 @@ export function listConsoleDocs(role: PlatformRole, perms: readonly PlatformPerm
     const md = readCachedFile(bucket, e.absPath);
     const language = detectDocLanguage(e.pathLabel, md);
     const pairedDocId = getPairedDocId(e.id, visibleIds);
+    const { subfolders, isFolderIndex } = computeDocTreeMeta(e.id, e.category);
     return {
       id: e.id,
+      baseId: toBaseDocId(e.id),
       title: extractDocTitle(md, path.basename(e.pathLabel, ".md")),
       category: e.category,
       source: e.source,
       language,
       pairedDocId,
       translationStatus: getTranslationStatus(bucket, e, language, md, pairedDocId, entryById),
+      subfolders,
+      isFolderIndex,
+      readingMinutes: estimateReadingMinutes(md),
       pathLabel: e.pathLabel,
       excerpt: makeExcerpt(md),
     };
@@ -492,18 +532,24 @@ export function readConsoleDoc(docId: string, role: PlatformRole, perms: readonl
     },
   });
 
+  const { subfolders, isFolderIndex } = computeDocTreeMeta(entry.id, entry.category);
   const detail: DocDetail = {
     id: entry.id,
+    baseId: toBaseDocId(entry.id),
     title,
     category: entry.category,
     source: entry.source,
     language,
     pairedDocId,
     translationStatus: getTranslationStatus(bucket, entry, language, md, pairedDocId, entryById),
+    subfolders,
+    isFolderIndex,
+    readingMinutes: estimateReadingMinutes(md),
     pathLabel: entry.pathLabel,
     excerpt: makeExcerpt(md),
     markdown: md,
     html,
+    headings: extractDocHeadings(md),
     standaloneHtml: wrapStandaloneHtml(title, html, language),
   };
   bucket.consoleDetails.set(cacheKey, detail);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { extractDocTitle, markdownToHtml, renderStandaloneHtml, stripFrontmatter } from "../src/index.js";
+import { extractDocHeadings, extractDocTitle, markdownToHtml, renderStandaloneHtml, stripFrontmatter } from "../src/index.js";
 
 test("stripFrontmatter and extractDocTitle handle YAML headers cleanly", () => {
   const md = "---\naliases:\n  - test\n---\n\n# My Title\n\nBody text.";
@@ -52,4 +52,34 @@ test("renderStandaloneHtml wraps rendered content in a complete HTML5 document",
   assert.match(doc, /^<!doctype html>/);
   assert.match(doc, /<title>Demo Guide<\/title>/);
   assert.match(doc, /<h1 id="demo-guide">Demo Guide<\/h1>/);
+});
+
+test("extractDocHeadings extracts H2/H3 anchors matching markdownToHtml and skips fenced code", () => {
+  const md = [
+    "---",
+    "status: active",
+    "---",
+    "# Main Title",
+    "",
+    "## First **Section**",
+    "",
+    "```md",
+    "## Not A Heading",
+    "```",
+    "",
+    "### Deep `API` Dive",
+    "",
+    "#### Ignored H4",
+  ].join("\n");
+
+  const headings = extractDocHeadings(md);
+  assert.deepEqual(headings, [
+    { id: "first-section", level: 2, text: "First Section" },
+    { id: "deep-api-dive", level: 3, text: "Deep API Dive" },
+  ]);
+
+  const html = markdownToHtml(md);
+  for (const h of headings) {
+    assert.ok(html.includes(`id="${h.id}"`), `Expected HTML to contain id="${h.id}"`);
+  }
 });
