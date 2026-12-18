@@ -1,7 +1,7 @@
 ---
 lang: es
 translated_from: README.md
-source_hash: a2ef6649
+source_hash: 1a8117f3
 index: false
 ---
 
@@ -41,14 +41,14 @@ Este proyecto sigue el [diseño de documentación de proyectos startup](../../Te
 
 | Dominio | Qué cubre | Visibilidad predeterminada | Empieza en |
 |---|---|---|---|
-| **`business/`** | Modelo de negocio, fundadores y roles, segmentos objetivo, paquetes de servicio | Socio + Dueño | [Negocio](business/README.md) |
-| **`product/`** | Capacidades actuales del producto, funciones del portal, límites de Fase 1 | Socio + Dueño | [Producto](product/README.md) |
-| **`design/`** | Nombre comercial, dominios, tema visual, opciones de diseño UI/UX del portal | Socio + Dueño | [Diseño](design/README.md) |
-| **`marketing/`** | Presentación para clientes, propuesta de valor, guiones de video, prospección | Socio + Dueño | [Marketing](marketing/README.md) |
-| **`operations/`** | SOP de onboarding de clientes, demos en vivo (Hoteles Brisa Nopal), piloto Fumifaster, QA | Socio + Dueño | [Operaciones](operations/README.md) |
-| **`legal/`** | Avisos hablados de IA/privacidad, LFPDPPP en México, expediente regulatorio Twilio, contratos | Socio + Dueño | [Legal](legal/README.md) |
-| **`financials/`** | Costos de servidor, inversión inicial, economía unitaria del piloto | Dueño / Facturación | [Finanzas](financials/README.md) |
-| **`technical/`** | Preparación para producción, arquitectura, infraestructura, plan de despliegue, opciones de IA, historial | Dueño / Desarrollador | [Técnico](technical/README.md) |
+| **`business/`** | Modelo de negocio, cofundadores y roles, segmentos objetivo, paquetes de servicio | Cofundadores | [Negocio](business/README.md) |
+| **`product/`** | Capacidades actuales del producto, funciones del portal, límites de Fase 1 | Cofundadores | [Producto](product/README.md) |
+| **`design/`** | Nombre comercial, dominios, tema visual, opciones de diseño UI/UX del portal | Cofundadores | [Diseño](design/README.md) |
+| **`marketing/`** | Presentación para clientes, propuesta de valor, guiones de video, prospección | Cofundadores | [Marketing](marketing/README.md) |
+| **`operations/`** | SOP de onboarding de clientes, demos en vivo (Hoteles Brisa Nopal), piloto Fumifaster, QA | Cofundadores | [Operaciones](operations/README.md) |
+| **`legal/`** | Avisos hablados de IA/privacidad, LFPDPPP en México, expediente regulatorio Twilio, contratos | Cofundadores | [Legal](legal/README.md) |
+| **`financials/`** | Costos de servidor, inversión inicial, economía unitaria del piloto | Admin técnico / Facturación | [Finanzas](financials/README.md) |
+| **`technical/`** | Preparación para producción, arquitectura, infraestructura, plan de despliegue, opciones de IA, historial | Admin técnico / Desarrollador | [Técnico](technical/README.md) |
 
 *(Las notas privadas de gobierno para fundadores viven en `private/` dentro de este Vault y se excluyen automáticamente al sincronizar hacia el repositorio de la app y el portal en vivo.)*
 

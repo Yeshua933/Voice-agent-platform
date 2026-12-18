@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Balanced 50/50 co-founder role labels, simplified launch investment docs, and Export HTML fix
+
+- Updated visible portal role labels (`apps/portal/src/lib/access.ts`, `messages/layout.ts`, `messages/wizard.ts`, `messages/console.ts`, `messages/assistant.ts`, `routes/_app/console.new.tsx`) so `platform_owner` displays as **Technical admin** / **Admin técnico** and `partner` displays as **Co-founder / Partner** / **Cofundador / Socio**, with **technical review** / **revisión técnica** wording (internal DB role keys unchanged).
+- Synced updated bilingual Vault docs into `docs/project/`: simplified 3-item remaining launch investment (`startup-investment-and-server-costs.{md,es.md}`) and balanced 50/50 co-founder wording across `README`, `business/`, `product/`, `design/`, `operations/`, and `legal/`.
+- Fixed **Export HTML** reliability across Firefox, Safari, and Chrome (`doc-viewer.tsx`, `packages/context/src/markdown.ts`) by attaching the temporary download link to `document.body`, deferring `URL.revokeObjectURL`, prepending a UTF-8 BOM, rewriting root-relative doc links to absolute origin URLs, and improving dark-mode/print contrast.
+
 ## 2026-12-18 — Reusable `@vap/docs-portal` package with declarative app customization
 
 - Extracted the reusable, app-agnostic `@vap/docs-portal` workspace package (`packages/docs-portal`) with two entry points: browser-safe `@vap/docs-portal` (declarative `DocsPortalUiConfig`, `DocsPortalFeatures`, `DocCommentsAdapter`, `canonicalDocKey`, `extractDocHeadings`, `filterDocs`, `countDocsByCategory`, `toWireDoc`) and Node `@vap/docs-portal/server` (`createDocsCatalog`, `createHelpCenter`, `computeDocSourceHash`, `walkMarkdown` with process-level caching, bilingual link rewriting, stale hash detection, and pluggable RBAC).

@@ -34,7 +34,7 @@ function NewBusiness() {
         setMessage("");
         try {
           const result = await createAdminBusiness({ data: form });
-          setMessage(result.pending?"Submitted for owner review. No number or access has been assigned.":c.created(form.name) + (result.welcomed ? "" : " Welcome email failed. Ask the owner to request a link on the sign-in page."));
+          setMessage(result.pending?"Submitted for technical review. No number or access has been assigned.":c.created(form.name) + (result.welcomed ? "" : " Welcome email failed. Ask the owner to request a link on the sign-in page."));
           await queryClient.invalidateQueries({ queryKey: ["admin"] });
         } catch (error) {
           setMessage((error as Error).message);
@@ -44,7 +44,7 @@ function NewBusiness() {
       }}
     >
       <h1 className="text-xl font-semibold">{m.tabs.new}</h1>
-      <p className="text-sm text-muted-foreground">{partner?"Prepare a free pilot. The platform owner reviews the number and customer email before creating the business and sending a welcome email.":c.intro}</p>
+      <p className="text-sm text-muted-foreground">{partner?"Prepare a free pilot. Technical review verifies the number and customer email before creating the business and sending a welcome email.":c.intro}</p>
       {field("id", c.fields.id)}
       {field("name", c.fields.name)}
       {field("timezone", c.fields.timezone)}

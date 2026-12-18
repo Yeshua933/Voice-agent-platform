@@ -26,10 +26,10 @@ aliases:
 3. Enter business facts, FAQs, greeting, hours, and boundaries in the Setup wizard / Knowledge draft, and configure the client's `/dashboard` preset (`Standard`, `Hotel / Hospitality`, or `Home services`).
 4. Review the draft against Phase 1 boundaries: remove any promises of automated booking writes, payments, or WhatsApp delivery ([Platform overview](../product/platform-overview.md)).
 
-## Stage 3: Phone line and owner approval
+## Stage 3: Phone line and technical review
 
 1. Assign a verified Twilio number (US demo line or approved Mexican local number with regulatory bundle).
-2. Platform owner reviews and publishes the Knowledge draft and approves the phone assignment.
+2. Technical admin (`platform_owner`) reviews and publishes the Knowledge draft and confirms the phone assignment.
 3. Keep the business in `Setup` mode (which accepts only the designated test caller for 10 minutes) until testing passes.
 
 ## Stage 4: Controlled test calls and Go Live
@@ -41,7 +41,7 @@ aliases:
 ## Stage 5: First-week review
 
 1. Review transcripts and unanswered questions after the first 48 hours and again at Day 7.
-2. Add missing FAQs as a new draft, get owner approval, and publish.
+2. Add missing FAQs as a new draft, confirm with the client owner and technical review, and publish.
 3. Confirm the client team is clearing open Follow-ups daily and knows how to open `/help` for self-service guides.
 
 ## Related

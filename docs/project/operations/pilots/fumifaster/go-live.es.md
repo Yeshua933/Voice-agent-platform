@@ -1,7 +1,7 @@
 ---
 lang: es
 translated_from: operations/pilots/fumifaster/go-live.md
-source_hash: 329c4d2e
+source_hash: 62f0311d
 index: false
 reviewed: 2026-12-17
 ---
@@ -37,10 +37,10 @@ La tabla mapea cada fase de la [hoja de ruta](../../../ROADMAP.md) con lo que ex
 
 Confirmar cada punto antes de desviar llamadas de clientes.
 
-1. **Enrutamiento en producción.** Confirmar que el webhook de OpenAI apunte a Lightsail, verificar respaldos y completar una llamada controlada de punta a punta. Responsable: socio técnico.
-2. **Número mexicano.** Twilio no tenía números 998 ni 984 disponibles el 2026-12-02. Comprar uno cuesta dinero y requiere expediente regulatorio, por lo que espera aprobación de Yeshua. Ver [Obtener el número mexicano](#obtener-el-número-mexicano).
-3. **Datos confirmados del negocio.** El dueño de Fumifaster confirma servicios, horarios, cobertura y reglas de cotización. Responsable: socio comercial.
-4. **Aviso de privacidad (compuerta H2).** Publicar un *aviso de privacidad* y activar "Aviso de privacidad en el saludo" para informar que la llamada se transcribe. Responsable: ambos socios.
+1. **Enrutamiento en producción.** Confirmar que el webhook de OpenAI apunte a Lightsail, verificar respaldos y completar una llamada controlada de punta a punta. Responsable: cofundador técnico.
+2. **Número mexicano.** Twilio no tenía números 998 ni 984 disponibles el 2026-12-02. Comprar uno cuesta dinero y requiere expediente regulatorio, por lo que espera confirmación conjunta de ambos cofundadores. Ver [Obtener el número mexicano](#obtener-el-número-mexicano).
+3. **Datos confirmados del negocio.** El dueño de Fumifaster confirma servicios, horarios, cobertura y reglas de cotización. Responsable: cofundador comercial.
+4. **Aviso de privacidad (compuerta H2).** Publicar un *aviso de privacidad* y activar "Aviso de privacidad en el saludo" para informar que la llamada se transcribe. Responsable: ambos cofundadores.
 5. **Llamadas de prueba.** Ejecutar los 20 [escenarios de prueba](testing.md) en el servidor desplegado y registrar resultados.
 6. **Límites de gasto.** Fijar el presupuesto del proyecto en OpenAI y revisar saldo/recarga automática en Twilio (checklist Cost guard en consola). Rotar la llave de OpenAI antes del 2027-01-01.
 
@@ -50,7 +50,7 @@ Cobrar dinero es una compuerta separada: acuerdo entre socios, entidad que cobra
 
 **Decisión de enrutamiento (2026-12-17)** — Los clientes siguen llamando a la línea mexicana habitual del negocio. Tras aprobación, las llamadas no contestadas se desvían hacia un número mexicano de IA dedicado para Fumifaster. El mismo servicio puede atender muchos negocios; cada negocio necesita su propio destino porque el agente selecciona el perfil publicado según el número llamado.
 
-El [Socio Comercial](../../../technical/production-readiness.md#business-partner-access) selecciona Fumifaster en Todos los negocios e ingresa la línea pública de contacto en Setup. El dueño de la plataforma asigna por separado el nuevo destino IA tras la compra y aprovisionamiento.
+El [Cofundador / Socio](../../../technical/production-readiness.md#business-partner-access) selecciona Fumifaster en Todos los negocios e ingresa la línea pública de contacto en Setup. El admin técnico (`platform_owner`) asigna por separado el nuevo destino IA tras la compra y aprovisionamiento.
 
 ```mermaid
 flowchart LR
@@ -74,7 +74,7 @@ Elige el tipo de número con esta tabla (precios de lista Twilio consultados el 
 
 Pasos:
 
-1. Yeshua aprueba el gasto.
+1. Ambos cofundadores confirman el gasto.
 2. Revisar en la consola de Twilio qué números locales mexicanos hay en inventario y qué pide el expediente regulatorio (comprobante de domicilio e identificación). Registrar requisitos aquí sin guardar documentos en el Vault.
 3. Comprar el número y apuntarlo a OpenAI. La ruta actual usa TwiML Bin con `?X-Called-Number={{To}}`. Un Elastic SIP trunk cuesta menos por minuto ($0.0060 frente a $0.0140) y conviene activarlo antes de escalar; ajustar `PHONE_RATE_SKU`.
 4. Registrar la compra en `docs/costs.md` del repositorio de código.
@@ -95,7 +95,7 @@ El checklist de Primeros Pasos del portal (iteración B10) marca automáticament
 - [ ] Número mexicano comprado, enrutado a OpenAI y registrado en `docs/costs.md`.
 - [x] Resend entregó correo de inicio de sesión al fundador. Verificar destinatario real del negocio antes de enviar avisos a clientes.
 
-**Con el cliente (lidera socio comercial, apoya socio técnico)**
+**Con el cliente (lidera cofundador comercial, apoya cofundador técnico)**
 
 - [ ] Explicar el piloto: plan Piloto gratuito, qué hará y qué no hará el agente (sin inventar precios ni agendar citas) y cómo apagar el desvío.
 - [ ] Obtener acuerdo por escrito del piloto y de la transcripción de llamadas.

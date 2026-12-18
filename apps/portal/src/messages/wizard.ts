@@ -3,7 +3,7 @@ import { catalogue } from "../lib/i18n";
 
 const en = {
   title: "Set up your agent",
-  partnerIntro:"Complete all six steps in this tab. Your proposal is saved only when you submit it for platform owner review.",
+  partnerIntro:"Complete all six steps in this tab. Your proposal is saved only when you submit it for technical review.",
   partnerNext:"Continue",
   partnerSubmit:"Submit for approval",
   partnerSent:"Sent for review. The agent has not changed.",
@@ -72,7 +72,7 @@ const en = {
 
 const es: typeof en = {
   title: "Configura tu agente",
-  partnerIntro:"Completa los seis pasos en esta pestaña. La propuesta se guarda al enviarla para revisión del dueño de la plataforma.",
+  partnerIntro:"Completa los seis pasos en esta pestaña. La propuesta se guarda al enviarla para revisión técnica.",
   partnerNext:"Continuar",
   partnerSubmit:"Enviar a revisión",
   partnerSent:"Propuesta enviada. El agente sigue sin cambios.",

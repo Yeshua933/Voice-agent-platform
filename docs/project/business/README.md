@@ -1,39 +1,39 @@
 # Voice agent business model
 
-**One-line:** Run a controlled low-volume pilot on the brother's 7-year Playa del Carmen fumigation business (Fumifaster), then expand into his existing hotel relationships and local Mexican and US bilingual businesses with his wife supporting marketing and operations.
+**One-line:** Run a controlled low-volume pilot on Fumifaster (the 7-year Playa del Carmen fumigation business operated by our Mexico co-founder), then expand into existing hotel relationships and local Mexican and US bilingual businesses with dedicated marketing and operations support.
 
 **Up:** [Project map](../README.md).
 
-**Status (2026-12-17):** Operating team is Yeshua, his brother, and his brother's wife. Live site runs at `voice.whitetower.app`; pricing, ownership percentages, and formal legal agreements remain open before charging paid customers. Review by 2027-02-15.
+**Status (2026-12-18):** Equal 50/50 co-founding partnership combining US engineering with Playa del Carmen commercial operations and dedicated marketing/operations support. Live site runs at `voice.whitetower.app`; pricing and formal legal/tax agreements remain to be documented before charging paid customers. Review by 2027-02-15.
 
-## Founders and operating responsibilities
+## Co-founders and operating responsibilities
 
-The team combines US platform engineering with a 7-year Playa del Carmen operating business and warm hotel relationships. The table below maps each person's primary lane and portal role.
+The two co-founders share **equal 50/50 ownership** of the venture, combining US platform engineering with a 7-year Playa del Carmen operating business and warm hotel relationships. The table below maps each person's operating lane and software access level in the portal.
 
-| Person | Location | Role | Primary responsibilities | Portal access ([PR #71](../technical/production-readiness.md#business-partner-access)) |
+| Person | Location | Role | Primary responsibilities | Portal software access ([PR #71](../technical/production-readiness.md#business-partner-access)) |
 |---|---|---|---|---|
-| Yeshua | United States | Technical partner and platform owner | Engineering, Lightsail hosting, OpenAI/Twilio/Resend infrastructure, security, cost controls, and final owner approvals | `Platform owner` (full console and approvals) |
-| Brother | Playa del Carmen, Mexico | Business partner and sales lead | Local sales, leveraging 7-year Fumifaster credibility and existing hotel client relationships, pilot validation, and Mexico client operations | `Business Partner` in Console → Team (individual email; optional Fumifaster team role) |
-| Brother's wife | Playa del Carmen, Mexico | Marketing and operations support | Marketing videos and presentations, social media, helping prepare client Knowledge/FAQs, reviewing transcripts, and managing follow-ups | `Business Partner` in Console → Team (individual email, if supporting multiple businesses) or Fumifaster-only role in Settings → Team |
+| **Yeshua** | United States | **Co-founder — Technology & Product** | Engineering, Lightsail hosting, OpenAI/Twilio/Resend infrastructure, security, cost controls, and technical production reviews | `Technical admin` (`platform_owner` system role — server & deploy guardrails, not sole business ownership) |
+| **Playa del Carmen Co-founder** | Playa del Carmen, Mexico | **Co-founder — Commercial & Mexico Operations** | Commercial strategy, local sales leveraging 7-year Fumifaster credibility and existing hotel client relationships, pilot validation, and Mexico client operations | `Co-founder / Partner` (`partner` role in Console → Team; optional Fumifaster team role) |
+| **Marketing & Operations Lead** | Playa del Carmen, Mexico | **Marketing & Operations** | Marketing videos and presentations, social media, helping prepare client Knowledge/FAQs, reviewing transcripts, and managing follow-ups | `Co-founder / Partner` (`partner` role if supporting multiple businesses) or Fumifaster-only role in Settings → Team |
 
-Ownership percentages, compensation, expenses, intellectual property, exit rights, and legal/tax structure remain open; document the agreement before accepting paid customers.
+The two co-founders own the venture **50/50**; formal legal/tax structure, compensation, expenses, intellectual property, and exit terms will be documented in a written agreement before accepting paid customers.
 
 ## Pilot and go-to-market approach
 
-Use Fumifaster as a **controlled, low-volume pilot** first—routing only a small slice of calls (such as selected test or unanswered/after-hours calls) rather than exposing the full 7-year phone line on Day 1. In parallel, use the brother's established trust with Playa del Carmen hotels and the fictional [Hoteles Brisa Nopal](../operations/pilots/README.md#hotel-chain-demonstration) walkthrough to pitch hospitality and local service owners.
+Use Fumifaster as a **controlled, low-volume pilot** first—routing only a small slice of calls (such as selected test or unanswered/after-hours calls) rather than exposing the full 7-year phone line on Day 1. In parallel, leverage established local trust with Playa del Carmen hotels and the fictional [Hoteles Brisa Nopal](../operations/pilots/README.md#hotel-chain-demonstration) walkthrough to pitch hospitality and local service owners.
 
 Prioritize businesses where missed calls lose enough contribution to justify a monthly service. Fumifaster is the first pilot; future segments below are candidate targets grounded in existing local relationships.
 
 | Segment | Candidate workflow | Go-to-market advantage |
 |---|---|---|
 | Pest control and home services (Fumifaster first) | Controlled low-volume quote inquiries and callback capture | Owned 7-year operating business in Playa del Carmen; safe real-world proof |
-| Hotels and boutique hospitality | 24/7 Spanish/English guest Q&A, amenities, check-in/pet/breakfast policies | Brother already services hotels in Playa del Carmen; [Hoteles Brisa Nopal](../operations/pilots/README.md#hotel-chain-demonstration) demo ready |
+| Hotels and boutique hospitality | 24/7 Spanish/English guest Q&A, amenities, check-in/pet/breakfast policies | Existing trusted relationships servicing Playa del Carmen hotels; [Hoteles Brisa Nopal](../operations/pilots/README.md#hotel-chain-demonstration) demo ready |
 | Tour operators and car rentals | Availability inquiries, bilingual tourist Q&A, and callback leads | High missed-call value and strong English-on-request fit |
 | Property managers and real estate | Qualify bilingual leads and log callback requests | High ticket value per recovered inquiry |
 | Restaurants with substantial phone traffic | Hours, location, menu/group inquiries (POS integration deferred) | Frequent missed calls during peak service hours |
 | Clinics | Administrative scheduling inquiries only (requires privacy controls) | High appointment value; keep out of Phase 1 until compliance is verified |
 
-Avoid very small businesses with little phone traffic unless the measured economics work. Have the business partner interview hotel and local contacts about call volume, missed inquiries, English-speaking callers, current software, and willingness to pay.
+Avoid very small businesses with little phone traffic unless the measured economics work. The commercial co-founder leads discovery interviews with hotel and local contacts covering call volume, missed inquiries, English-speaking callers, current software, and willingness to pay.
 
 ## Proposed service packages
 

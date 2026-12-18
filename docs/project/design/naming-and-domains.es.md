@@ -1,7 +1,7 @@
 ---
 lang: es
 translated_from: design/naming-and-domains.md
-source_hash: 33636f1a
+source_hash: b0a3f0b3
 index: false
 ---
 
@@ -49,7 +49,7 @@ La tabla define la dirección visual recomendada para el sitio comercial, presen
 
 ## Checklist de ejecución para elegir y lanzar la marca
 
-Recorrer estos pasos junto con Yeshua, su hermano y la esposa de su hermano antes de imprimir materiales o comprar un dominio.
+Recorrer estos pasos junto con ambos cofundadores y la líder de marketing y operaciones antes de imprimir materiales o comprar un dominio.
 
 1. **Elegir los 5 favoritos:** Revisar la lista corta anterior (más ideas de la familia) y reducir a 5 finalistas que a los tres les guste decir en voz alta en español e inglés.
 2. **Revisar dominios y redes:** Verificar disponibilidad de `.com` (y opcional `.mx` / `.ai`) en Cloudflare Registrar, así como usuarios en Instagram, TikTok, Facebook y LinkedIn.

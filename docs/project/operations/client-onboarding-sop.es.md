@@ -1,7 +1,7 @@
 ---
 lang: es
 translated_from: operations/client-onboarding-sop.md
-source_hash: 55d23a92
+source_hash: dd5cad4c
 index: false
 ---
 
@@ -26,10 +26,10 @@ index: false
 3. Capturar datos del negocio, preguntas frecuentes, saludo, horarios y límites en el asistente Setup / borrador de Knowledge, y elegir la plantilla del `/dashboard` del cliente (`Standard`, `Hotel / Hospitality` o `Home services`).
 4. Revisar el borrador contra los límites de Fase 1: eliminar cualquier promesa de reservaciones automáticas, cobros o envíos por WhatsApp ([Resumen de la plataforma](../product/platform-overview.md)).
 
-## Etapa 3: Línea telefónica y aprobación del dueño
+## Etapa 3: Línea telefónica y revisión técnica
 
 1. Asignar un número verificado de Twilio (línea demo de EE. UU. o número local mexicano aprobado con expediente regulatorio).
-2. El dueño de la plataforma revisa y publica el borrador de Knowledge y aprueba la asignación del número telefónico.
+2. El admin técnico (`platform_owner`) revisa y publica el borrador de Knowledge y confirma la asignación del número telefónico.
 3. Mantener el negocio en modo `Setup` (que acepta llamadas únicamente del número de prueba autorizado durante 10 minutos) hasta que las pruebas pasen.
 
 ## Etapa 4: Llamadas de prueba controladas y salida a producción (Go Live)
@@ -41,7 +41,7 @@ index: false
 ## Etapa 5: Revisión de la primera semana
 
 1. Revisar transcripciones y preguntas sin respuesta a las primeras 48 horas y nuevamente en el Día 7.
-2. Agregar las preguntas faltantes como nuevo borrador, obtener aprobación del dueño y publicar.
+2. Agregar las preguntas faltantes como nuevo borrador, confirmar con el dueño del cliente y revisión técnica, y publicar.
 3. Confirmar que el equipo del cliente esté cerrando seguimientos abiertos todos los días y sepa abrir `/help` para guías de autoservicio.
 
 ## Relacionado
