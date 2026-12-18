@@ -1,55 +1,29 @@
-// Server-side storage for threaded comments and open questions on `/console/docs`.
+// PostgreSQL implementation of `@vap/docs-portal`'s `DocCommentsAdapter` for `/console/docs`.
 // Platform-level tables (`doc_comments`, `doc_comment_replies`); callers must enforce
 // console doc RBAC before invoking these helpers.
 import { schema, withAdmin } from "@vap/db";
+import type {
+  DocCommentKind,
+  DocCommentMeta,
+  DocCommentReply,
+  DocCommentsAdapter,
+  DocCommentStatus,
+  DocCommentSummary,
+  DocCommentThread,
+} from "@vap/docs-portal";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import type pg from "pg";
 import { pool } from "./db";
 
-export type DocCommentKind = "question" | "comment";
-export type DocCommentStatus = "open" | "resolved";
-
-export interface DocCommentReply {
-  id: string;
-  commentId: string;
-  body: string;
-  authorEmail: string;
-  authorName: string;
-  authorRole: string;
-  createdAt: string;
-}
-
-export interface DocCommentThread {
-  id: string;
-  docKey: string;
-  sourceDocId: string;
-  kind: DocCommentKind;
-  sectionRef: string | null;
-  body: string;
-  authorEmail: string;
-  authorName: string;
-  authorRole: string;
-  status: DocCommentStatus;
-  resolutionNote: string | null;
-  resolvedBy: string | null;
-  resolvedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-  replies: DocCommentReply[];
-}
-
-export interface DocCommentSummary {
-  open: number;
-  openQuestions: number;
-}
-
-export interface DocCommentMeta {
-  id: string;
-  docKey: string;
-  sourceDocId: string;
-  authorEmail: string;
-  status: DocCommentStatus;
-}
+export type {
+  DocCommentKind,
+  DocCommentMeta,
+  DocCommentReply,
+  DocCommentsAdapter,
+  DocCommentStatus,
+  DocCommentSummary,
+  DocCommentThread,
+};
 
 export async function listDocComments(docKey: string, dbPool: pg.Pool = pool): Promise<DocCommentThread[]> {
   return withAdmin(dbPool, async (db) => {
@@ -298,3 +272,18 @@ export async function deleteDocComment(commentId: string, dbPool: pg.Pool = pool
     return deleted.length > 0;
   });
 }
+
+/** Concrete PostgreSQL adapter satisfying `@vap/docs-portal`'s `DocCommentsAdapter` contract. */
+export function createPostgresDocCommentsAdapter(dbPool: pg.Pool = pool): DocCommentsAdapter {
+  return {
+    listThreads: (docKey) => listDocComments(docKey, dbPool),
+    listOpenCounts: (allowedDocKeys) => listOpenDocCommentCounts(allowedDocKeys, dbPool),
+    getMeta: (commentId) => getDocCommentMeta(commentId, dbPool),
+    createThread: (input) => createDocComment(input, dbPool),
+    addReply: (input) => addDocCommentReply(input, dbPool),
+    setStatus: (input) => setDocCommentStatus(input, dbPool),
+    deleteThread: (commentId) => deleteDocComment(commentId, dbPool),
+  };
+}
+
+export const postgresDocComments: DocCommentsAdapter = createPostgresDocCommentsAdapter();

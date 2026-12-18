@@ -22,6 +22,7 @@
     "@vap/context": "*",
     "@vap/billing": "*",
     "@vap/db": "*",
+    "@vap/docs-portal": "*",
     "@vap/mail": "*",
     "@vap/fake-realtime": "*",
     "@vap/scoring": "*",

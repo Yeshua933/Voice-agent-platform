@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Reusable `@vap/docs-portal` package with declarative app customization
+
+- Extracted the reusable, app-agnostic `@vap/docs-portal` workspace package (`packages/docs-portal`) with two entry points: browser-safe `@vap/docs-portal` (declarative `DocsPortalUiConfig`, `DocsPortalFeatures`, `DocCommentsAdapter`, `canonicalDocKey`, `extractDocHeadings`, `filterDocs`, `countDocsByCategory`, `toWireDoc`) and Node `@vap/docs-portal/server` (`createDocsCatalog`, `createHelpCenter`, `computeDocSourceHash`, `walkMarkdown` with process-level caching, bilingual link rewriting, stale hash detection, and pluggable RBAC).
+- Centralized Voice Agent Platform's docs customization in `apps/portal/src/config/docs-portal.config.ts` (startup domain order, private exclusions, `platform_owner` vs `partner` vs `developer` visibility rules, and console vs. customer help feature toggles), backed by `createPostgresDocCommentsAdapter` in `apps/portal/src/server/doc-comments.ts`.
+- Wired `DocViewer`, `/console/docs`, and `/help` to honor `DocsPortalUiConfig` (`categories`, `defaultCollapsed`, and per-feature flags) and added unit tests in `packages/docs-portal/test/docs-portal.test.ts` plus `Dockerfile` and `package-lock.json` workspace support.
+
 ## 2026-12-18 — Threaded comments, open questions, and resolution workflow in `/console/docs`
 
 - Added Postgres migration `0033_doc_comments.sql` and Drizzle tables (`doc_comments`, `doc_comment_replies`) with `vap_admin` grants to store threaded comments and questions keyed by canonical logical `doc_key` so English and Spanish document pairs share one discussion.

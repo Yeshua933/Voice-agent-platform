@@ -10,6 +10,7 @@ COPY packages/agent-ui/package.json packages/agent-ui/
 COPY packages/billing/package.json packages/billing/
 COPY packages/context/package.json packages/context/
 COPY packages/db/package.json packages/db/
+COPY packages/docs-portal/package.json packages/docs-portal/
 COPY packages/fake-realtime/package.json packages/fake-realtime/
 COPY packages/fake-stripe/package.json packages/fake-stripe/
 COPY packages/mail/package.json packages/mail/
