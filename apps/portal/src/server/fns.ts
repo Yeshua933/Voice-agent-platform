@@ -13,9 +13,9 @@ import { randomUUID } from "node:crypto";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { activeTemplates, discardDraft, dismissTopic, listTopics, listVersions, mergeTopic, openTopics, publishDraft, renameTopic, restoreAsDraft, restoreTopic, saveDraft, splitQuestion } from "./context";
 import { loadDashboard, saveDashboard } from "./dashboard";
-import { listConsoleDocs, listHelpDocs, readConsoleDoc, readHelpDoc } from "./docs";
+import { listConsoleDocs, listHelpDocs, readConsoleDoc, readHelpDoc, toWireDoc } from "./docs";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
-import { BUSINESS_ROLES, PLATFORM_ROLES, ROLE_LABELS, type BusinessPermission, type PlatformPermission } from "../lib/access";
+import { BUSINESS_ROLES, PLATFORM_ROLES, PLATFORM_ROLE_PERMISSIONS, ROLE_LABELS, type BusinessPermission, type PlatformPermission, type PlatformRole } from "../lib/access";
 import { assistantActionProposalSchema, assistantMessageSchema, resolveAssistantAccess, screenContextSchema } from "../lib/assistant-types";
 import { assistantConfigFromEnv, runAssistantTurn } from "./assistant";
 import { executeConfirmedAction } from "./assistant-tools";
@@ -1590,6 +1590,21 @@ export const saveDashboardConfig = createServerFn({ method: "POST" })
 
 // ---- In-app Markdown documentation: customer Help Center (`/help`) and Console Docs (`/console/docs`).
 
+/** Fast auth check for read-only console docs: avoids loading all tenants, feature switches, and branding chrome on every doc click. */
+async function requireConsoleDocAccess(): Promise<{ role: PlatformRole; permissions: readonly PlatformPermission[] }> {
+  const session = await auth.api.getSession({ headers: getRequest().headers });
+  if (!session) throw new Error("Not found");
+  const key = session.user.email.toLowerCase();
+  const rows = await withAdmin(pool, (db) =>
+    db.select({ role: schema.platformStaff.role }).from(schema.platformStaff).where(eq(schema.platformStaff.email, key)),
+  );
+  const role = rows[0]?.role;
+  if (!role) throw new Error("Not found");
+  const permissions = PLATFORM_ROLE_PERMISSIONS[role];
+  if (!permissions.includes("tenants:read")) throw new Error("Not found");
+  return { role, permissions };
+}
+
 export const getHelpDocs = createServerFn({ method: "GET" }).handler(async () => {
   const { me } = await requireActive("calls:read");
   const { locale } = await languageFor(me);
@@ -1601,19 +1616,44 @@ export const getHelpDoc = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { me } = await requireActive("calls:read");
     const { locale } = await languageFor(me);
-    return readHelpDoc(data.id, locale);
+    return toWireDoc(readHelpDoc(data.id, locale));
+  });
+
+/** Single-round-trip initial loader for `/help` (returns the guide list + initial active guide together). */
+export const getHelpDocsBundle = createServerFn({ method: "GET" })
+  .validator(z.object({ doc: z.string().trim().max(120).optional() }))
+  .handler(async ({ data }) => {
+    const { me } = await requireActive("calls:read");
+    const { locale } = await languageFor(me);
+    const docs = listHelpDocs(locale);
+    const activeId = data.doc && docs.some((d) => d.id === data.doc) ? data.doc : docs[0]?.id;
+    const activeDoc = activeId ? toWireDoc(readHelpDoc(activeId, locale)) : null;
+    return { docs, activeId, activeDoc };
   });
 
 export const getConsoleDocs = createServerFn({ method: "GET" }).handler(async () => {
-  const me = await requireAdmin("tenants:read");
-  return listConsoleDocs(me.platformRole!, me.platformPermissions);
+  const { role, permissions } = await requireConsoleDocAccess();
+  return listConsoleDocs(role, permissions);
 });
 
 export const getConsoleDoc = createServerFn({ method: "GET" })
   .validator(z.object({ id: z.string().trim().min(1).max(240) }))
   .handler(async ({ data }) => {
-    const me = await requireAdmin("tenants:read");
-    return readConsoleDoc(data.id, me.platformRole!, me.platformPermissions);
+    const { role, permissions } = await requireConsoleDocAccess();
+    return toWireDoc(readConsoleDoc(data.id, role, permissions));
+  });
+
+/** Single-round-trip initial loader for `/console/docs` (eliminates list → detail client waterfall). */
+export const getConsoleDocsBundle = createServerFn({ method: "GET" })
+  .validator(z.object({ doc: z.string().trim().max(240).optional(), language: z.enum(["en", "es"]).optional() }))
+  .handler(async ({ data }) => {
+    const { role, permissions } = await requireConsoleDocAccess();
+    const docs = listConsoleDocs(role, permissions);
+    const preferred = data.language ?? "en";
+    const defaultDocId = docs.find((d) => d.language === preferred)?.id ?? docs[0]?.id;
+    const activeId = data.doc && docs.some((d) => d.id === data.doc) ? data.doc : defaultDocId;
+    const activeDoc = activeId ? toWireDoc(readConsoleDoc(activeId, role, permissions)) : null;
+    return { docs, activeId, activeDoc };
   });
 
 /** Signed-in user sets or updates their own password (creates the Better Auth credential row if needed). */

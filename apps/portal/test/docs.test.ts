@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLATFORM_ROLE_PERMISSIONS } from "../src/lib/access";
 import { countDocsByCategory, filterDocs } from "../src/lib/docs-filter";
-import { listConsoleDocs, listHelpDocs, readConsoleDoc, readHelpDoc } from "../src/server/docs";
+import { clearDocsCache, listConsoleDocs, listHelpDocs, readConsoleDoc, readHelpDoc, toWireDoc } from "../src/server/docs";
 
 test("customer help docs stay localized and block path traversal", () => {
   const es = listHelpDocs("es-MX");
@@ -122,4 +122,22 @@ test("docs multi-filter combines language, multiple domains, and search text", (
   assert.ok((esCounts.customer_help ?? 0) >= 5);
   assert.ok((esCounts.financials ?? 0) >= 3);
   assert.ok((esCounts.technical ?? 0) >= 12);
+});
+
+test("docs server cache serves repeat reads from memory and toWireDoc strips duplicate standaloneHtml", () => {
+  clearDocsCache();
+  const firstList = listConsoleDocs("platform_owner", PLATFORM_ROLE_PERMISSIONS.platform_owner);
+  const secondList = listConsoleDocs("platform_owner", PLATFORM_ROLE_PERMISSIONS.platform_owner);
+  assert.strictEqual(firstList, secondList, "repeat listConsoleDocs should hit in-memory cache");
+
+  const fullDoc = readConsoleDoc("project/README.md", "platform_owner", PLATFORM_ROLE_PERMISSIONS.platform_owner);
+  const cachedDoc = readConsoleDoc("project/README.md", "platform_owner", PLATFORM_ROLE_PERMISSIONS.platform_owner);
+  assert.ok(fullDoc);
+  assert.strictEqual(fullDoc, cachedDoc, "repeat readConsoleDoc should hit in-memory cache");
+
+  const wire = toWireDoc(fullDoc);
+  assert.ok(wire);
+  assert.equal("standaloneHtml" in wire, false, "wire payload omits duplicate standaloneHtml");
+  assert.equal(wire.html, fullDoc.html);
+  assert.equal(wire.markdown, fullDoc.markdown);
 });

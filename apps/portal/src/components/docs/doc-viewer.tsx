@@ -1,10 +1,11 @@
 // Reusable Markdown <-> HTML documentation viewer used by both `/help` and `/console/docs`.
+import { wrapStandaloneHtml } from "@vap/context";
 import { AlertTriangle, Check, ChevronDown, ChevronRight, Code2, Copy, Download, Eye, FileText, Info, Printer, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { countDocsByCategory, filterDocs, type DocLanguageFilter } from "../../lib/docs-filter";
 import { cn } from "../../lib/utils";
 import { docsMessages as m } from "../../messages/docs";
-import type { DocCategory, DocDetail, DocMeta } from "../../server/docs";
+import type { DocCategory, DocMeta, DocWireDetail } from "../../server/docs";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { Input } from "../ui/input";
@@ -31,9 +32,11 @@ export function DocViewer({
   activeId,
   activeDoc,
   loading,
+  fetching = false,
   grouped = false,
   initialLanguage,
   onSelect,
+  onPrefetch,
   testId,
 }: {
   title: string;
@@ -41,11 +44,13 @@ export function DocViewer({
   hint?: string;
   docs: DocMeta[];
   activeId: string | undefined;
-  activeDoc: DocDetail | null | undefined;
+  activeDoc: DocWireDetail | null | undefined;
   loading: boolean;
+  fetching?: boolean;
   grouped?: boolean;
   initialLanguage?: DocLanguageFilter;
   onSelect: (id: string) => void;
+  onPrefetch?: (id: string) => void;
   testId: string;
 }) {
   const defaultLang: DocLanguageFilter = grouped ? (initialLanguage ?? "en") : "all";
@@ -124,7 +129,8 @@ export function DocViewer({
 
   const exportHtml = () => {
     if (!activeDoc) return;
-    const blob = new Blob([activeDoc.standaloneHtml], { type: "text/html;charset=utf-8" });
+    const standalone = wrapStandaloneHtml(activeDoc.title, activeDoc.html, activeDoc.language);
+    const blob = new Blob([standalone], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     const safeName = activeDoc.id.replace(/[^a-z0-9_-]+/gi, "-").replace(/^-|-$/g, "") || "document";
@@ -171,6 +177,11 @@ export function DocViewer({
                     key={code}
                     type="button"
                     onClick={() => handleLangChange(code)}
+                    onMouseEnter={() => {
+                      if (code !== "all" && activeDoc && activeDoc.language !== code && activeDoc.pairedDocId) {
+                        onPrefetch?.(activeDoc.pairedDocId);
+                      }
+                    }}
                     className={cn(
                       "rounded px-1.5 py-1 text-center transition-colors",
                       active ? "bg-surface text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
@@ -287,6 +298,8 @@ export function DocViewer({
                                 <button
                                   type="button"
                                   onClick={() => onSelect(doc.id)}
+                                  onMouseEnter={() => onPrefetch?.(doc.id)}
+                                  onFocus={() => onPrefetch?.(doc.id)}
                                   className={cn(
                                     "flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
                                     selected ? "bg-primary/10 font-medium text-primary" : "text-foreground hover:bg-muted/60",
@@ -332,12 +345,12 @@ export function DocViewer({
         </aside>
 
         <Card className="min-w-0 p-4 sm:p-6">
-          {loading ? (
+          {loading && !activeDoc ? (
             <p className="text-sm text-muted-foreground">{m.loading}</p>
           ) : !activeDoc ? (
             <p className="text-sm text-muted-foreground">{m.selectPrompt}</p>
           ) : (
-            <div className="space-y-4">
+            <div className={cn("space-y-4 transition-opacity duration-150", fetching && "opacity-75")}>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                   {grouped && (
@@ -351,20 +364,6 @@ export function DocViewer({
                   <span className="rounded-full border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
                     {m.langBadge[activeDoc.language]}
                   </span>
-                  {activeDoc.pairedDocId && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextLang = activeDoc.language === "es" ? "en" : "es";
-                        setLangFilter(nextLang);
-                        onSelect(activeDoc.pairedDocId!);
-                      }}
-                      className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/15"
-                      data-testid="doc-switch-paired-lang"
-                    >
-                      {activeDoc.language === "es" ? m.switchToEn : m.switchToEs}
-                    </button>
-                  )}
                   {activeDoc.translationStatus === "stale" && (
                     <span
                       className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400"
