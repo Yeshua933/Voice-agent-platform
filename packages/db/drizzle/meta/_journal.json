@@ -232,6 +232,13 @@
       "when": 1797610000000,
       "tag": "0032_ai_assistant_feature",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797635000000,
+      "tag": "0033_doc_comments",
+      "breakpoints": true
     }
   ]
 }

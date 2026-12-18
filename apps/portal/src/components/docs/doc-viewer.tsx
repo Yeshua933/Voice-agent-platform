@@ -1,10 +1,12 @@
 // Reusable Markdown <-> HTML documentation viewer used by both `/help` and `/console/docs`.
 import { wrapStandaloneHtml } from "@vap/context";
-import { AlertTriangle, Check, ChevronDown, ChevronRight, Code2, Copy, Download, Eye, FileText, Info, Printer, Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { AlertTriangle, Check, ChevronDown, ChevronRight, Code2, Copy, Download, Eye, FileText, HelpCircle, Info, MessageSquare, Printer, Search, X } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { canonicalDocKey } from "../../lib/doc-keys";
 import { countDocsByCategory, filterDocs, type DocLanguageFilter } from "../../lib/docs-filter";
 import { cn } from "../../lib/utils";
 import { docsMessages as m } from "../../messages/docs";
+import type { DocCommentSummary } from "../../server/doc-comments";
 import type { DocCategory, DocMeta, DocWireDetail } from "../../server/docs";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
@@ -35,6 +37,8 @@ export function DocViewer({
   fetching = false,
   grouped = false,
   initialLanguage,
+  commentCounts,
+  footer,
   onSelect,
   onPrefetch,
   testId,
@@ -49,6 +53,8 @@ export function DocViewer({
   fetching?: boolean;
   grouped?: boolean;
   initialLanguage?: DocLanguageFilter;
+  commentCounts?: Record<string, DocCommentSummary>;
+  footer?: ReactNode;
   onSelect: (id: string) => void;
   onPrefetch?: (id: string) => void;
   testId: string;
@@ -57,6 +63,7 @@ export function DocViewer({
   const [query, setQuery] = useState("");
   const [langFilter, setLangFilter] = useState<DocLanguageFilter>(defaultLang);
   const [selectedDomains, setSelectedDomains] = useState<DocCategory[]>([]);
+  const [onlyOpenFeedback, setOnlyOpenFeedback] = useState(false);
   const [mode, setMode] = useState<"html" | "markdown">("html");
   const [copied, setCopied] = useState(false);
   const [collapsed, setCollapsed] = useState<Partial<Record<DocCategory, boolean>>>({ customer_help: true });
@@ -79,6 +86,7 @@ export function DocViewer({
   const clearFilters = () => {
     setQuery("");
     setSelectedDomains([]);
+    setOnlyOpenFeedback(false);
     setLangFilter(defaultLang);
   };
 
@@ -100,12 +108,25 @@ export function DocViewer({
     [domainCounts],
   );
 
-  const filtered = useMemo(
-    () => filterDocs(docs, { query, language: langFilter, categories: selectedDomains, fallbackToCanonical: useFallback }),
-    [docs, langFilter, query, selectedDomains, useFallback],
-  );
+  const openFeedbackDocsCount = useMemo(() => {
+    if (!commentCounts) return 0;
+    const base = filterDocs(docs, { language: langFilter, fallbackToCanonical: useFallback });
+    return base.filter((d) => (commentCounts[canonicalDocKey(d.id)]?.open ?? 0) > 0).length;
+  }, [commentCounts, docs, langFilter, useFallback]);
 
-  const hasActiveFilters = query.trim().length > 0 || selectedDomains.length > 0 || (grouped && langFilter !== defaultLang);
+  const filtered = useMemo(() => {
+    const base = filterDocs(docs, { query, language: langFilter, categories: selectedDomains, fallbackToCanonical: useFallback });
+    if (!onlyOpenFeedback || !commentCounts) return base;
+    return base.filter((d) => (commentCounts[canonicalDocKey(d.id)]?.open ?? 0) > 0);
+  }, [commentCounts, docs, langFilter, onlyOpenFeedback, query, selectedDomains, useFallback]);
+
+  const hasActiveFilters =
+    query.trim().length > 0 ||
+    selectedDomains.length > 0 ||
+    onlyOpenFeedback ||
+    (grouped && langFilter !== defaultLang);
+
+  const activeDocFeedback = activeDoc && commentCounts ? commentCounts[canonicalDocKey(activeDoc.id)] : undefined;
 
   const sections = useMemo(() => {
     if (!grouped) return [{ category: "customer_help" as DocCategory, items: filtered }];
@@ -236,6 +257,24 @@ export function DocViewer({
                     </button>
                   );
                 })}
+                {(openFeedbackDocsCount > 0 || onlyOpenFeedback) && (
+                  <button
+                    type="button"
+                    onClick={() => setOnlyOpenFeedback((prev) => !prev)}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors",
+                      onlyOpenFeedback
+                        ? "border-amber-600 bg-amber-600 text-white"
+                        : "border-amber-500/40 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300",
+                    )}
+                    aria-pressed={onlyOpenFeedback}
+                    data-testid="docs-filter-open-feedback"
+                  >
+                    <MessageSquare className="size-3" aria-hidden />
+                    <span>{m.comments.openFilterPill}</span>
+                    <span className="text-[10px] tabular-nums opacity-85">{openFeedbackDocsCount}</span>
+                  </button>
+                )}
               </div>
               {hasActiveFilters && (
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground">
@@ -265,6 +304,7 @@ export function DocViewer({
                     grouped &&
                     !query.trim() &&
                     selectedDomains.length === 0 &&
+                    !onlyOpenFeedback &&
                     !hasActive &&
                     Boolean(collapsed[section.category]);
                   return (
@@ -330,6 +370,29 @@ export function DocViewer({
                                       !
                                     </span>
                                   )}
+                                  {(() => {
+                                    const feedback = commentCounts?.[canonicalDocKey(doc.id)];
+                                    if (!feedback || feedback.open <= 0) return null;
+                                    return (
+                                      <span
+                                        className={cn(
+                                          "mt-0.5 inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[10px] font-medium tabular-nums",
+                                          feedback.openQuestions > 0
+                                            ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                            : "bg-primary/10 text-primary",
+                                        )}
+                                        title={m.comments.openBadge(feedback.open)}
+                                        data-testid={`doc-comments-badge-${doc.id}`}
+                                      >
+                                        {feedback.openQuestions > 0 ? (
+                                          <HelpCircle className="size-2.5" aria-hidden />
+                                        ) : (
+                                          <MessageSquare className="size-2.5" aria-hidden />
+                                        )}
+                                        {feedback.open}
+                                      </span>
+                                    );
+                                  })()}
                                 </button>
                               </li>
                             );
@@ -410,6 +473,23 @@ export function DocViewer({
                     <Download className="mr-1 size-3.5" />
                     {m.exportHtml}
                   </Button>
+                  {footer && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={activeDocFeedback && activeDocFeedback.open > 0 ? "secondary" : "ghost"}
+                      onClick={() => document.getElementById("doc-comments")?.scrollIntoView({ behavior: "smooth" })}
+                      data-testid="doc-jump-comments"
+                    >
+                      <MessageSquare className="mr-1 size-3.5" aria-hidden />
+                      {m.comments.jumpButton}
+                      {activeDocFeedback && activeDocFeedback.open > 0 && (
+                        <span className="ml-1 rounded-full bg-amber-500/20 px-1.5 py-0.25 text-[10px] font-semibold tabular-nums text-amber-800 dark:text-amber-300">
+                          {activeDocFeedback.open}
+                        </span>
+                      )}
+                    </Button>
+                  )}
                   <Button type="button" size="sm" variant="ghost" onClick={() => window.print()} aria-label={m.print}>
                     <Printer className="size-3.5" />
                   </Button>
@@ -451,6 +531,8 @@ export function DocViewer({
                   {activeDoc.markdown}
                 </pre>
               )}
+
+              {footer}
             </div>
           )}
         </Card>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — Threaded comments, open questions, and resolution workflow in `/console/docs`
+
+- Added Postgres migration `0033_doc_comments.sql` and Drizzle tables (`doc_comments`, `doc_comment_replies`) with `vap_admin` grants to store threaded comments and questions keyed by canonical logical `doc_key` so English and Spanish document pairs share one discussion.
+- Added RBAC-guarded server functions (`getDocComments`, `createDocCommentFn`, `replyToDocCommentFn`, `setDocCommentStatusFn`, `deleteDocCommentFn`) and open-feedback counts in `getConsoleDocsBundle` (`apps/portal/src/server/doc-comments.ts`, `apps/portal/src/server/fns.ts`), enforcing console doc visibility on every read and write.
+- Added the bilingual (`en-US` / `es-MX`) `DocCommentsPanel` (`apps/portal/src/components/docs/doc-comments-panel.tsx`) in `/console/docs` with Question vs. Comment composer, automatic H2/H3 section picker, Open/Resolved/All tabs, nested replies, Resolve with optional resolution note, Reopen, Delete (author or platform owner), per-doc sidebar open-feedback badges, a 1-click **Open feedback** sidebar filter chip, and a header **Discussion** jump button.
+- Added unit and database tests in `apps/portal/test/doc-comments.test.ts` and `packages/db/test/doc-comments.test.ts`.
+
 ## 2026-12-18 — Optimize `/console/docs` and `/help` performance and remove redundant language CTA
 
 - Added process-level in-memory caching in `apps/portal/src/server/docs.ts` (immutable per production deploy, 3s TTL in dev) for the scanned catalog, raw Markdown, SHA-256 translation hashes, role-filtered lists, and rendered docs — speeding up warm catalog reads ~1,050× (`41ms` → `0.04ms`) and warm doc reads ~280× (`3.9ms` → `0.01ms`).
