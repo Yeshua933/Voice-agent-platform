@@ -8,6 +8,7 @@
   - Compact search bar + single **Filters** popover button (with active-filter count badge, Language `EN / ES / All`, multi-select Domains with counts, and dismissible active-filter chips).
   - **Folded domain index headings** (domain title opens its `README.md` without duplicating it in the list; caret toggles collapse) and collapsible **nested subfolder tree** with single-README leaf collapsing.
   - **Collapsible sidebar rail** (`[` keyboard shortcut + toggle button persisted in `localStorage`), clickable **breadcrumbs**, **reading time** badge, sticky **"On this page"** TOC on wide viewports, and **Previous / Next** document pagination with hover prefetching.
+- Fixed **Export HTML** reliability across Firefox, Safari, and Chrome by appending the temporary download `<a>` to `document.body`, deferring `URL.revokeObjectURL`, prepending a UTF-8 BOM for Spanish accents, stripping trailing `.md` from filenames, rewriting root-relative doc links to absolute `window.location.origin` URLs in `wrapStandaloneHtml`, and fixing dark-mode/print contrast.
 - Added unit tests in `packages/context/test/markdown.test.ts` and `apps/portal/test/docs.test.ts` covering heading extraction, Core Spine pinning, folded domain indexes, leaf-collapsing subfolders, breadcrumbs, and reading time.
 
 ## 2026-12-18 — Optimize `/console/docs` and `/help` performance and remove redundant language CTA

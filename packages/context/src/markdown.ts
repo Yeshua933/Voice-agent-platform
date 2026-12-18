@@ -279,7 +279,17 @@ export function markdownToHtml(markdown: string, options: MarkdownRenderOptions 
 }
 
 /** Wrap already-rendered safe HTML into a self-contained, print-friendly standalone HTML document. */
-export function wrapStandaloneHtml(title: string, html: string, lang = "es"): string {
+export function wrapStandaloneHtml(
+  title: string,
+  html: string,
+  lang = "es",
+  options?: { baseOrigin?: string },
+): string {
+  const origin = options?.baseOrigin ? options.baseOrigin.replace(/\/+$/, "") : "";
+  const bodyHtml = origin
+    ? html.replace(/href="(\/[^"]*)"/g, (_m, relPath: string) => `href="${escapeHtml(origin)}${relPath}"`)
+    : html;
+
   return `<!doctype html>
 <html lang="${escapeHtml(lang)}">
 <head>
@@ -289,7 +299,8 @@ export function wrapStandaloneHtml(title: string, html: string, lang = "es"): st
   <style>
     :root { color-scheme: light dark; }
     body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; max-width: 860px; margin: 2rem auto; padding: 0 1.25rem; color: #0f172a; background: #ffffff; }
-    @media (prefers-color-scheme: dark) { body { color: #e2e8f0; background: #0f172a; } table, th, td, pre, blockquote { border-color: #334155; } th, pre, code { background: #1e293b; } a { color: #60a5fa; } }
+    @media (prefers-color-scheme: dark) { body { color: #e2e8f0; background: #0f172a; } h1, hr, table, th, td, pre, blockquote { border-color: #334155; } th, pre, code { background: #1e293b; } blockquote, .doc-code-lang { color: #94a3b8; } a { color: #60a5fa; } }
+    @media print { body { color: #0f172a; background: #ffffff; max-width: none; margin: 0; } }
     h1, h2, h3, h4 { line-height: 1.25; margin-top: 1.6em; margin-bottom: 0.5em; }
     h1 { font-size: 1.75rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.4rem; }
     h2 { font-size: 1.3rem; }
@@ -311,7 +322,7 @@ export function wrapStandaloneHtml(title: string, html: string, lang = "es"): st
   </style>
 </head>
 <body>
-${html}
+${bodyHtml}
 </body>
 </html>`;
 }

@@ -288,16 +288,26 @@ export function DocViewer({
 
   const exportHtml = () => {
     if (!activeDoc) return;
-    const standalone = wrapStandaloneHtml(activeDoc.title, activeDoc.html, activeDoc.language);
-    const blob = new Blob([standalone], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    const safeName = activeDoc.id.replace(/[^a-z0-9_-]+/gi, "-").replace(/^-|-$/g, "") || "document";
-    a.href = url;
-    a.download = `${safeName}.html`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success(m.exported);
+    try {
+      const origin = typeof window !== "undefined" ? window.location.origin : undefined;
+      const standalone = wrapStandaloneHtml(activeDoc.title, activeDoc.html, activeDoc.language, { baseOrigin: origin });
+      const blob = new Blob(["\uFEFF", standalone], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const baseName = activeDoc.id.replace(/\.md$/i, "");
+      const safeName = baseName.replace(/[^a-z0-9._-]+/gi, "-").replace(/^-+|-+$/g, "") || "document";
+      a.href = url;
+      a.download = `${safeName}.html`;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      toast.success(m.exported);
+    } catch {
+      toast.error("HTML export unavailable");
+    }
   };
 
   const renderDocBadges = (doc: DocMeta) => (
