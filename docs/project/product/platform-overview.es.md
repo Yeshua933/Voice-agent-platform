@@ -1,7 +1,7 @@
 ---
 lang: es
 translated_from: product/platform-overview.md
-source_hash: d5203c5f
+source_hash: 7b152012
 index: false
 ---
 
@@ -22,10 +22,10 @@ La tabla lista cada capacidad construida y desplegada actualmente, junto con qui
 | **Recepcionista telefónica con IA** | Contesta llamadas entrantes vía Twilio + OpenAI Realtime usando únicamente el perfil publicado de Knowledge del negocio, su saludo, horarios y aviso hablado de privacidad. | Personas que llaman |
 | **Español primero con inglés bajo pedido** | Inicia en español mexicano y cambia con fluidez a inglés cuando quien llama lo solicita (opción activable en Setup y Knowledge). | Clientes en hospitalidad y negocios de servicios bilingües |
 | **Dashboard configurable (`/dashboard`)** | Pantalla inicial por negocio con avisos de avance de onboarding, checklist de Primeros Pasos, indicadores de llamadas, llamadas recientes, seguimientos abiertos, preguntas sin respuesta, consumo de minutos y plantillas de diseño personalizables (`Standard`, `Hotel / Hospitality`, `Home services`). | Dueños de negocio, administradores, gerentes y socios |
-| **Borradores y aprobaciones de Knowledge** | Edición separada de borrador vs. versión publicada para preguntas frecuentes, horarios, saludo y límites. Los Socios Comerciales proponen cambios en `Console -> Approvals` para que nada cambie en una línea en vivo sin revisión del dueño de la plataforma. | Dueños de negocio, gerentes, socios y dueño de la plataforma |
-| **Llamadas, transcripciones y Seguimientos** | Historial buscable de llamadas con transcripciones, calificación automática de calidad, seguimiento de preguntas sin respuesta y Tablero de Seguimientos para que el equipo devuelva llamadas. | Equipo del negocio y socios |
+| **Borradores y revisión técnica de Knowledge** | Edición separada de borrador vs. versión publicada para preguntas frecuentes, horarios, saludo y límites. Los cofundadores y socios proponen cambios en `Console -> Approvals` para que nada cambie en una línea en vivo sin revisión técnica antes de publicar. | Dueños de negocio, gerentes, cofundadores y admin técnico |
+| **Llamadas, transcripciones y Seguimientos** | Historial buscable de llamadas con transcripciones, calificación automática de calidad, seguimiento de preguntas sin respuesta y Tablero de Seguimientos para que el equipo devuelva llamadas. | Equipo del negocio y cofundadores |
 | **Centro de Ayuda para clientes (`/help`)** | Guías paso a paso en español mexicano e inglés estrictamente separadas de la documentación interna o financiera. | Clientes |
-| **Asistente IA con contexto de pantalla** | Copiloto bilingüe desplegable que entiende la pantalla actual, el diseño de interfaz y los datos con modelos de pocos tokens y acciones con confirmación. Activo por defecto para el dueño de la plataforma; **apagado por defecto** para negocios clientes salvo que se active en `Console → Features` (`ai_assistant`). | Dueño de la plataforma (por defecto), negocios habilitados |
+| **Asistente IA con contexto de pantalla** | Copiloto bilingüe desplegable que entiende la pantalla actual, el diseño de interfaz y los datos con modelos de pocos tokens y acciones con confirmación. Activo por defecto para el admin técnico (`platform_owner`); **apagado por defecto** para negocios clientes salvo que se active en `Console → Features` (`ai_assistant`). | Admin técnico (por defecto), negocios habilitados |
 | **Autenticación basada en roles** | Acceso con correo y contraseña, recuperación propia de contraseña, enlace mágico de respaldo, roles por negocio (`owner`, `admin`, `manager`, `staff`, `viewer`) y roles de plataforma (`platform_owner`, `partner`, `support`, `developer`, `billing`). | Todos los usuarios del portal |
 
 ## Límites explícitos de Fase 1

@@ -1,7 +1,7 @@
 ---
 lang: es
 translated_from: legal/privacy-and-call-consent.md
-source_hash: 6758c235
+source_hash: 61b0875f
 index: false
 ---
 
@@ -32,7 +32,7 @@ La tabla resume las áreas clave de cumplimiento para operar recepcionistas tele
 | **LFPDPPP en México (*Aviso de Privacidad*)** | Cada negocio cliente actúa como responsable del tratamiento de los datos de quienes le llaman; publicar un aviso de privacidad claro que cubra transcripciones y datos de contacto para seguimiento. | Abierto — redactar y revisar con abogado antes de lanzar planes de pago |
 | **Minimización de datos** | Guardar únicamente nombre de quien llama, teléfono de devolución y resumen breve de la consulta. Nunca copiar transcripciones sin filtrar ni datos personales de clientes en este Vault. | Aplicado operativamente; mantener el Vault libre de datos personales |
 | **Sectores sensibles (clínicas/salud)** | Mantener flujos clínicos o médicos fuera de Fase 1 hasta verificar controles regulatorios y de privacidad. | Fuera de alcance en Fase 1 ([Modelo de negocio](../business/README.md)) |
-| **Número local mexicano en Twilio** | Comprar un número local mexicano requiere un *Regulatory Bundle* aprobado por Twilio (identidad del negocio y comprobante de domicilio en México). | Pendiente de aprobación de Yeshua ([Lanzamiento Fumifaster](../operations/pilots/fumifaster/go-live.md#get-the-mexican-number)) |
+| **Número local mexicano en Twilio** | Comprar un número local mexicano requiere un *Regulatory Bundle* aprobado por Twilio (identidad del negocio y comprobante de domicilio en México). | Pendiente de confirmación conjunta de ambos cofundadores ([Lanzamiento Fumifaster](../operations/pilots/fumifaster/go-live.md#get-the-mexican-number)) |
 | **Contrato con clientes y facturación CFDI** | Definir alcance del servicio, expectativas de disponibilidad, cobro de excedentes y facturación CFDI / Stripe en México antes de cobrar a clientes de pago (Compuerta G2). | Abierto — obligatorio antes del primer cliente de pago ([Hoja de ruta](../ROADMAP.md)) |
 
 ## Relacionado

@@ -33,7 +33,7 @@ The table below summarizes the key compliance areas for operating AI phone recep
 | **Mexican LFPDPPP (*Aviso de Privacidad*)** | Each client business acts as data controller for its callers; publish a clear privacy notice covering call transcripts and callback contact details. | Open — draft and have counsel review before paid launch |
 | **Data minimization** | Store only caller name, callback number, and short inquiry summary needed for follow-up. Never copy raw transcripts or caller PII into this Vault. | Enforced operationally; keep Vault free of caller PII |
 | **Sensitive verticals (clinics/medical)** | Keep healthcare/clinical workflows out of Phase 1 until privacy and regulatory controls are verified. | Out of scope for Phase 1 ([Business model](../business/README.md)) |
-| **Twilio Mexican local number** | Purchasing a Mexican local number requires an approved Twilio Regulatory Bundle (business identity + Mexican address proof). | Pending Yeshua approval ([Fumifaster go-live](../operations/pilots/fumifaster/go-live.md#get-the-mexican-number)) |
+| **Twilio Mexican local number** | Purchasing a Mexican local number requires an approved Twilio Regulatory Bundle (business identity + Mexican address proof). | Pending joint co-founder sign-off ([Fumifaster go-live](../operations/pilots/fumifaster/go-live.md#get-the-mexican-number)) |
 | **Client agreement and CFDI billing** | Define service scope, uptime expectations, overage billing, and Mexican CFDI / Stripe invoicing before charging paid clients (Gate G2). | Open — required before first paid customer ([Roadmap](../ROADMAP.md)) |
 
 ## Related

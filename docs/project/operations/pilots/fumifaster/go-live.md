@@ -41,10 +41,10 @@ The 2026-12-15 review used application commit `71070a5`, `docs/costs.md` and `do
 
 Confirm each item before routing customer calls.
 
-1. **Production routing.** Confirm the OpenAI webhook points to the Lightsail service, verify backups and complete a controlled end-to-end call. Owner: technical partner.
-2. **A Mexican number.** Twilio had no 998 or 984 numbers on 2026-12-02. Buying one costs money and needs a regulatory bundle, so it waits for Yeshua's approval. See [Get the Mexican number](#get-the-mexican-number).
-3. **Confirmed business facts.** Fumifaster's owner confirms services, hours, service area and how quotes work. Owner: business partner.
-4. **Privacy notice (gate H2).** Publish an *aviso de privacidad* and turn on "Privacy notice in the greeting", so callers hear the call is transcribed. Owner: both partners.
+1. **Production routing.** Confirm the OpenAI webhook points to the Lightsail service, verify backups and complete a controlled end-to-end call. Lead: technical co-founder.
+2. **A Mexican number.** Twilio had no 998 or 984 numbers on 2026-12-02. Buying one costs money and needs a regulatory bundle, so it awaits joint co-founder sign-off. See [Get the Mexican number](#get-the-mexican-number).
+3. **Confirmed business facts.** Fumifaster's owner confirms services, hours, service area and how quotes work. Lead: commercial co-founder.
+4. **Privacy notice (gate H2).** Publish an *aviso de privacidad* and turn on "Privacy notice in the greeting", so callers hear the call is transcribed. Lead: both co-founders.
 5. **Test calls.** Run the 20 [test scenarios](testing.md) on the deployed server and record the results.
 6. **Spend limits.** Set the OpenAI project budget and check Twilio's balance and auto-recharge (console Cost guard checklist). Rotate the OpenAI key before 2027-01-01.
 
@@ -54,7 +54,7 @@ Charging money is a separate gate: the partners' agreement, which entity charges
 
 **Routing decision on 2026-12-17** — Customers keep calling the existing Mexican business line. After approval, forward unanswered calls to a new Mexican AI destination dedicated to Fumifaster. The same service can answer for many businesses. Each business needs its own destination because the agent selects the published profile by called number. [Twilio's forwarding field](https://www.twilio.com/docs/voice/twiml) depends on carrier support.
 
-The [Business Partner](../../../technical/production-readiness.md#business-partner-access) selects the existing Fumifaster record in All businesses and enters the public contact line in setup. The platform owner separately assigns the new AI destination after purchase and provisioning. Entering a contact number cannot port, buy or forward a line. No purchase or forwarding change is recorded here.
+The [Co-founder / Partner](../../../technical/production-readiness.md#business-partner-access) selects the existing Fumifaster record in All businesses and enters the public contact line in setup. The technical admin (`platform_owner`) separately assigns the new AI destination after purchase and provisioning. Entering a contact number cannot port, buy or forward a line. No purchase or forwarding change is recorded here.
 
 ```mermaid
 flowchart LR
@@ -78,7 +78,7 @@ Choose the number type with this table (Twilio list prices, checked 2026-12-15).
 
 Steps:
 
-1. Yeshua approves the spend.
+1. Both co-founders confirm the spend.
 2. In the Twilio console, check which Mexican local numbers are in stock and what the regulatory bundle asks for (an address and an identity document). Record the requirements here; do not store the documents in the vault.
 3. Buy the number and point it at OpenAI. Today's route is a TwiML Bin with `?X-Called-Number={{To}}`. An Elastic SIP trunk costs less per minute ($0.0060 against $0.0140 for both TwiML legs) and is worth switching to before scale; set `PHONE_RATE_SKU` to match.
 4. Log the purchase in the code repository's `docs/costs.md`.
@@ -99,7 +99,7 @@ The portal's Getting started checklist (iteration B10) ticks most of these from 
 - [ ] Mexican number bought, routed to OpenAI and logged in `docs/costs.md`.
 - [x] Resend delivered a founder sign-in email. Verify the intended business recipient before sending customer notices.
 
-**With the client (business partner leads, technical partner supports)**
+**With the client (commercial co-founder leads, technical co-founder supports)**
 
 - [ ] Explain the pilot: free Piloto plan, what the agent will and will not do (no prices it was not given, no appointments), and how to switch forwarding off.
 - [ ] Get written agreement to the pilot and to call transcription.

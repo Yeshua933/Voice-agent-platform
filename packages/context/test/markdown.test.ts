@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { extractDocTitle, markdownToHtml, renderStandaloneHtml, stripFrontmatter } from "../src/index.js";
+import { extractDocTitle, markdownToHtml, renderStandaloneHtml, stripFrontmatter, wrapStandaloneHtml } from "../src/index.js";
 
 test("stripFrontmatter and extractDocTitle handle YAML headers cleanly", () => {
   const md = "---\naliases:\n  - test\n---\n\n# My Title\n\nBody text.";
@@ -52,4 +52,13 @@ test("renderStandaloneHtml wraps rendered content in a complete HTML5 document",
   assert.match(doc, /^<!doctype html>/);
   assert.match(doc, /<title>Demo Guide<\/title>/);
   assert.match(doc, /<h1 id="demo-guide">Demo Guide<\/h1>/);
+});
+
+test("wrapStandaloneHtml rewrites root-relative doc links when baseOrigin is provided", () => {
+  const inner = '<p><a href="/console/docs?doc=project%2FREADME.md">Home</a> <a href="#top">Top</a> <a href="https://example.com">Ext</a></p>';
+  const standalone = wrapStandaloneHtml("Test", inner, "es", { baseOrigin: "https://voice.whitetower.app/" });
+  assert.match(standalone, /<html lang="es">/);
+  assert.match(standalone, /href="https:\/\/voice\.whitetower\.app\/console\/docs\?doc=project%2FREADME\.md"/);
+  assert.match(standalone, /href="#top"/);
+  assert.match(standalone, /href="https:\/\/example\.com"/);
 });

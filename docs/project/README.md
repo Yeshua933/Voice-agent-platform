@@ -41,14 +41,14 @@ This project follows the [Startup project documentation layout](../../Templates/
 
 | Domain | Owns | Default visibility | Start at |
 |---|---|---|---|
-| **`business/`** | Business model, founders and roles, target segments, service packages | Partner + Owner | [Business](business/README.md) |
-| **`product/`** | Living product capabilities, portal features, Phase 1 scope boundaries | Partner + Owner | [Product](product/README.md) |
-| **`design/`** | Brand naming, domains, visual theme, portal UI/UX layout options | Partner + Owner | [Design](design/README.md) |
-| **`marketing/`** | Client presentation deck, value prop, video scripts, outreach | Partner + Owner | [Marketing](marketing/README.md) |
-| **`operations/`** | Client onboarding SOP, live demos (Hoteles Brisa Nopal), Fumifaster pilot, QA | Partner + Owner | [Operations](operations/README.md) |
-| **`legal/`** | Spoken AI/privacy disclosures, Mexican LFPDPPP, Twilio bundle, contract checklists | Partner + Owner | [Legal](legal/README.md) |
-| **`financials/`** | Server costs, startup investment (*inversión inicial*), pilot unit economics | Owner / Billing | [Financials](financials/README.md) |
-| **`technical/`** | Production readiness, architecture, infrastructure, deploy plan, AI options, history | Owner / Developer | [Technical](technical/README.md) |
+| **`business/`** | Business model, co-founders and roles, target segments, service packages | Co-founders | [Business](business/README.md) |
+| **`product/`** | Living product capabilities, portal features, Phase 1 scope boundaries | Co-founders | [Product](product/README.md) |
+| **`design/`** | Brand naming, domains, visual theme, portal UI/UX layout options | Co-founders | [Design](design/README.md) |
+| **`marketing/`** | Client presentation deck, value prop, video scripts, outreach | Co-founders | [Marketing](marketing/README.md) |
+| **`operations/`** | Client onboarding SOP, live demos (Hoteles Brisa Nopal), Fumifaster pilot, QA | Co-founders | [Operations](operations/README.md) |
+| **`legal/`** | Spoken AI/privacy disclosures, Mexican LFPDPPP, Twilio bundle, contract checklists | Co-founders | [Legal](legal/README.md) |
+| **`financials/`** | Server costs, startup investment (*inversión inicial*), pilot unit economics | Technical admin / Billing | [Financials](financials/README.md) |
+| **`technical/`** | Production readiness, architecture, infrastructure, deploy plan, AI options, history | Technical admin / Developer | [Technical](technical/README.md) |
 
 *(Founder-only governance notes live in `private/` inside this Vault and are automatically excluded from syncing to the app repository and live portal.)*
 

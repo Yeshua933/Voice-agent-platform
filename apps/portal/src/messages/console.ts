@@ -123,7 +123,7 @@ const accessEn = {
     roleHelp: {
       platform_owner: "Everything, including staff, roles and kill switches.",
       developer: "Health, jobs, events, config, replay and feature switches; can view businesses.",
-      partner: "All businesses and transcripts. Can manage follow-ups and submit changes for owner review. No billing or system controls.",
+      partner: "All businesses and transcripts. Can manage follow-ups and submit live changes for technical review. No billing or system controls.",
       support: "Can view businesses (read-only) and the audit log. No costs.",
       billing: "Pricing, usage and cost for every business. No transcripts.",
     } as Record<string, string>,
@@ -190,7 +190,7 @@ const accessEs: typeof accessEn = {
     roleHelp: {
       platform_owner: "Todo, incluyendo equipo, roles e interruptores globales.",
       developer: "Salud, trabajos, eventos, configuración, repetición y funciones; puede ver negocios.",
-      partner: "Todos los negocios y transcripciones. Puede atender seguimientos y enviar cambios a aprobación. Sin facturación ni controles del sistema.",
+      partner: "Todos los negocios y transcripciones. Puede atender seguimientos y enviar cambios en vivo a revisión técnica. Sin facturación ni controles del sistema.",
       support: "Puede ver negocios (solo lectura) y registro de auditoría. Sin costos.",
       billing: "Precios, uso y costos de cada negocio. Sin transcripciones.",
     } as Record<string, string>,

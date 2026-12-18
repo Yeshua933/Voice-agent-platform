@@ -52,7 +52,7 @@ The table below defines the recommended visual theme direction for the marketing
 
 ## Execution checklist to select and launch the brand
 
-Work through these steps with Yeshua, his brother, and his brother's wife before printing marketing materials or buying a domain.
+Work through these steps together with both co-founders and the marketing & operations lead before printing marketing materials or buying a domain.
 
 1. **Pick top 5 favorites:** Review the shortlist above (plus any family ideas) and narrow to 5 finalists that all three like saying out loud in Spanish and English.
 2. **Check domains and handles:** Check `.com` (and optional `.mx` / `.ai`) availability on Cloudflare Registrar plus Instagram, TikTok, Facebook, and LinkedIn handle availability.
