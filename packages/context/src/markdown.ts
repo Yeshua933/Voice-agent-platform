@@ -234,11 +234,10 @@ export function markdownToHtml(markdown: string, options: MarkdownRenderOptions 
   return out.join("\n");
 }
 
-/** Produce a self-contained, print-friendly standalone HTML document from Markdown. */
-export function renderStandaloneHtml(title: string, markdown: string): string {
-  const html = markdownToHtml(markdown);
+/** Wrap already-rendered safe HTML into a self-contained, print-friendly standalone HTML document. */
+export function wrapStandaloneHtml(title: string, html: string, lang = "es"): string {
   return `<!doctype html>
-<html lang="es">
+<html lang="${escapeHtml(lang)}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -271,4 +270,9 @@ export function renderStandaloneHtml(title: string, markdown: string): string {
 ${html}
 </body>
 </html>`;
+}
+
+/** Produce a self-contained, print-friendly standalone HTML document from Markdown. */
+export function renderStandaloneHtml(title: string, markdown: string): string {
+  return wrapStandaloneHtml(title, markdownToHtml(markdown));
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — Optimize `/console/docs` and `/help` performance and remove redundant language CTA
+
+- Added process-level in-memory caching in `apps/portal/src/server/docs.ts` (immutable per production deploy, 3s TTL in dev) for the scanned catalog, raw Markdown, SHA-256 translation hashes, role-filtered lists, and rendered docs — speeding up warm catalog reads ~1,050× (`41ms` → `0.04ms`) and warm doc reads ~280× (`3.9ms` → `0.01ms`).
+- Extracted `wrapStandaloneHtml` in `packages/context/src/markdown.ts` so `markdownToHtml` runs once instead of twice, and stripped duplicate `standaloneHtml` from doc network responses (`toWireDoc`, ~42% smaller JSON payload), building standalone export HTML lazily on the client only when **Export HTML** is clicked.
+- Added lightweight `requireConsoleDocAccess()` auth (2 queries instead of loading all tenants, feature switches, and branding chrome on every doc click) plus single-round-trip `getConsoleDocsBundle` and `getHelpDocsBundle` loaders to eliminate the list → detail initial waterfall.
+- Added 15-minute React Query `staleTime`, `keepPreviousData` (no blank loading flashes when switching docs), and hover/focus prefetching in `DocViewer`, and removed the redundant `Leer en español` / `Read in English` header CTA button.
+
 ## 2026-12-18 — Agent-first screen-aware AI assistant (owner default-on, client opt-in)
 
 - Extracted a reusable, app-agnostic `@vap/agent-ui` workspace package (`packages/agent-ui`) defining Agent-First UI Protocol v1.0 (`ScreenContextSnapshot`, `compactScreenContext`, `resolveStandardAssistantAccess`, pluggable `TokenBudgetStore`, and generic OpenAI-compatible low-token `runAgentTurn` engine) so future agent-first apps can reuse the exact same contract.

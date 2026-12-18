@@ -1,9 +1,10 @@
-// Server-side Markdown documentation loader with strict path jailing and role-based access control.
+// Server-side Markdown documentation loader with strict path jailing, role-based access control,
+// and in-memory caching so repeated catalog/doc requests run in sub-millisecond time without re-walking disk.
 // Customer Help Center reads ONLY `docs/help/`; Admin Console Docs reads `docs/project/` + repo `docs/`.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { extractDocTitle, markdownToHtml, renderStandaloneHtml } from "@vap/context";
+import { extractDocTitle, markdownToHtml, wrapStandaloneHtml } from "@vap/context";
 import type { PlatformPermission, PlatformRole } from "../lib/access";
 
 export type DocCategory =
@@ -37,6 +38,82 @@ export interface DocDetail extends DocMeta {
   markdown: string;
   html: string;
   standaloneHtml: string;
+}
+
+/** Lean wire payload sent to the browser (standalone HTML is wrapped lazily on Export HTML click). */
+export type DocWireDetail = Omit<DocDetail, "standaloneHtml">;
+
+export function toWireDoc(doc: DocDetail | null): DocWireDetail | null {
+  if (!doc) return null;
+  const { standaloneHtml: _omitted, ...wire } = doc;
+  return wire;
+}
+
+// ---- Process-level docs cache (immutable per container deploy in prod; short 3s TTL in dev)
+
+interface DocsCacheBucket {
+  root: string;
+  builtAt: number;
+  entries: RawConsoleEntry[];
+  fileText: Map<string, string>;
+  sourceHashes: Map<string, string>;
+  consoleLists: Map<string, DocMeta[]>;
+  consoleDetails: Map<string, DocDetail | null>;
+  helpLists: Map<string, DocMeta[]>;
+  helpDetails: Map<string, DocDetail | null>;
+}
+
+const DEV_CACHE_TTL_MS = 3_000;
+let cacheBucket: DocsCacheBucket | null = null;
+
+export function clearDocsCache(): void {
+  cacheBucket = null;
+}
+
+function getBucket(): DocsCacheBucket {
+  const root = locateDocsRoot();
+  const isProd = process.env.NODE_ENV === "production";
+  if (cacheBucket && cacheBucket.root === root && (isProd || Date.now() - cacheBucket.builtAt < DEV_CACHE_TTL_MS)) {
+    return cacheBucket;
+  }
+  cacheBucket = {
+    root,
+    builtAt: Date.now(),
+    entries: scanCatalogEntries(root),
+    fileText: new Map(),
+    sourceHashes: new Map(),
+    consoleLists: new Map(),
+    consoleDetails: new Map(),
+    helpLists: new Map(),
+    helpDetails: new Map(),
+  };
+  return cacheBucket;
+}
+
+function readCachedFile(bucket: DocsCacheBucket, absPath: string): string {
+  let md = bucket.fileText.get(absPath);
+  if (md === undefined) {
+    md = readFileSync(absPath, "utf8");
+    bucket.fileText.set(absPath, md);
+  }
+  return md;
+}
+
+function cachedSourceHash(bucket: DocsCacheBucket, absPath: string): string {
+  let h = bucket.sourceHashes.get(absPath);
+  if (h === undefined) {
+    h = computeDocSourceHash(readCachedFile(bucket, absPath));
+    bucket.sourceHashes.set(absPath, h);
+  }
+  return h;
+}
+
+function roleCacheKey(role: PlatformRole, perms: readonly PlatformPermission[]): string {
+  if (role === "platform_owner") return "platform_owner";
+  if (role === "partner") return "partner";
+  const usage = perms.includes("usage:read") ? "u" : "";
+  const cfg = perms.includes("config:read") || role === "developer" ? "c" : "";
+  return `${role}:${usage}${cfg}`;
 }
 
 function locateDocsRoot(): string {
@@ -98,6 +175,7 @@ export function computeDocSourceHash(markdown: string): string {
 }
 
 function getTranslationStatus(
+  bucket: DocsCacheBucket,
   entry: RawConsoleEntry,
   language: DocLanguage,
   md: string,
@@ -109,7 +187,7 @@ function getTranslationStatus(
   if ((meta.translation ?? "").toLowerCase() === "manual") return "manual";
   const sourceEntry = entryById.get(pairedDocId);
   if (!sourceEntry) return null;
-  const expectedHash = computeDocSourceHash(readFileSync(sourceEntry.absPath, "utf8"));
+  const expectedHash = cachedSourceHash(bucket, sourceEntry.absPath);
   const recordedHash = (meta.source_hash ?? "").trim();
   return recordedHash && recordedHash === expectedHash ? "fresh" : "stale";
 }
@@ -125,12 +203,15 @@ function makeExcerpt(markdown: string): string {
 // ---- Customer Help Center (strictly jailed to `docs/help/`)
 
 export function listHelpDocs(locale: string): DocMeta[] {
-  const docsRoot = locateDocsRoot();
-  const helpDir = path.join(docsRoot, "help");
+  const bucket = getBucket();
   const langSuffix = locale.toLowerCase().startsWith("es") ? ".es.md" : ".en.md";
+  const cached = bucket.helpLists.get(langSuffix);
+  if (cached) return cached;
+
+  const helpDir = path.join(bucket.root, "help");
   const files = walkMarkdown(helpDir).filter((f) => f.endsWith(langSuffix));
-  return files.map((file) => {
-    const md = readFileSync(path.join(helpDir, file), "utf8");
+  const list = files.map((file) => {
+    const md = readCachedFile(bucket, path.join(helpDir, file));
     const slug = file.slice(0, -langSuffix.length);
     return {
       id: slug,
@@ -142,30 +223,42 @@ export function listHelpDocs(locale: string): DocMeta[] {
       excerpt: makeExcerpt(md),
     };
   });
+  bucket.helpLists.set(langSuffix, list);
+  return list;
 }
 
 export function readHelpDoc(slug: string, locale: string): DocDetail | null {
   if (!/^[a-z0-9-]+$/i.test(slug)) return null;
-  const docsRoot = locateDocsRoot();
-  const helpDir = path.join(docsRoot, "help");
+  const bucket = getBucket();
   const langSuffix = locale.toLowerCase().startsWith("es") ? ".es.md" : ".en.md";
+  const cacheKey = `${langSuffix}:${slug}`;
+  if (bucket.helpDetails.has(cacheKey)) return bucket.helpDetails.get(cacheKey)!;
+
+  const helpDir = path.join(bucket.root, "help");
   const file = `${slug}${langSuffix}`;
   const full = path.join(helpDir, file);
-  if (!existsSync(full)) return null;
-  const md = readFileSync(full, "utf8");
+  if (!existsSync(full)) {
+    bucket.helpDetails.set(cacheKey, null);
+    return null;
+  }
+  const md = readCachedFile(bucket, full);
   const title = extractDocTitle(md, slug);
-  return {
+  const language: DocLanguage = langSuffix === ".es.md" ? "es" : "en";
+  const html = markdownToHtml(md);
+  const detail: DocDetail = {
     id: slug,
     title,
     category: "customer_help",
     source: "help",
-    language: langSuffix === ".es.md" ? "es" : "en",
+    language,
     pathLabel: `docs/help/${file}`,
     excerpt: makeExcerpt(md),
     markdown: md,
-    html: markdownToHtml(md),
-    standaloneHtml: renderStandaloneHtml(title, md),
+    html,
+    standaloneHtml: wrapStandaloneHtml(title, html, language),
   };
+  bucket.helpDetails.set(cacheKey, detail);
+  return detail;
 }
 
 // ---- Platform Owner / Admin / Partner Documentation Hub (strictly gated on console permissions)
@@ -202,8 +295,7 @@ function classifyVaultPath(rel: string): Pick<RawConsoleEntry, "category" | "own
   return { category: "overview", partnerAllowed: true };
 }
 
-function catalogEntries(): RawConsoleEntry[] {
-  const docsRoot = locateDocsRoot();
+function scanCatalogEntries(docsRoot: string): RawConsoleEntry[] {
   const entries: RawConsoleEntry[] = [];
 
   // 1. Synced Vault project docs (`docs/project/**.md`)
@@ -339,11 +431,16 @@ function canSeeEntry(entry: RawConsoleEntry, role: PlatformRole, perms: readonly
 }
 
 export function listConsoleDocs(role: PlatformRole, perms: readonly PlatformPermission[]): DocMeta[] {
-  const visible = catalogEntries().filter((e) => canSeeEntry(e, role, perms)).sort(compareEntries);
+  const bucket = getBucket();
+  const rKey = roleCacheKey(role, perms);
+  const cached = bucket.consoleLists.get(rKey);
+  if (cached) return cached;
+
+  const visible = bucket.entries.filter((e) => canSeeEntry(e, role, perms)).sort(compareEntries);
   const visibleIds = new Set(visible.map((e) => e.id));
   const entryById = new Map(visible.map((e) => [e.id, e]));
-  return visible.map((e) => {
-    const md = readFileSync(e.absPath, "utf8");
+  const list = visible.map((e) => {
+    const md = readCachedFile(bucket, e.absPath);
     const language = detectDocLanguage(e.pathLabel, md);
     const pairedDocId = getPairedDocId(e.id, visibleIds);
     return {
@@ -353,21 +450,31 @@ export function listConsoleDocs(role: PlatformRole, perms: readonly PlatformPerm
       source: e.source,
       language,
       pairedDocId,
-      translationStatus: getTranslationStatus(e, language, md, pairedDocId, entryById),
+      translationStatus: getTranslationStatus(bucket, e, language, md, pairedDocId, entryById),
       pathLabel: e.pathLabel,
       excerpt: makeExcerpt(md),
     };
   });
+  bucket.consoleLists.set(rKey, list);
+  return list;
 }
 
 export function readConsoleDoc(docId: string, role: PlatformRole, perms: readonly PlatformPermission[]): DocDetail | null {
-  const visible = catalogEntries().filter((e) => canSeeEntry(e, role, perms));
+  const bucket = getBucket();
+  const rKey = roleCacheKey(role, perms);
+  const cacheKey = `${rKey}:${docId}`;
+  if (bucket.consoleDetails.has(cacheKey)) return bucket.consoleDetails.get(cacheKey)!;
+
+  const visible = bucket.entries.filter((e) => canSeeEntry(e, role, perms));
   const visibleIds = new Set(visible.map((e) => e.id));
   const entryById = new Map(visible.map((e) => [e.id, e]));
-  const entry = visible.find((e) => e.id === docId);
-  if (!entry) return null;
+  const entry = entryById.get(docId);
+  if (!entry) {
+    bucket.consoleDetails.set(cacheKey, null);
+    return null;
+  }
 
-  const md = readFileSync(entry.absPath, "utf8");
+  const md = readCachedFile(bucket, entry.absPath);
   const title = extractDocTitle(md, path.basename(entry.pathLabel, ".md"));
   const language = detectDocLanguage(entry.pathLabel, md);
   const pairedDocId = getPairedDocId(entry.id, visibleIds);
@@ -385,18 +492,20 @@ export function readConsoleDoc(docId: string, role: PlatformRole, perms: readonl
     },
   });
 
-  return {
+  const detail: DocDetail = {
     id: entry.id,
     title,
     category: entry.category,
     source: entry.source,
     language,
     pairedDocId,
-    translationStatus: getTranslationStatus(entry, language, md, pairedDocId, entryById),
+    translationStatus: getTranslationStatus(bucket, entry, language, md, pairedDocId, entryById),
     pathLabel: entry.pathLabel,
     excerpt: makeExcerpt(md),
     markdown: md,
     html,
-    standaloneHtml: renderStandaloneHtml(title, md),
+    standaloneHtml: wrapStandaloneHtml(title, html, language),
   };
+  bucket.consoleDetails.set(cacheKey, detail);
+  return detail;
 }

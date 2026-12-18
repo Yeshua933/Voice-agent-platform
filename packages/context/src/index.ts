@@ -32,6 +32,7 @@ export {
   markdownToHtml,
   renderStandaloneHtml,
   stripFrontmatter,
+  wrapStandaloneHtml,
   type MarkdownRenderOptions,
 } from "./markdown.js";
 export { fumifaster } from "./fumifaster.js";
