@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { extractDocTitle, markdownToHtml, renderStandaloneHtml, stripFrontmatter, wrapStandaloneHtml } from "../src/index.js";
+import { extractDocHeadingAnchors, extractDocTitle, markdownToHtml, renderStandaloneHtml, stripFrontmatter, wrapStandaloneHtml } from "../src/index.js";
 
 test("stripFrontmatter and extractDocTitle handle YAML headers cleanly", () => {
   const md = "---\naliases:\n  - test\n---\n\n# My Title\n\nBody text.";
@@ -61,4 +61,34 @@ test("wrapStandaloneHtml rewrites root-relative doc links when baseOrigin is pro
   assert.match(standalone, /href="https:\/\/voice\.whitetower\.app\/console\/docs\?doc=project%2FREADME\.md"/);
   assert.match(standalone, /href="#top"/);
   assert.match(standalone, /href="https:\/\/example\.com"/);
+});
+
+test("extractDocHeadingAnchors extracts H2/H3 anchors matching markdownToHtml and skips fenced code", () => {
+  const md = [
+    "---",
+    "status: active",
+    "---",
+    "# Main Title",
+    "",
+    "## First **Section**",
+    "",
+    "```md",
+    "## Not A Heading",
+    "```",
+    "",
+    "### Deep `API` Dive",
+    "",
+    "#### Ignored H4",
+  ].join("\n");
+
+  const headings = extractDocHeadingAnchors(md);
+  assert.deepEqual(headings, [
+    { id: "first-section", level: 2, text: "First Section" },
+    { id: "deep-api-dive", level: 3, text: "Deep API Dive" },
+  ]);
+
+  const html = markdownToHtml(md);
+  for (const h of headings) {
+    assert.ok(html.includes(`id="${h.id}"`), `Expected HTML to contain id="${h.id}"`);
+  }
 });

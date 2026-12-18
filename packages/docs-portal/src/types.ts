@@ -4,14 +4,24 @@ export type DocLanguage = "en" | "es";
 export type DocTranslationStatus = "fresh" | "stale" | "manual";
 export type DocLanguageFilter = DocLanguage | "all";
 
+export interface DocHeadingAnchor {
+  id: string;
+  level: 2 | 3;
+  text: string;
+}
+
 export interface DocMeta<TCategory extends string = string, TSource extends string = string> {
   id: string;
+  baseId: string;
   title: string;
   category: TCategory;
   source: TSource;
   language: DocLanguage;
   pairedDocId?: string | null;
   translationStatus?: DocTranslationStatus | null;
+  subfolders: string[];
+  isFolderIndex: boolean;
+  readingMinutes: number;
   pathLabel: string;
   excerpt: string;
 }
@@ -20,6 +30,7 @@ export interface DocDetail<TCategory extends string = string, TSource extends st
   extends DocMeta<TCategory, TSource> {
   markdown: string;
   html: string;
+  headings: DocHeadingAnchor[];
   standaloneHtml: string;
 }
 

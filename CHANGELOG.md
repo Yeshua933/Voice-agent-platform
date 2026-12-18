@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-18 — Mobile-first `/console/docs` & `/help` with `docs-hub` structure parity in `@vap/docs-portal`
+
+- Extended `@vap/docs-portal` (`packages/docs-portal/src/types.ts`, `tree.ts`, `server.ts`) and `@vap/context` (`extractDocHeadingAnchors`) with `baseId`, `subfolders`, `isFolderIndex`, `readingMinutes`, H2/H3 anchor `headings`, and reusable tree/Core Spine/breadcrumb/Prev-Next helpers so every app using `@vap/docs-portal` shares the same structure.
+- Redesigned `DocViewer` (`apps/portal/src/components/docs/doc-viewer.tsx`, `messages/docs.ts`) **mobile-first**:
+  - On mobile (`< lg`), the document opens immediately above the fold with zero wall of filters above it, paired with a compact sticky **Documents + Filters** trigger bar that opens a slide-over navigation & filters drawer (auto-closing on selection) and a 1-line collapsible **On this page** TOC (`< xl`).
+  - On desktop (`>= lg`), replaced the permanently expanded filter chip wall with a compact **Search + Filters popover** (Language `EN/ES/All`, multi-select Domains, and **Open feedback** filter), pinned **Core Spine** pills (`Start`, `Active`, `Roadmap`, `Backlog`, `Changelog`), **folded domain index headings**, collapsible **nested subfolder tree** with leaf-collapsing README-only folders, collapsible sidebar rail (`[` shortcut), clickable **breadcrumbs**, **reading time**, sticky right-side **On this page** TOC (`xl+`), and **Prev / Next** document pagination — preserving doc comments and open-feedback badges.
+- Added unit tests in `packages/context/test/markdown.test.ts` and `apps/portal/test/docs.test.ts`.
+
 ## 2026-12-18 — Balanced 50/50 co-founder role labels, simplified launch investment docs, and Export HTML fix
 
 - Updated visible portal role labels (`apps/portal/src/lib/access.ts`, `messages/layout.ts`, `messages/wizard.ts`, `messages/console.ts`, `messages/assistant.ts`, `routes/_app/console.new.tsx`) so `platform_owner` displays as **Technical admin** / **Admin técnico** and `partner` displays as **Co-founder / Partner** / **Cofundador / Socio**, with **technical review** / **revisión técnica** wording (internal DB role keys unchanged).

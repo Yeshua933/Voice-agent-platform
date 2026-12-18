@@ -3,11 +3,31 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { extractDocTitle, markdownToHtml, wrapStandaloneHtml } from "@vap/context";
+import { extractDocHeadingAnchors, extractDocTitle, markdownToHtml, wrapStandaloneHtml } from "@vap/context";
 import { canonicalDocKey, detectDocLanguage, getPairedDocId, makeDocExcerpt, parseFrontmatter } from "./i18n.js";
 import type { DocDetail, DocLanguage, DocMeta, DocTranslationStatus } from "./types.js";
 
 export * from "./index.js";
+
+function estimateReadingMinutes(markdown: string): number {
+  const { body } = parseFrontmatter(markdown);
+  const words = body.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 220));
+}
+
+function computeDocTreeMeta(id: string, category: string): { subfolders: string[]; isFolderIndex: boolean } {
+  const parts = id.split("/").filter(Boolean);
+  const fileName = parts.at(-1) ?? "";
+  const canonicalFile = fileName.replace(/\.(en|es)\.md$/i, ".md");
+  const isFolderIndex = canonicalFile.toLowerCase() === "readme.md";
+  // Strip leading source prefix (`project`, `repo`, `help`, etc.) and filename.
+  let dirs = parts.length >= 2 ? parts.slice(1, -1) : [];
+  // Strip top-level domain folder when it matches the doc's category (e.g. `project/operations/pilots/...` -> `["pilots"]`).
+  if (dirs.length > 0 && dirs[0] === category) {
+    dirs = dirs.slice(1);
+  }
+  return { subfolders: dirs, isFolderIndex };
+}
 
 /** Compute the 8-char SHA-256 content hash matching `docs-hub` and `scripts/translate-docs.mjs`. */
 export function computeDocSourceHash(markdown: string): string {
@@ -200,14 +220,19 @@ export function createDocsCatalog<
       const md = readCached(b, e.absPath);
       const language = detectDocLanguage(e.pathLabel, md);
       const pairedDocId = getPairedDocId(e.id, visibleIds);
+      const { subfolders, isFolderIndex } = computeDocTreeMeta(e.id, e.category);
       return {
         id: e.id,
+        baseId: canonicalDocKey(e.id),
         title: extractDocTitle(md, path.basename(e.pathLabel, ".md")),
         category: e.category,
         source: e.source,
         language,
         pairedDocId,
         translationStatus: translationStatus(b, e, language, md, pairedDocId, entryById),
+        subfolders,
+        isFolderIndex,
+        readingMinutes: estimateReadingMinutes(md),
         pathLabel: e.pathLabel,
         excerpt: makeDocExcerpt(md),
       };
@@ -256,18 +281,24 @@ export function createDocsCatalog<
       },
     });
 
+    const { subfolders, isFolderIndex } = computeDocTreeMeta(entry.id, entry.category);
     const detail: DocDetail<TCategory, TSource> = {
       id: entry.id,
+      baseId: canonicalDocKey(entry.id),
       title,
       category: entry.category,
       source: entry.source,
       language,
       pairedDocId,
       translationStatus: translationStatus(b, entry, language, md, pairedDocId, entryById),
+      subfolders,
+      isFolderIndex,
+      readingMinutes: estimateReadingMinutes(md),
       pathLabel: entry.pathLabel,
       excerpt: makeDocExcerpt(md),
       markdown: md,
       html,
+      headings: extractDocHeadingAnchors(md),
       standaloneHtml: wrapStandaloneHtml(title, html, language),
     };
     b.details.set(cacheKey, detail);
@@ -360,10 +391,14 @@ export function createHelpCenter<TCategory extends string, TSource extends strin
         const slug = file.slice(0, -langSuffix.length);
         return {
           id: slug,
+          baseId: slug,
           title: extractDocTitle(md, slug),
           category: config.category,
           source: config.source,
           language,
+          subfolders: [],
+          isFolderIndex: false,
+          readingMinutes: estimateReadingMinutes(md),
           pathLabel: `${pathPrefix}/${file}`,
           excerpt: makeDocExcerpt(md),
         };
@@ -391,14 +426,19 @@ export function createHelpCenter<TCategory extends string, TSource extends strin
       const html = markdownToHtml(md);
       const detail: DocDetail<TCategory, TSource> = {
         id: slug,
+        baseId: slug,
         title,
         category: config.category,
         source: config.source,
         language,
+        subfolders: [],
+        isFolderIndex: false,
+        readingMinutes: estimateReadingMinutes(md),
         pathLabel: `${pathPrefix}/${file}`,
         excerpt: makeDocExcerpt(md),
         markdown: md,
         html,
+        headings: extractDocHeadingAnchors(md),
         standaloneHtml: wrapStandaloneHtml(title, html, language),
       };
       b.details.set(cacheKey, detail);
