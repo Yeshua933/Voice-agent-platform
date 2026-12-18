@@ -1,0 +1,23 @@
+{
+  "name": "@vap/docs-portal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reusable, customizable embedded documentation portal engine with caching, bilingual EN/ES pairing, source_hash staleness tracking, RBAC hooks, and pluggable comments.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@vap/context": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0"
+  }
+}

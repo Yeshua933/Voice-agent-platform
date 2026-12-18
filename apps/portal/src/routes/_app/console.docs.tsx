@@ -4,6 +4,7 @@ import { useCallback, useEffect } from "react";
 import { z } from "zod";
 import { DocCommentsPanel } from "../../components/docs/doc-comments-panel";
 import { DocViewer } from "../../components/docs/doc-viewer";
+import { VOICE_AGENT_CONSOLE_UI_CONFIG } from "../../config/docs-portal.config";
 import { useRegisterScreenContext } from "../../lib/assistant-context";
 import { canonicalDocKey } from "../../lib/doc-keys";
 import { currentLocale } from "../../lib/i18n";
@@ -107,6 +108,7 @@ function ConsoleDocsPage() {
       fetching={detail.isFetching && detail.isPlaceholderData}
       grouped
       initialLanguage={initialLanguage}
+      uiConfig={VOICE_AGENT_CONSOLE_UI_CONFIG}
       commentCounts={commentCounts}
       footer={
         detail.data ? (

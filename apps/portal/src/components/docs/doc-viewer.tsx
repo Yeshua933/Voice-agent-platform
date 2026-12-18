@@ -1,30 +1,24 @@
-// Reusable Markdown <-> HTML documentation viewer used by both `/help` and `/console/docs`.
+// Reusable Markdown <-> HTML documentation viewer powered by `@vap/docs-portal` customization config.
 import { wrapStandaloneHtml } from "@vap/context";
+import {
+  canonicalDocKey,
+  countDocsByCategory,
+  DEFAULT_DOCS_PORTAL_FEATURES,
+  filterDocs,
+  type DocCommentSummary,
+  type DocLanguageFilter,
+  type DocsPortalUiConfig,
+} from "@vap/docs-portal";
 import { AlertTriangle, Check, ChevronDown, ChevronRight, Code2, Copy, Download, Eye, FileText, HelpCircle, Info, MessageSquare, Printer, Search, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { canonicalDocKey } from "../../lib/doc-keys";
-import { countDocsByCategory, filterDocs, type DocLanguageFilter } from "../../lib/docs-filter";
+import { VOICE_AGENT_CONSOLE_UI_CONFIG, VOICE_AGENT_HELP_UI_CONFIG } from "../../config/docs-portal.config";
 import { cn } from "../../lib/utils";
 import { docsMessages as m } from "../../messages/docs";
-import type { DocCommentSummary } from "../../server/doc-comments";
 import type { DocCategory, DocMeta, DocWireDetail } from "../../server/docs";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { Input } from "../ui/input";
 import { toast } from "../ui/toaster";
-
-const CATEGORY_ORDER: DocCategory[] = [
-  "overview",
-  "business",
-  "product",
-  "design",
-  "marketing",
-  "operations",
-  "legal",
-  "financials",
-  "technical",
-  "customer_help",
-];
 
 export function DocViewer({
   title,
@@ -37,6 +31,7 @@ export function DocViewer({
   fetching = false,
   grouped = false,
   initialLanguage,
+  uiConfig,
   commentCounts,
   footer,
   onSelect,
@@ -53,20 +48,26 @@ export function DocViewer({
   fetching?: boolean;
   grouped?: boolean;
   initialLanguage?: DocLanguageFilter;
+  uiConfig?: DocsPortalUiConfig<DocCategory>;
   commentCounts?: Record<string, DocCommentSummary>;
   footer?: ReactNode;
   onSelect: (id: string) => void;
   onPrefetch?: (id: string) => void;
   testId: string;
 }) {
-  const defaultLang: DocLanguageFilter = grouped ? (initialLanguage ?? "en") : "all";
+  const resolvedConfig = uiConfig ?? (grouped ? VOICE_AGENT_CONSOLE_UI_CONFIG : VOICE_AGENT_HELP_UI_CONFIG);
+  const categoryOrder = resolvedConfig.categories;
+  const features = { ...DEFAULT_DOCS_PORTAL_FEATURES, ...resolvedConfig.features };
+  const defaultLang: DocLanguageFilter = grouped && features.languageFilter ? (initialLanguage ?? "en") : "all";
   const [query, setQuery] = useState("");
   const [langFilter, setLangFilter] = useState<DocLanguageFilter>(defaultLang);
   const [selectedDomains, setSelectedDomains] = useState<DocCategory[]>([]);
   const [onlyOpenFeedback, setOnlyOpenFeedback] = useState(false);
   const [mode, setMode] = useState<"html" | "markdown">("html");
   const [copied, setCopied] = useState(false);
-  const [collapsed, setCollapsed] = useState<Partial<Record<DocCategory, boolean>>>({ customer_help: true });
+  const [collapsed, setCollapsed] = useState<Partial<Record<DocCategory, boolean>>>(
+    () => resolvedConfig.defaultCollapsed ?? {},
+  );
 
   const toggleSection = (cat: DocCategory) => {
     setCollapsed((prev) => ({ ...prev, [cat]: !prev[cat] }));
@@ -90,29 +91,29 @@ export function DocViewer({
     setLangFilter(defaultLang);
   };
 
-  const useFallback = grouped && langFilter === "es";
+  const useFallback = grouped && features.fallbackToCanonical && langFilter === "es";
 
   const langCounts = useMemo(() => {
     const en = filterDocs(docs, { language: "en" }).length;
-    const es = filterDocs(docs, { language: "es", fallbackToCanonical: grouped }).length;
+    const es = filterDocs(docs, { language: "es", fallbackToCanonical: grouped && features.fallbackToCanonical }).length;
     const hasEs = docs.some((d) => d.language === "es");
     return { en, es, all: docs.length, hasEs };
-  }, [docs, grouped]);
+  }, [docs, grouped, features.fallbackToCanonical]);
 
   const domainCounts = useMemo(
     () => countDocsByCategory(docs, langFilter, { fallbackToCanonical: useFallback }),
     [docs, langFilter, useFallback],
   );
   const availableDomains = useMemo(
-    () => CATEGORY_ORDER.filter((cat) => (domainCounts[cat] ?? 0) > 0),
-    [domainCounts],
+    () => categoryOrder.filter((cat) => (domainCounts[cat] ?? 0) > 0),
+    [categoryOrder, domainCounts],
   );
 
   const openFeedbackDocsCount = useMemo(() => {
-    if (!commentCounts) return 0;
+    if (!features.comments || !commentCounts) return 0;
     const base = filterDocs(docs, { language: langFilter, fallbackToCanonical: useFallback });
     return base.filter((d) => (commentCounts[canonicalDocKey(d.id)]?.open ?? 0) > 0).length;
-  }, [commentCounts, docs, langFilter, useFallback]);
+  }, [commentCounts, docs, features.comments, langFilter, useFallback]);
 
   const filtered = useMemo(() => {
     const base = filterDocs(docs, { query, language: langFilter, categories: selectedDomains, fallbackToCanonical: useFallback });
@@ -126,15 +127,17 @@ export function DocViewer({
     onlyOpenFeedback ||
     (grouped && langFilter !== defaultLang);
 
-  const activeDocFeedback = activeDoc && commentCounts ? commentCounts[canonicalDocKey(activeDoc.id)] : undefined;
+  const activeDocFeedback = features.comments && activeDoc && commentCounts ? commentCounts[canonicalDocKey(activeDoc.id)] : undefined;
 
   const sections = useMemo(() => {
-    if (!grouped) return [{ category: "customer_help" as DocCategory, items: filtered }];
-    return CATEGORY_ORDER.map((cat) => ({
-      category: cat,
-      items: filtered.filter((d) => d.category === cat),
-    })).filter((s) => s.items.length > 0);
-  }, [filtered, grouped]);
+    if (!grouped) return [{ category: (categoryOrder[0] ?? "customer_help") as DocCategory, items: filtered }];
+    return categoryOrder
+      .map((cat) => ({
+        category: cat,
+        items: filtered.filter((d) => d.category === cat),
+      }))
+      .filter((s) => s.items.length > 0);
+  }, [categoryOrder, filtered, grouped]);
 
   const copyMarkdown = async () => {
     if (!activeDoc) return;
@@ -183,7 +186,7 @@ export function DocViewer({
             />
           </div>
 
-          {grouped && langCounts.hasEs && (
+          {grouped && features.languageFilter && langCounts.hasEs && (
             <div
               className="grid grid-cols-3 rounded-md border border-border bg-muted/40 p-0.5 text-xs font-medium"
               role="group"
@@ -217,7 +220,7 @@ export function DocViewer({
             </div>
           )}
 
-          {grouped && availableDomains.length > 1 && (
+          {grouped && features.domainFilters && availableDomains.length > 1 && (
             <div className="space-y-1.5" role="group" aria-label={m.domainFilter.label} data-testid="docs-domain-filter">
               <div className="flex flex-wrap gap-1">
                 <button
@@ -427,7 +430,7 @@ export function DocViewer({
                   <span className="rounded-full border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
                     {m.langBadge[activeDoc.language]}
                   </span>
-                  {activeDoc.translationStatus === "stale" && (
+                  {features.staleDetection && activeDoc.translationStatus === "stale" && (
                     <span
                       className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400"
                       data-testid="doc-stale-pill"
@@ -439,41 +442,47 @@ export function DocViewer({
                   <span className="truncate text-xs text-muted-foreground">{activeDoc.pathLabel}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <div className="inline-flex rounded-md border border-border bg-muted/40 p-0.5" role="group" aria-label="View format">
-                    <button
-                      type="button"
-                      onClick={() => setMode("html")}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors",
-                        mode === "html" ? "bg-surface text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
-                      )}
-                      data-testid="doc-mode-html"
-                    >
-                      <Eye className="size-3.5" aria-hidden />
-                      {m.viewHtml}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMode("markdown")}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors",
-                        mode === "markdown" ? "bg-surface text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
-                      )}
-                      data-testid="doc-mode-markdown"
-                    >
-                      <Code2 className="size-3.5" aria-hidden />
-                      {m.viewMarkdown}
-                    </button>
-                  </div>
-                  <Button type="button" size="sm" variant="secondary" onClick={() => void copyMarkdown()} data-testid="doc-copy-md">
-                    {copied ? <Check className="mr-1 size-3.5" /> : <Copy className="mr-1 size-3.5" />}
-                    {m.copyMarkdown}
-                  </Button>
-                  <Button type="button" size="sm" variant="secondary" onClick={exportHtml} data-testid="doc-export-html">
-                    <Download className="mr-1 size-3.5" />
-                    {m.exportHtml}
-                  </Button>
-                  {footer && (
+                  {features.markdownToggle && (
+                    <div className="inline-flex rounded-md border border-border bg-muted/40 p-0.5" role="group" aria-label="View format">
+                      <button
+                        type="button"
+                        onClick={() => setMode("html")}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors",
+                          mode === "html" ? "bg-surface text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+                        )}
+                        data-testid="doc-mode-html"
+                      >
+                        <Eye className="size-3.5" aria-hidden />
+                        {m.viewHtml}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMode("markdown")}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors",
+                          mode === "markdown" ? "bg-surface text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+                        )}
+                        data-testid="doc-mode-markdown"
+                      >
+                        <Code2 className="size-3.5" aria-hidden />
+                        {m.viewMarkdown}
+                      </button>
+                    </div>
+                  )}
+                  {features.copyMarkdown && (
+                    <Button type="button" size="sm" variant="secondary" onClick={() => void copyMarkdown()} data-testid="doc-copy-md">
+                      {copied ? <Check className="mr-1 size-3.5" /> : <Copy className="mr-1 size-3.5" />}
+                      {m.copyMarkdown}
+                    </Button>
+                  )}
+                  {features.exportHtml && (
+                    <Button type="button" size="sm" variant="secondary" onClick={exportHtml} data-testid="doc-export-html">
+                      <Download className="mr-1 size-3.5" />
+                      {m.exportHtml}
+                    </Button>
+                  )}
+                  {features.comments && footer && (
                     <Button
                       type="button"
                       size="sm"
@@ -490,9 +499,11 @@ export function DocViewer({
                       )}
                     </Button>
                   )}
-                  <Button type="button" size="sm" variant="ghost" onClick={() => window.print()} aria-label={m.print}>
-                    <Printer className="size-3.5" />
-                  </Button>
+                  {features.print && (
+                    <Button type="button" size="sm" variant="ghost" onClick={() => window.print()} aria-label={m.print}>
+                      <Printer className="size-3.5" />
+                    </Button>
+                  )}
                 </div>
               </div>
 

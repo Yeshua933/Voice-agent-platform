@@ -3,6 +3,7 @@ import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect } from "react";
 import { z } from "zod";
 import { DocViewer } from "../../components/docs/doc-viewer";
+import { VOICE_AGENT_HELP_UI_CONFIG } from "../../config/docs-portal.config";
 import { canAny } from "../../components/shell/nav";
 import { docsMessages as m } from "../../messages/docs";
 import { getHelpDoc, getHelpDocsBundle } from "../../server/fns";
@@ -77,6 +78,7 @@ function HelpPage() {
       activeDoc={detail.data}
       loading={bundle.isLoading || (detail.isLoading && !detail.data)}
       fetching={detail.isFetching && detail.isPlaceholderData}
+      uiConfig={VOICE_AGENT_HELP_UI_CONFIG}
       onSelect={(id) => void navigate({ search: { doc: id } })}
       onPrefetch={prefetchDoc}
       testId="customer-help"
