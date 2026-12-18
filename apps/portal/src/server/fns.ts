@@ -13,7 +13,9 @@ import { randomUUID } from "node:crypto";
 import { callCost, callDetails, findCallTenant, listCalls, myRating, saveRating } from "./calls";
 import { activeTemplates, discardDraft, dismissTopic, listTopics, listVersions, mergeTopic, openTopics, publishDraft, renameTopic, restoreAsDraft, restoreTopic, saveDraft, splitQuestion } from "./context";
 import { loadDashboard, saveDashboard } from "./dashboard";
+import { addDocCommentReply, createDocComment, deleteDocComment, getDocCommentMeta, listDocComments, listOpenDocCommentCounts, setDocCommentStatus } from "./doc-comments";
 import { listConsoleDocs, listHelpDocs, readConsoleDoc, readHelpDoc, toWireDoc } from "./docs";
+import { canonicalDocKey } from "../lib/doc-keys";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
 import { BUSINESS_ROLES, PLATFORM_ROLES, PLATFORM_ROLE_PERMISSIONS, ROLE_LABELS, type BusinessPermission, type PlatformPermission, type PlatformRole } from "../lib/access";
 import { assistantActionProposalSchema, assistantMessageSchema, resolveAssistantAccess, screenContextSchema } from "../lib/assistant-types";
@@ -1590,19 +1592,36 @@ export const saveDashboardConfig = createServerFn({ method: "POST" })
 
 // ---- In-app Markdown documentation: customer Help Center (`/help`) and Console Docs (`/console/docs`).
 
-/** Fast auth check for read-only console docs: avoids loading all tenants, feature switches, and branding chrome on every doc click. */
-async function requireConsoleDocAccess(): Promise<{ role: PlatformRole; permissions: readonly PlatformPermission[] }> {
+/** Fast auth check for console docs & doc comments: avoids loading all tenants, feature switches, and branding chrome on every doc click. */
+async function requireConsoleDocAccess(): Promise<{
+  email: string;
+  name: string;
+  role: PlatformRole;
+  permissions: readonly PlatformPermission[];
+}> {
   const session = await auth.api.getSession({ headers: getRequest().headers });
   if (!session) throw new Error("Not found");
-  const key = session.user.email.toLowerCase();
+  const email = session.user.email.toLowerCase();
   const rows = await withAdmin(pool, (db) =>
-    db.select({ role: schema.platformStaff.role }).from(schema.platformStaff).where(eq(schema.platformStaff.email, key)),
+    db.select({ role: schema.platformStaff.role }).from(schema.platformStaff).where(eq(schema.platformStaff.email, email)),
   );
   const role = rows[0]?.role;
   if (!role) throw new Error("Not found");
   const permissions = PLATFORM_ROLE_PERMISSIONS[role];
   if (!permissions.includes("tenants:read")) throw new Error("Not found");
-  return { role, permissions };
+  const name = session.user.name?.trim() || email.split("@")[0] || email;
+  return { email, name, role, permissions };
+}
+
+function assertConsoleDocVisible(docId: string, role: PlatformRole, permissions: readonly PlatformPermission[]): string {
+  const docs = listConsoleDocs(role, permissions);
+  if (!docs.some((d) => d.id === docId)) throw new Error("Not found");
+  return canonicalDocKey(docId);
+}
+
+function assertConsoleDocKeyVisible(docKey: string, role: PlatformRole, permissions: readonly PlatformPermission[]): void {
+  const docs = listConsoleDocs(role, permissions);
+  if (!docs.some((d) => canonicalDocKey(d.id) === docKey)) throw new Error("Not found");
 }
 
 export const getHelpDocs = createServerFn({ method: "GET" }).handler(async () => {
@@ -1647,13 +1666,103 @@ export const getConsoleDoc = createServerFn({ method: "GET" })
 export const getConsoleDocsBundle = createServerFn({ method: "GET" })
   .validator(z.object({ doc: z.string().trim().max(240).optional(), language: z.enum(["en", "es"]).optional() }))
   .handler(async ({ data }) => {
-    const { role, permissions } = await requireConsoleDocAccess();
+    const { email, role, permissions } = await requireConsoleDocAccess();
     const docs = listConsoleDocs(role, permissions);
     const preferred = data.language ?? "en";
     const defaultDocId = docs.find((d) => d.language === preferred)?.id ?? docs[0]?.id;
     const activeId = data.doc && docs.some((d) => d.id === data.doc) ? data.doc : defaultDocId;
     const activeDoc = activeId ? toWireDoc(readConsoleDoc(activeId, role, permissions)) : null;
-    return { docs, activeId, activeDoc };
+    const commentCounts = await listOpenDocCommentCounts(docs.map((d) => canonicalDocKey(d.id)));
+    return { docs, activeId, activeDoc, commentCounts, viewer: { email, role } };
+  });
+
+export const getDocComments = createServerFn({ method: "GET" })
+  .validator(z.object({ docId: z.string().trim().min(1).max(240) }))
+  .handler(async ({ data }) => {
+    const { email, role, permissions } = await requireConsoleDocAccess();
+    const docKey = assertConsoleDocVisible(data.docId, role, permissions);
+    const threads = await listDocComments(docKey);
+    return { docKey, threads, viewer: { email, role } };
+  });
+
+export const createDocCommentFn = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      docId: z.string().trim().min(1).max(240),
+      kind: z.enum(["question", "comment"]),
+      sectionRef: z.string().trim().max(160).optional().nullable(),
+      body: z.string().trim().min(1).max(2000),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { email, name, role, permissions } = await requireConsoleDocAccess();
+    const docKey = assertConsoleDocVisible(data.docId, role, permissions);
+    return createDocComment({
+      docKey,
+      sourceDocId: data.docId,
+      kind: data.kind,
+      sectionRef: data.sectionRef ?? null,
+      body: data.body,
+      authorEmail: email,
+      authorName: name,
+      authorRole: role,
+    });
+  });
+
+export const replyToDocCommentFn = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      commentId: z.string().uuid(),
+      body: z.string().trim().min(1).max(2000),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { email, name, role, permissions } = await requireConsoleDocAccess();
+    const meta = await getDocCommentMeta(data.commentId);
+    if (!meta) throw new Error("Not found");
+    assertConsoleDocKeyVisible(meta.docKey, role, permissions);
+    return addDocCommentReply({
+      commentId: data.commentId,
+      body: data.body,
+      authorEmail: email,
+      authorName: name,
+      authorRole: role,
+    });
+  });
+
+export const setDocCommentStatusFn = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      commentId: z.string().uuid(),
+      status: z.enum(["open", "resolved"]),
+      resolutionNote: z.string().trim().max(1000).optional().nullable(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { email, role, permissions } = await requireConsoleDocAccess();
+    const meta = await getDocCommentMeta(data.commentId);
+    if (!meta) throw new Error("Not found");
+    assertConsoleDocKeyVisible(meta.docKey, role, permissions);
+    return setDocCommentStatus({
+      commentId: data.commentId,
+      status: data.status,
+      resolutionNote: data.resolutionNote ?? null,
+      actorEmail: email,
+    });
+  });
+
+export const deleteDocCommentFn = createServerFn({ method: "POST" })
+  .validator(z.object({ commentId: z.string().uuid() }))
+  .handler(async ({ data }) => {
+    const { email, role, permissions } = await requireConsoleDocAccess();
+    const meta = await getDocCommentMeta(data.commentId);
+    if (!meta) throw new Error("Not found");
+    assertConsoleDocKeyVisible(meta.docKey, role, permissions);
+    if (meta.authorEmail !== email && role !== "platform_owner") {
+      throw new Error("Only the author or platform owner can delete this comment.");
+    }
+    const deleted = await deleteDocComment(data.commentId);
+    return { deleted, docKey: meta.docKey };
   });
 
 /** Signed-in user sets or updates their own password (creates the Better Auth credential row if needed). */

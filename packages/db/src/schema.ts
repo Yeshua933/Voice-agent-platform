@@ -797,3 +797,52 @@ export const signupRequests = pgTable(
   },
   (t) => [uniqueIndex("signup_requests_token_idx").on(t.tokenHash), index("signup_requests_email_idx").on(t.email), index("signup_requests_ip_idx").on(t.ipHash, t.createdAt)],
 );
+
+/**
+ * Threaded comments and open questions on `/console/docs` documents. Keyed by canonical logical
+ * `doc_key` (stripping `.es.md` / `.en.md` / `.md`) so EN and ES pairs share one discussion thread.
+ * Platform-level table (not tenant data); visibility is enforced by console doc RBAC.
+ */
+export const docComments = pgTable(
+  "doc_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    docKey: text("doc_key").notNull(),
+    sourceDocId: text("source_doc_id").notNull(),
+    /** "question" or "comment". */
+    kind: text("kind").notNull().default("comment"),
+    sectionRef: text("section_ref"),
+    body: text("body").notNull(),
+    authorEmail: text("author_email").notNull(),
+    authorName: text("author_name").notNull(),
+    authorRole: text("author_role").notNull(),
+    /** "open" or "resolved". */
+    status: text("status").notNull().default("open"),
+    resolutionNote: text("resolution_note"),
+    resolvedBy: text("resolved_by"),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("doc_comments_key_status_idx").on(t.docKey, t.status, t.createdAt),
+    index("doc_comments_status_idx").on(t.status, t.createdAt),
+  ],
+);
+
+/** Replies nested under a `doc_comments` thread. */
+export const docCommentReplies = pgTable(
+  "doc_comment_replies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    commentId: uuid("comment_id")
+      .notNull()
+      .references(() => docComments.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    authorEmail: text("author_email").notNull(),
+    authorName: text("author_name").notNull(),
+    authorRole: text("author_role").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("doc_comment_replies_comment_idx").on(t.commentId, t.createdAt)],
+);

@@ -2,8 +2,10 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect } from "react";
 import { z } from "zod";
+import { DocCommentsPanel } from "../../components/docs/doc-comments-panel";
 import { DocViewer } from "../../components/docs/doc-viewer";
 import { useRegisterScreenContext } from "../../lib/assistant-context";
+import { canonicalDocKey } from "../../lib/doc-keys";
 import { currentLocale } from "../../lib/i18n";
 import { docsMessages as m } from "../../messages/docs";
 import { getConsoleDoc, getConsoleDocsBundle } from "../../server/fns";
@@ -76,6 +78,9 @@ function ConsoleDocsPage() {
     [queryClient],
   );
 
+  const commentCounts = bundle.data?.commentCounts;
+  const activeOpenComments = detail.data && commentCounts ? (commentCounts[canonicalDocKey(detail.data.id)]?.open ?? 0) : 0;
+
   useRegisterScreenContext(
     {
       layout: "filterable-docs-hub",
@@ -84,9 +89,10 @@ function ConsoleDocsPage() {
         totalDocs: docs.length,
         activeLanguage: detail.data?.language ?? initialLanguage,
         activeCategory: detail.data?.category ?? null,
+        activeOpenComments,
       },
     },
-    [docs.length, detail.data?.id, detail.data?.title, detail.data?.language, detail.data?.category, initialLanguage],
+    [docs.length, detail.data?.id, detail.data?.title, detail.data?.language, detail.data?.category, initialLanguage, activeOpenComments],
   );
 
   return (
@@ -101,6 +107,18 @@ function ConsoleDocsPage() {
       fetching={detail.isFetching && detail.isPlaceholderData}
       grouped
       initialLanguage={initialLanguage}
+      commentCounts={commentCounts}
+      footer={
+        detail.data ? (
+          <DocCommentsPanel
+            docId={detail.data.id}
+            markdown={detail.data.markdown}
+            viewerEmail={bundle.data?.viewer.email}
+            viewerRole={bundle.data?.viewer.role}
+            onCountsChanged={() => void queryClient.invalidateQueries({ queryKey: ["console-docs-bundle", initialLanguage] })}
+          />
+        ) : null
+      }
       onSelect={(id) => void navigate({ search: { doc: id } })}
       onPrefetch={prefetchDoc}
       testId="console-docs"
