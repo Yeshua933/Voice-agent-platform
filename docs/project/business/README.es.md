@@ -1,7 +1,7 @@
 ---
 lang: es
 translated_from: business/README.md
-source_hash: 8f9d74f6
+source_hash: 0e1ab801
 index: false
 ---
 
@@ -60,6 +60,8 @@ La tabla dirige a cada dominio comercial, de marca y de producto dentro de este 
 
 | Tema | Nota dueña |
 |---|---|
+| Cómo elegir los precios de paquetes, niveles, excedentes y complementos | [Cómo elegir los precios correctos de los paquetes](choosing-package-prices.md) |
+| Comparativa de competidores de recepcionistas IA en México y Estados Unidos | [Competencia en México y Estados Unidos](competition-mexico-and-us.md) |
 | Oferta de producto, costo contra valor, guiones de video y guía de presentación de Hoteles Brisa Nopal | [Presentación a clientes y oferta](../marketing/client-presentation-and-offering.md) |
 | Selección de nombre bilingüe para México y Estados Unidos, tema visual y dominio | [Nombre, marca y dominios](../design/naming-and-domains.md) |
 | Capacidades actuales en producción y límites de Fase 1 | [Resumen de la plataforma](../product/platform-overview.md) |

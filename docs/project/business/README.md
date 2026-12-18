@@ -53,6 +53,8 @@ The table below routes to each related commercial, branding, and product domain 
 
 | Topic | Owner note |
 |---|---|
+| How to choose monthly package prices, tiers, overages, and add-ons | [How to choose the right package prices](choosing-package-prices.md) |
+| Side-by-side AI receptionist competitors in Mexico and the United States | [Competition in Mexico and the United States](competition-mexico-and-us.md) |
 | Product offering, cost vs. value, marketing video scripts, and Hoteles Brisa Nopal presentation guide | [Client presentation and offering](../marketing/client-presentation-and-offering.md) |
 | Bilingual US and Mexico brand naming, visual theme, and domain selection effort | [Naming, branding, and domains](../design/naming-and-domains.md) |
 | Live product capabilities and Phase 1 scope boundaries | [Platform overview](../product/platform-overview.md) |
