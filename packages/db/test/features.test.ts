@@ -29,6 +29,7 @@ describe("feature switches", () => {
     assert.equal(states.scoring, true);
     assert.equal(states["scoring.ai_reviewer"], false, "AI reviewer waits for gate D4");
     assert.equal(states.branding, false);
+    assert.equal(states.ai_assistant, false, "AI screen assistant is off by default for client businesses");
     assert.equal(await isEnabled(pool, FUMIFASTER_TENANT_ID, "tools.unknown"), false, "unknown keys read as off");
   });
 

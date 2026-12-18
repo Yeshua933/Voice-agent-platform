@@ -1,5 +1,5 @@
 // Reusable Markdown <-> HTML documentation viewer used by both `/help` and `/console/docs`.
-import { Check, ChevronDown, ChevronRight, Code2, Copy, Download, Eye, FileText, Printer, Search, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronRight, Code2, Copy, Download, Eye, FileText, Info, Printer, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { countDocsByCategory, filterDocs, type DocLanguageFilter } from "../../lib/docs-filter";
 import { cn } from "../../lib/utils";
@@ -32,6 +32,7 @@ export function DocViewer({
   activeDoc,
   loading,
   grouped = false,
+  initialLanguage,
   onSelect,
   testId,
 }: {
@@ -43,11 +44,13 @@ export function DocViewer({
   activeDoc: DocDetail | null | undefined;
   loading: boolean;
   grouped?: boolean;
+  initialLanguage?: DocLanguageFilter;
   onSelect: (id: string) => void;
   testId: string;
 }) {
+  const defaultLang: DocLanguageFilter = grouped ? (initialLanguage ?? "en") : "all";
   const [query, setQuery] = useState("");
-  const [langFilter, setLangFilter] = useState<DocLanguageFilter>(grouped ? "en" : "all");
+  const [langFilter, setLangFilter] = useState<DocLanguageFilter>(defaultLang);
   const [selectedDomains, setSelectedDomains] = useState<DocCategory[]>([]);
   const [mode, setMode] = useState<"html" | "markdown">("html");
   const [copied, setCopied] = useState(false);
@@ -71,31 +74,33 @@ export function DocViewer({
   const clearFilters = () => {
     setQuery("");
     setSelectedDomains([]);
-    setLangFilter(grouped ? "en" : "all");
+    setLangFilter(defaultLang);
   };
 
-  const langCounts = useMemo(() => {
-    let en = 0;
-    let es = 0;
-    for (const d of docs) {
-      if (d.language === "es") es++;
-      else en++;
-    }
-    return { en, es, all: docs.length };
-  }, [docs]);
+  const useFallback = grouped && langFilter === "es";
 
-  const domainCounts = useMemo(() => countDocsByCategory(docs, langFilter), [docs, langFilter]);
+  const langCounts = useMemo(() => {
+    const en = filterDocs(docs, { language: "en" }).length;
+    const es = filterDocs(docs, { language: "es", fallbackToCanonical: grouped }).length;
+    const hasEs = docs.some((d) => d.language === "es");
+    return { en, es, all: docs.length, hasEs };
+  }, [docs, grouped]);
+
+  const domainCounts = useMemo(
+    () => countDocsByCategory(docs, langFilter, { fallbackToCanonical: useFallback }),
+    [docs, langFilter, useFallback],
+  );
   const availableDomains = useMemo(
     () => CATEGORY_ORDER.filter((cat) => (domainCounts[cat] ?? 0) > 0),
     [domainCounts],
   );
 
   const filtered = useMemo(
-    () => filterDocs(docs, { query, language: langFilter, categories: selectedDomains }),
-    [docs, langFilter, query, selectedDomains],
+    () => filterDocs(docs, { query, language: langFilter, categories: selectedDomains, fallbackToCanonical: useFallback }),
+    [docs, langFilter, query, selectedDomains, useFallback],
   );
 
-  const hasActiveFilters = query.trim().length > 0 || selectedDomains.length > 0 || (grouped && langFilter !== "en");
+  const hasActiveFilters = query.trim().length > 0 || selectedDomains.length > 0 || (grouped && langFilter !== defaultLang);
 
   const sections = useMemo(() => {
     if (!grouped) return [{ category: "customer_help" as DocCategory, items: filtered }];
@@ -151,7 +156,7 @@ export function DocViewer({
             />
           </div>
 
-          {grouped && langCounts.es > 0 && (
+          {grouped && langCounts.hasEs && (
             <div
               className="grid grid-cols-3 rounded-md border border-border bg-muted/40 p-0.5 text-xs font-medium"
               role="group"
@@ -295,6 +300,23 @@ export function DocViewer({
                                       {m.langBadge[doc.language]}
                                     </span>
                                   )}
+                                  {useFallback && doc.language === "en" && (
+                                    <span
+                                      className="mt-0.5 shrink-0 rounded border border-border bg-muted/60 px-1 py-0.5 text-[10px] font-medium text-muted-foreground"
+                                      data-testid={`doc-fallback-badge-${doc.id}`}
+                                    >
+                                      {m.fallbackBadge}
+                                    </span>
+                                  )}
+                                  {doc.translationStatus === "stale" && (
+                                    <span
+                                      className="mt-0.5 shrink-0 rounded bg-amber-500/15 px-1 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400"
+                                      title={m.staleBadge}
+                                      data-testid={`doc-stale-badge-${doc.id}`}
+                                    >
+                                      !
+                                    </span>
+                                  )}
                                 </button>
                               </li>
                             );
@@ -340,8 +362,17 @@ export function DocViewer({
                       className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/15"
                       data-testid="doc-switch-paired-lang"
                     >
-                      {activeDoc.language === "es" ? "Read in English" : "Leer en español"}
+                      {activeDoc.language === "es" ? m.switchToEn : m.switchToEs}
                     </button>
+                  )}
+                  {activeDoc.translationStatus === "stale" && (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400"
+                      data-testid="doc-stale-pill"
+                    >
+                      <AlertTriangle className="size-3" aria-hidden />
+                      {m.staleBadge}
+                    </span>
                   )}
                   <span className="truncate text-xs text-muted-foreground">{activeDoc.pathLabel}</span>
                 </div>
@@ -385,6 +416,26 @@ export function DocViewer({
                   </Button>
                 </div>
               </div>
+
+              {useFallback && activeDoc.language === "en" && !activeDoc.pairedDocId && (
+                <div
+                  className="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
+                  data-testid="doc-fallback-notice"
+                >
+                  <Info className="size-4 shrink-0" aria-hidden />
+                  <span>{m.fallbackNotice}</span>
+                </div>
+              )}
+
+              {activeDoc.translationStatus === "stale" && (
+                <div
+                  className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300"
+                  data-testid="doc-stale-notice"
+                >
+                  <AlertTriangle className="size-4 shrink-0" aria-hidden />
+                  <span>{m.staleNotice}</span>
+                </div>
+              )}
 
               {mode === "html" ? (
                 <article

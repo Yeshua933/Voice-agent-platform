@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { DocViewer } from "../../components/docs/doc-viewer";
+import { useRegisterScreenContext } from "../../lib/assistant-context";
+import { currentLocale } from "../../lib/i18n";
 import { docsMessages as m } from "../../messages/docs";
 import { getConsoleDoc, getConsoleDocs } from "../../server/fns";
 
@@ -17,14 +19,30 @@ export const Route = createFileRoute("/_app/console/docs")({
 function ConsoleDocsPage() {
   const { doc } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
+  const initialLanguage = currentLocale().startsWith("es") ? "es" : "en";
   const list = useQuery({ queryKey: ["console-docs"], queryFn: () => getConsoleDocs() });
   const docs = list.data ?? [];
-  const activeId = doc && docs.some((d) => d.id === doc) ? doc : docs[0]?.id;
+  const defaultDocId =
+    docs.find((d) => d.language === initialLanguage)?.id ?? docs[0]?.id;
+  const activeId = doc && docs.some((d) => d.id === doc) ? doc : defaultDocId;
   const detail = useQuery({
     queryKey: ["console-doc", activeId],
     queryFn: () => (activeId ? getConsoleDoc({ data: { id: activeId } }) : null),
     enabled: Boolean(activeId),
   });
+
+  useRegisterScreenContext(
+    {
+      layout: "filterable-docs-hub",
+      selectedEntity: detail.data ? { kind: "doc", id: detail.data.id, label: detail.data.title } : null,
+      summary: {
+        totalDocs: docs.length,
+        activeLanguage: detail.data?.language ?? initialLanguage,
+        activeCategory: detail.data?.category ?? null,
+      },
+    },
+    [docs.length, detail.data?.id, detail.data?.title, detail.data?.language, detail.data?.category, initialLanguage],
+  );
 
   return (
     <DocViewer
@@ -36,6 +54,7 @@ function ConsoleDocsPage() {
       activeDoc={detail.data}
       loading={list.isLoading || detail.isLoading}
       grouped
+      initialLanguage={initialLanguage}
       onSelect={(id) => void navigate({ search: { doc: id } })}
       testId="console-docs"
     />

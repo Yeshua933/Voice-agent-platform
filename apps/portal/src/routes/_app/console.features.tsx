@@ -9,6 +9,7 @@ import { Label } from "../../components/ui/label";
 import { Switch } from "../../components/ui/switch";
 import { TBody, THead, Table, Td, Th, Tr } from "../../components/ui/table";
 import { toast } from "../../components/ui/toaster";
+import { useRegisterScreenContext } from "../../lib/assistant-context";
 import { accessMessages, consoleMessages } from "../../messages/console";
 import { getFeatureCatalog, getFeatureRollout, setBusinessFeature, setFeatureKillSwitch } from "../../server/fns";
 
@@ -27,6 +28,21 @@ function Features() {
   const [killing, setKilling] = useState<Feature | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["console"] });
   const data = query.data;
+
+  useRegisterScreenContext(
+    data
+      ? {
+          layout: open ? "catalog-table-with-rollout-drawer" : "catalog-table",
+          selectedEntity: open ? { kind: "feature", id: open.key, label: open.name } : null,
+          summary: {
+            totalFeatures: data.features.length,
+            aiAssistantOn: data.features.find((x) => x.key === "ai_assistant")?.on_count ?? 0,
+            aiAssistantDefaultOn: data.features.find((x) => x.key === "ai_assistant")?.default_enabled ?? false,
+          },
+        }
+      : null,
+    [data, open],
+  );
   return (
     <section className="space-y-4">
       <div>

@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, createFileRoute, redirect, useLocation, useRouter } from "@tanstack/react-router";
-import { ChevronRight, Menu, Search } from "lucide-react";
+import { ChevronRight, Menu, Search, Sparkles } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState } from "react";
+import { AssistantDrawer, useAssistantShortcut } from "../components/assistant/assistant-drawer";
 import { CommandMenu, useCommandShortcut } from "../components/shell/command-menu";
 import { canAny, crumbsFor, homeFor } from "../components/shell/nav";
 import { BrandStyle } from "../components/shell/branding";
@@ -9,8 +10,10 @@ import { SidebarContent } from "../components/shell/sidebar";
 import { NotificationsMenu, UserMenu } from "../components/shell/user-menu";
 import { Button } from "../components/ui/button";
 import { DialogTitle, Sheet, SheetContent } from "../components/ui/dialog";
+import { AssistantScreenProvider } from "../lib/assistant-context";
 import { formatMxn } from "../lib/money";
 import { cn } from "../lib/utils";
+import { assistantMessages as am } from "../messages/assistant";
 import { layoutMessages as m } from "../messages/layout";
 import { getShell, setActiveBusiness, setMyLanguage, stopViewingAs } from "../server/fns";
 import { currentLocale, fmt, type Locale } from "../lib/i18n";
@@ -42,8 +45,13 @@ function AppLayout() {
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   useCommandShortcut(useCallback((fn) => setSearchOpen(fn), []));
+  useAssistantShortcut(
+    useCallback(() => setAssistantOpen((o) => !o), []),
+    shell.assistant.enabled,
+  );
 
   useEffect(() => {
     try {
@@ -112,7 +120,8 @@ function AppLayout() {
           : null;
 
   return (
-    <div className="flex min-h-dvh bg-background">
+    <AssistantScreenProvider>
+      <div className="flex min-h-dvh bg-background">
       {shell.chrome.accent && !inConsole && <BrandStyle accent={shell.chrome.accent} />}
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:shadow-md">
         {m.skipToContent}
@@ -164,6 +173,27 @@ function AppLayout() {
               <span className="hidden flex-1 text-left sm:inline">{m.search.button}…</span>
               <kbd className="hidden rounded border border-border bg-muted px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
             </button>
+            {shell.assistant.enabled && (
+              <button
+                type="button"
+                onClick={() => setAssistantOpen((o) => !o)}
+                className={cn(
+                  "flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm shadow-sm transition-colors",
+                  assistantOpen
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-input bg-surface text-foreground hover:bg-accent",
+                )}
+                aria-label={am.button}
+                aria-expanded={assistantOpen}
+                data-testid="assistant-trigger"
+              >
+                <Sparkles className="size-3.5" aria-hidden />
+                <span className="hidden md:inline">{am.button}</span>
+                <kbd className={cn("hidden rounded border px-1 font-sans text-[10px] lg:inline", assistantOpen ? "border-primary-foreground/30 bg-primary-foreground/15" : "border-border bg-muted text-muted-foreground")}>
+                  {am.shortcut}
+                </kbd>
+              </button>
+            )}
             <div
               className="inline-flex h-8 items-center rounded-md border border-input bg-surface p-0.5 text-xs font-medium"
               role="group"
@@ -223,7 +253,9 @@ function AppLayout() {
       </div>
 
       <CommandMenu shell={shell} open={searchOpen} onOpenChange={setSearchOpen} />
+      {shell.assistant.enabled && <AssistantDrawer shell={shell} open={assistantOpen} onOpenChange={setAssistantOpen} />}
     </div>
+    </AssistantScreenProvider>
   );
 }
 

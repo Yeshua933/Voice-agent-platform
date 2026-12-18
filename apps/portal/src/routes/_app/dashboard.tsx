@@ -14,6 +14,7 @@ import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Switch } from "../../components/ui/switch";
 import { toast } from "../../components/ui/toaster";
+import { useRegisterScreenContext } from "../../lib/assistant-context";
 import { fmt } from "../../lib/i18n";
 import { useLiveInvalidation } from "../../lib/live";
 import { cn } from "../../lib/utils";
@@ -448,6 +449,30 @@ function ClientDashboard() {
     refetchInterval: 30_000,
   });
 
+  const d = query.data;
+  useRegisterScreenContext(
+    d
+      ? {
+          layout: "configurable-widget-grid",
+          preset: d.config.preset,
+          visibleWidgets: d.config.widgets,
+          summary: {
+            business: d.tenant.name,
+            liveNow: d.kpis.liveNow,
+            callsToday: d.kpis.callsToday,
+            openFollowUps: d.kpis.openFollowUps,
+            openQuestions: d.kpis.openQuestions,
+            publishedVersion: d.agentStatus?.publishedVersion ?? null,
+            faqCount: d.agentStatus?.faqCount ?? null,
+          },
+          visibleActions: d.can.customize
+            ? ["switch-preset", "reorder-widgets", "edit-highlights", "open-calls", "open-follow-ups"]
+            : ["inspect-kpis", "open-calls"],
+        }
+      : null,
+    [d],
+  );
+
   if (query.isLoading) return <p className="text-sm text-muted-foreground">{m.loading}</p>;
   if (query.isError) {
     return (
@@ -456,7 +481,6 @@ function ClientDashboard() {
       </Card>
     );
   }
-  const d = query.data;
   if (!d) return null;
 
   const renderWidget = (key: DashboardWidgetKey) => {

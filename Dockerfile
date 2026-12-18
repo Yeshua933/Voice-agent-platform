@@ -6,6 +6,7 @@ COPY package.json package-lock.json ./
 COPY apps/agent/package.json apps/agent/
 COPY apps/portal/package.json apps/portal/
 COPY apps/worker/package.json apps/worker/
+COPY packages/agent-ui/package.json packages/agent-ui/
 COPY packages/billing/package.json packages/billing/
 COPY packages/context/package.json packages/context/
 COPY packages/db/package.json packages/db/

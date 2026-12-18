@@ -16,6 +16,9 @@ import { loadDashboard, saveDashboard } from "./dashboard";
 import { listConsoleDocs, listHelpDocs, readConsoleDoc, readHelpDoc } from "./docs";
 import { assignees, earlierCalls, listFollowUps, updateFollowUp } from "./follow-ups";
 import { BUSINESS_ROLES, PLATFORM_ROLES, ROLE_LABELS, type BusinessPermission, type PlatformPermission } from "../lib/access";
+import { assistantActionProposalSchema, assistantMessageSchema, resolveAssistantAccess, screenContextSchema } from "../lib/assistant-types";
+import { assistantConfigFromEnv, runAssistantTurn } from "./assistant";
+import { executeConfirmedAction } from "./assistant-tools";
 import { readableCallTenant } from "./guard";
 import { compPlan, listPlans, savePlan, subscriptionFor } from "./plans";
 import { PROVIDER_CHECKS, acknowledge, costGuardView, openAlerts, saveSettings, setProviderCheck } from "./cost-guard";
@@ -59,6 +62,12 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
   const me = await currentUser(getRequest());
   if (!me) return null;
   const language = await languageFor(me);
+  const assistantAccess = resolveAssistantAccess({
+    platformRole: me.platformRole,
+    features: me.features,
+    hasActiveBusiness: Boolean(me.active),
+  });
+  const assistantCfg = assistantConfigFromEnv();
   return {
     locale: language.locale,
     personLocale: language.personLocale,
@@ -71,6 +80,11 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     active: me.active,
     features: me.features,
     chrome: me.chrome,
+    assistant: {
+      ...assistantAccess,
+      provider: assistantCfg.provider,
+      model: assistantCfg.provider === "openai" ? assistantCfg.model : "local-copilot",
+    },
   };
 });
 
@@ -1629,4 +1643,29 @@ export const setMyPassword = createServerFn({ method: "POST" })
       client.release();
     }
     return { ok: true };
+  });
+
+// ---- Agent-first screen-aware assistant (owner on by default; clients require `ai_assistant` feature switch).
+
+export const askAssistant = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      messages: z.array(assistantMessageSchema).min(1).max(16),
+      screen: screenContextSchema,
+    }),
+  )
+  .handler(async ({ data }) => {
+    const me = await currentUser(getRequest());
+    if (!me) throw new Error("Sign in first");
+    const { locale } = await languageFor(me);
+    return runAssistantTurn({ me, messages: data.messages, screen: data.screen, locale });
+  });
+
+export const confirmAssistantAction = createServerFn({ method: "POST" })
+  .validator(z.object({ proposal: assistantActionProposalSchema }))
+  .handler(async ({ data }) => {
+    const me = await currentUser(getRequest());
+    if (!me) throw new Error("Sign in first");
+    const { locale } = await languageFor(me);
+    return executeConfirmedAction(me, data.proposal, locale);
   });

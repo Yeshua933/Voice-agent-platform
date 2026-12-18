@@ -27,6 +27,7 @@
     "db:seed-roles": "npm run seed-roles -w @vap/db",
     "worker": "npm run dev -w @vap/worker",
     "docs:sync": "node scripts/sync-vault-docs.mjs",
+    "docs:translate": "node scripts/translate-docs.mjs",
     "test:e2e": "npm run test:e2e -w @vap/portal"
   }
 }
