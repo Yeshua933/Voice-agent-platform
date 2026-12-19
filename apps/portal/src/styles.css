@@ -139,6 +139,9 @@
   font-size: 0.9375rem;
   line-height: 1.65;
   color: var(--foreground);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 .doc-prose h1 {
   font-size: 1.5rem;
@@ -189,6 +192,7 @@
 .doc-prose a {
   color: var(--primary);
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 .doc-prose a:hover {
   text-decoration: underline;
@@ -199,9 +203,12 @@
   background: var(--muted);
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .doc-prose .doc-code-block {
   margin: 0.9rem 0;
+  max-width: 100%;
 }
 .doc-prose .doc-code-lang {
   font-size: 0.72rem;
@@ -213,13 +220,17 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.85rem;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   font-size: 0.82rem;
   line-height: 1.5;
 }
 .doc-prose pre code {
   background: transparent;
   padding: 0;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .doc-prose blockquote {
   border-left: 3px solid var(--border);
@@ -227,7 +238,9 @@
   color: var(--muted-foreground);
 }
 .doc-prose .doc-table-wrap {
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   margin: 0.9rem 0;
 }
 .doc-prose table {

@@ -309,9 +309,9 @@ export function wrapStandaloneHtml(
     li.doc-task { list-style: none; margin-left: -1.2rem; display: flex; gap: 0.5rem; }
     a { color: #2563eb; text-decoration: none; }
     a:hover { text-decoration: underline; }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; background: #f1f5f9; padding: 0.1rem 0.35rem; border-radius: 4px; }
-    pre { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.9rem; overflow-x: auto; }
-    pre code { background: transparent; padding: 0; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; background: #f1f5f9; padding: 0.1rem 0.35rem; border-radius: 4px; overflow-wrap: anywhere; word-break: break-word; }
+    pre { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.9rem; overflow-x: auto; max-width: 100%; }
+    pre code { background: transparent; padding: 0; overflow-wrap: normal; word-break: normal; }
     .doc-code-lang { font-size: 0.75rem; color: #64748b; margin-bottom: 0.25rem; }
     blockquote { border-left: 3px solid #cbd5e1; padding: 0.25rem 1rem; color: #475569; margin-left: 0; }
     .doc-table-wrap { overflow-x: auto; margin: 1rem 0; }
