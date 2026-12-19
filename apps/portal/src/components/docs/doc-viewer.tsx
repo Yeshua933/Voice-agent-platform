@@ -39,7 +39,6 @@ import {
   FileText,
   Folder,
   FolderOpen,
-  HelpCircle,
   Info,
   List,
   MessageSquare,
@@ -358,20 +357,11 @@ export function DocViewer({
     if (!feedback || feedback.open <= 0) return null;
     return (
       <span
-        className={cn(
-          "mt-0.5 inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[10px] font-medium tabular-nums",
-          feedback.openQuestions > 0
-            ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
-            : "bg-primary/10 text-primary",
-        )}
+        className="mt-0.5 inline-flex shrink-0 items-center gap-0.5 rounded bg-primary/10 px-1 py-0.5 text-[10px] font-medium tabular-nums text-primary"
         title={m.comments.openBadge(feedback.open)}
         data-testid={`doc-comments-badge-${doc.id}`}
       >
-        {feedback.openQuestions > 0 ? (
-          <HelpCircle className="size-2.5" aria-hidden />
-        ) : (
-          <MessageSquare className="size-2.5" aria-hidden />
-        )}
+        <MessageSquare className="size-2.5" aria-hidden />
         {feedback.open}
       </span>
     );
