@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — Improved `/console/docs` comments & questions UI and UX
+
+- Upgraded `DocCommentsPanel` (`apps/portal/src/components/docs/doc-comments-panel.tsx`, `routes/_app/console.docs.tsx`, `messages/docs.ts`):
+  - Localized author role badges via `layoutMessages.roles` (fixing English-only role labels in Spanish mode) with role-tinted initials avatars and relative timestamps (`Just now`, `5m ago`, `hace 5 min` with full date tooltip).
+  - Replaced the always-tall composer with a progressive, mobile-friendly card that expands smoothly on focus (`Ctrl/⌘ + Enter` submit, `Escape` collapse, character counter near limit).
+  - Upgraded thread cards with color-coded left accents (amber for open questions, primary for open comments, emerald for resolved), clickable **`§ Section` jump links** that scroll straight to the referenced heading in the document, structured nested reply timelines with mini avatars, multi-line auto-focused reply composers, optional Question/Comment filter pills, pulsing loading skeletons, an "All caught up" empty state linking to resolved threads, and a dedicated mobile-friendly action footer with **2-step inline Delete confirmation**.
+
 ## 2026-12-18 — Mobile-first `/console/docs` & `/help` with `docs-hub` structure parity in `@vap/docs-portal`
 
 - Extended `@vap/docs-portal` (`packages/docs-portal/src/types.ts`, `tree.ts`, `server.ts`) and `@vap/context` (`extractDocHeadingAnchors`) with `baseId`, `subfolders`, `isFolderIndex`, `readingMinutes`, H2/H3 anchor `headings`, and reusable tree/Core Spine/breadcrumb/Prev-Next helpers so every app using `@vap/docs-portal` shares the same structure.
