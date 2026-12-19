@@ -105,9 +105,9 @@ describe("@vap/docs-portal reusable engine", () => {
     assert.equal(help.readGuide("../finance/billing", "en-US"), null);
 
     const sampleDocs = [
-      { id: "a.md", title: "A", category: "p", source: "v", language: "en" as const, pairedDocId: "a.es.md", pathLabel: "a.md", excerpt: "" },
-      { id: "a.es.md", title: "A ES", category: "p", source: "v", language: "es" as const, pairedDocId: "a.md", pathLabel: "a.es.md", excerpt: "" },
-      { id: "only-en.md", title: "Only EN", category: "f", source: "v", language: "en" as const, pairedDocId: null, pathLabel: "only-en.md", excerpt: "" },
+      { id: "a.md", baseId: "a", title: "A", category: "p", source: "v", language: "en" as const, pairedDocId: "a.es.md", subfolders: [], isFolderIndex: false, readingMinutes: 1, pathLabel: "a.md", excerpt: "" },
+      { id: "a.es.md", baseId: "a", title: "A ES", category: "p", source: "v", language: "es" as const, pairedDocId: "a.md", subfolders: [], isFolderIndex: false, readingMinutes: 1, pathLabel: "a.es.md", excerpt: "" },
+      { id: "only-en.md", baseId: "only-en", title: "Only EN", category: "f", source: "v", language: "en" as const, pairedDocId: null, subfolders: [], isFolderIndex: false, readingMinutes: 1, pathLabel: "only-en.md", excerpt: "" },
     ];
     const esFallback = filterDocs(sampleDocs, { language: "es", fallbackToCanonical: true });
     assert.deepEqual(esFallback.map((d) => d.id), ["a.es.md", "only-en.md"]);

@@ -28,11 +28,13 @@ export {
 } from "./dashboard.js";
 export {
   escapeHtml,
+  extractDocHeadingAnchors,
   extractDocTitle,
   markdownToHtml,
   renderStandaloneHtml,
   stripFrontmatter,
   wrapStandaloneHtml,
+  type DocHeadingAnchor,
   type MarkdownRenderOptions,
 } from "./markdown.js";
 export { fumifaster } from "./fumifaster.js";
