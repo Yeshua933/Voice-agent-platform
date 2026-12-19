@@ -115,6 +115,7 @@ function ConsoleDocsPage() {
           <DocCommentsPanel
             docId={detail.data.id}
             markdown={detail.data.markdown}
+            headings={detail.data.headings}
             viewerEmail={bundle.data?.viewer.email}
             viewerRole={bundle.data?.viewer.role}
             onCountsChanged={() => void queryClient.invalidateQueries({ queryKey: ["console-docs-bundle", initialLanguage] })}
