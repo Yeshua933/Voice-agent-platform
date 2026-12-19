@@ -812,7 +812,7 @@ export function DocViewer({
   );
 
   return (
-    <section className="space-y-3 sm:space-y-4" data-testid={testId}>
+    <section className="min-w-0 max-w-full space-y-3 sm:space-y-4" data-testid={testId}>
       {/* Compact mobile-first header; verbose sync hint hidden on narrow phones so the doc starts above the fold */}
       <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-3">
         <div className="min-w-0 flex-1">
@@ -842,8 +842,8 @@ export function DocViewer({
         </Button>
       </div>
 
-      {/* Mobile-first compact sticky navigation & filters trigger bar (< lg) — zero filter wall above the doc */}
-      <div className="sticky top-0 z-20 -mx-1 space-y-1.5 bg-background/95 px-1 py-1.5 backdrop-blur lg:hidden">
+      {/* Mobile-first compact sticky navigation & filters trigger bar (< lg) — sticks right below h-14 app header */}
+      <div className="sticky top-14 z-20 space-y-1.5 bg-background/95 py-1.5 backdrop-blur lg:hidden">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -986,8 +986,8 @@ export function DocViewer({
         </div>
       )}
 
-      {/* Main layout: document only on mobile; collapsible sidebar + document on desktop (>= lg) */}
-      <div className={cn("grid gap-4", sidebarCollapsed ? "grid-cols-1" : "lg:grid-cols-[17.5rem_minmax(0,1fr)]")}>
+      {/* Main layout: minmax(0,1fr) single column on mobile; collapsible sidebar + document on desktop (>= lg) */}
+      <div className={cn("grid min-w-0 grid-cols-1 gap-4", !sidebarCollapsed && "lg:grid-cols-[17.5rem_minmax(0,1fr)]")}>
         {!sidebarCollapsed && (
           <aside className="hidden space-y-2.5 lg:block" data-testid="docs-sidebar">
             {/* Compact Search + Filters popover trigger (matches docs-hub, zero wall of chips) */}
@@ -1055,7 +1055,7 @@ export function DocViewer({
           </aside>
         )}
 
-        <Card className="min-w-0 p-3.5 sm:p-6">
+        <Card className="min-w-0 max-w-full overflow-x-clip p-3.5 sm:p-6">
           {loading && !activeDoc ? (
             <p className="text-sm text-muted-foreground">{m.loading}</p>
           ) : !activeDoc ? (
@@ -1277,42 +1277,42 @@ export function DocViewer({
                   {(prevDoc || nextDoc) && (
                     <nav
                       aria-label="Document pagination"
-                      className="mt-8 grid gap-2.5 border-t border-border pt-4 sm:grid-cols-2 sm:gap-3"
+                      className="mt-8 grid min-w-0 grid-cols-1 gap-2.5 border-t border-border pt-4 sm:grid-cols-2 sm:gap-3"
                       data-testid="docs-prev-next"
                     >
-                      <div>
+                      <div className="min-w-0">
                         {prevDoc && (
                           <button
                             type="button"
                             onClick={() => selectDoc(prevDoc.id)}
                             onMouseEnter={() => onPrefetch?.(prevDoc.id)}
                             onFocus={() => onPrefetch?.(prevDoc.id)}
-                            className="group flex w-full flex-col items-start rounded-lg border border-border bg-surface p-3 text-left transition-colors hover:border-primary/50 hover:bg-muted/40"
+                            className="group flex w-full min-w-0 flex-col items-start rounded-lg border border-border bg-surface p-3 text-left transition-colors hover:border-primary/50 hover:bg-muted/40"
                             data-testid="docs-prev"
                           >
                             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground group-hover:text-primary">
                               <ArrowLeft className="size-3" aria-hidden />
                               {m.prevDoc}
                             </span>
-                            <span className="mt-0.5 line-clamp-1 text-sm font-medium text-foreground">{prevDoc.title}</span>
+                            <span className="mt-0.5 w-full truncate text-sm font-medium text-foreground">{prevDoc.title}</span>
                           </button>
                         )}
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         {nextDoc && (
                           <button
                             type="button"
                             onClick={() => selectDoc(nextDoc.id)}
                             onMouseEnter={() => onPrefetch?.(nextDoc.id)}
                             onFocus={() => onPrefetch?.(nextDoc.id)}
-                            className="group flex w-full flex-col items-end rounded-lg border border-border bg-surface p-3 text-right transition-colors hover:border-primary/50 hover:bg-muted/40"
+                            className="group flex w-full min-w-0 flex-col items-end rounded-lg border border-border bg-surface p-3 text-right transition-colors hover:border-primary/50 hover:bg-muted/40"
                             data-testid="docs-next"
                           >
                             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground group-hover:text-primary">
                               {m.nextDoc}
                               <ArrowRight className="size-3" aria-hidden />
                             </span>
-                            <span className="mt-0.5 line-clamp-1 text-sm font-medium text-foreground">{nextDoc.title}</span>
+                            <span className="mt-0.5 w-full truncate text-sm font-medium text-foreground">{nextDoc.title}</span>
                           </button>
                         )}
                       </div>

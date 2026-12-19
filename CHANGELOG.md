@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — Fix mobile horizontal overflow in `/console/docs` and `/help`
+
+- Fixed mobile horizontal overflow caused by long unbreakable inline `<code>` tokens (e.g. `twilio/us_local_inbound_voice,twilio/us_sip_interface_outbound`) and unconstrained CSS grid tracks on `< lg` viewports (`apps/portal/src/styles.css`, `apps/portal/src/components/docs/doc-viewer.tsx`, `apps/portal/src/routes/_app.tsx`, `packages/context/src/markdown.ts`):
+  - Added `overflow-wrap: anywhere; word-break: break-word` to inline `.doc-prose code` and links (resetting `pre code` to scroll cleanly inside `max-width: 100%; overflow-x: auto`).
+  - Added explicit `grid-cols-1` (`minmax(0, 1fr)`), `min-w-0`, and `overflow-x-clip` to the docs grid, `<Card>`, Prev/Next pagination cells, and `<main>` shell.
+  - Positioned the mobile sticky docs bar at `top-14` so it sticks cleanly below the `h-14` app header instead of tucking under it while scrolling.
+
 ## 2026-12-18 — Improved `/console/docs` comments & questions UI and UX
 
 - Upgraded `DocCommentsPanel` (`apps/portal/src/components/docs/doc-comments-panel.tsx`, `routes/_app/console.docs.tsx`, `messages/docs.ts`):
