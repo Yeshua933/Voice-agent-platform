@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18 — Unify questions and comments into a single Comments experience in `/console/docs`
+
+- Removed the separate Question vs. Comment toggle, separate open-questions badge, kind filter pills, and amber/blue badge split from `DocCommentsPanel`, `DocViewer`, and `messages/docs.ts` so every note or question is simply a unified **Comment / Comentario** with a tighter 1-input progressive composer.
+
 ## 2026-12-18 — Fix mobile horizontal overflow in `/console/docs` and `/help`
 
 - Fixed mobile horizontal overflow caused by long unbreakable inline `<code>` tokens (e.g. `twilio/us_local_inbound_voice,twilio/us_sip_interface_outbound`) and unconstrained CSS grid tracks on `< lg` viewports (`apps/portal/src/styles.css`, `apps/portal/src/components/docs/doc-viewer.tsx`, `apps/portal/src/routes/_app.tsx`, `packages/context/src/markdown.ts`):

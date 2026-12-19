@@ -1,4 +1,4 @@
-// Mobile-first threaded comments and questions panel for `/console/docs` documents.
+// Mobile-first unified threaded comments panel for `/console/docs` documents.
 // Threads are keyed by canonical doc key so English and Spanish versions share one discussion.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DocHeadingAnchor } from "@vap/docs-portal";
@@ -6,8 +6,6 @@ import {
   ArrowUpRight,
   CheckCircle2,
   CornerDownRight,
-  HelpCircle,
-  MessageSquare,
   RotateCcw,
   Send,
   Sparkles,
@@ -20,7 +18,7 @@ import { fmt } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
 import { docsMessages as m } from "../../messages/docs";
 import { layoutMessages } from "../../messages/layout";
-import type { DocCommentKind, DocCommentStatus, DocCommentThread } from "../../server/doc-comments";
+import type { DocCommentStatus, DocCommentThread } from "../../server/doc-comments";
 import {
   createDocCommentFn,
   deleteDocCommentFn,
@@ -33,7 +31,6 @@ import { Input } from "../ui/input";
 import { toast } from "../ui/toaster";
 
 type StatusTab = "open" | "resolved" | "all";
-type KindFilter = "all" | DocCommentKind;
 
 function authorInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -84,8 +81,6 @@ export function DocCommentsPanel({
   const docKey = canonicalDocKey(docId);
   const queryClient = useQueryClient();
   const [statusTab, setStatusTab] = useState<StatusTab>("open");
-  const [kindFilter, setKindFilter] = useState<KindFilter>("all");
-  const [kind, setKind] = useState<DocCommentKind>("question");
   const [sectionRef, setSectionRef] = useState("");
   const [body, setBody] = useState("");
   const [composerExpanded, setComposerExpanded] = useState(false);
@@ -122,34 +117,21 @@ export function DocCommentsPanel({
 
   const counts = useMemo(() => {
     let open = 0;
-    let openQuestions = 0;
     let resolved = 0;
     for (const t of threads) {
       if (t.status === "open") {
         open += 1;
-        if (t.kind === "question") openQuestions += 1;
       } else {
         resolved += 1;
       }
     }
-    return { open, openQuestions, resolved, all: threads.length };
+    return { open, resolved, all: threads.length };
   }, [threads]);
 
-  const statusThreads = useMemo(() => {
+  const visibleThreads = useMemo(() => {
     if (statusTab === "all") return threads;
     return threads.filter((t) => t.status === statusTab);
   }, [threads, statusTab]);
-
-  const hasBothKindsInTab = useMemo(() => {
-    const hasQ = statusThreads.some((t) => t.kind === "question");
-    const hasC = statusThreads.some((t) => t.kind === "comment");
-    return hasQ && hasC;
-  }, [statusThreads]);
-
-  const visibleThreads = useMemo(() => {
-    if (kindFilter === "all") return statusThreads;
-    return statusThreads.filter((t) => t.kind === kindFilter);
-  }, [statusThreads, kindFilter]);
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["doc-comments", docKey] });
@@ -161,7 +143,7 @@ export function DocCommentsPanel({
       createDocCommentFn({
         data: {
           docId,
-          kind,
+          kind: "comment",
           sectionRef: sectionRef || null,
           body,
         },
@@ -171,7 +153,6 @@ export function DocCommentsPanel({
       setSectionRef("");
       setComposerExpanded(false);
       setStatusTab("open");
-      setKindFilter("all");
       toast.success(m.comments.posted);
       refresh();
     },
@@ -239,16 +220,10 @@ export function DocCommentsPanel({
             <h2 className="text-base font-semibold tracking-tight text-foreground">{m.comments.heading}</h2>
             {counts.open > 0 && (
               <span
-                className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300"
+                className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary"
                 data-testid="doc-comments-open-badge"
               >
                 {m.comments.openBadge(counts.open)}
-              </span>
-            )}
-            {counts.openQuestions > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
-                <HelpCircle className="size-3" aria-hidden />
-                {m.comments.openQuestionsBadge(counts.openQuestions)}
               </span>
             )}
           </div>
@@ -265,10 +240,7 @@ export function DocCommentsPanel({
               <button
                 key={tab}
                 type="button"
-                onClick={() => {
-                  setStatusTab(tab);
-                  setKindFilter("all");
-                }}
+                onClick={() => setStatusTab(tab)}
                 className={cn(
                   "rounded-md px-2.5 py-1.5 text-center transition-all",
                   active ? "bg-surface text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
@@ -286,7 +258,7 @@ export function DocCommentsPanel({
         </div>
       </div>
 
-      {/* Progressive, mobile-friendly composer */}
+      {/* Unified progressive composer — single clean input, expands on focus */}
       <div
         className={cn(
           "rounded-xl border bg-surface transition-all",
@@ -297,70 +269,6 @@ export function DocCommentsPanel({
         data-testid="doc-comment-composer"
       >
         <div className="p-3">
-          {/* Kind pills + optional section selector */}
-          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-lg border border-border bg-muted/35 p-0.5 text-xs font-medium" role="group">
-              <button
-                type="button"
-                onClick={() => {
-                  setKind("question");
-                  setComposerExpanded(true);
-                  composerInputRef.current?.focus();
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 transition-all",
-                  kind === "question"
-                    ? "bg-amber-500/15 text-amber-800 shadow-2xs dark:text-amber-300"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-                aria-pressed={kind === "question"}
-                data-testid="doc-comment-kind-question"
-              >
-                <HelpCircle className="size-3.5" aria-hidden />
-                {m.comments.kinds.question}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setKind("comment");
-                  setComposerExpanded(true);
-                  composerInputRef.current?.focus();
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 transition-all",
-                  kind === "comment"
-                    ? "bg-primary/15 text-primary shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-                aria-pressed={kind === "comment"}
-                data-testid="doc-comment-kind-comment"
-              >
-                <MessageSquare className="size-3.5" aria-hidden />
-                {m.comments.kinds.comment}
-              </button>
-            </div>
-
-            {headings.length > 0 && (
-              <select
-                value={sectionRef}
-                onChange={(e) => {
-                  setSectionRef(e.target.value);
-                  setComposerExpanded(true);
-                }}
-                className="w-full max-w-full rounded-lg border border-border bg-muted/25 px-2.5 py-1.5 text-xs text-foreground transition-colors hover:bg-muted/45 focus:border-primary/50 focus:outline-none sm:w-auto sm:max-w-[16rem]"
-                aria-label={m.comments.sectionLabel}
-                data-testid="doc-comment-section"
-              >
-                <option value="">{m.comments.sectionGeneral}</option>
-                {headings.map((h) => (
-                  <option key={h} value={h}>
-                    § {h}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-
           <textarea
             ref={composerInputRef}
             value={body}
@@ -377,22 +285,39 @@ export function DocCommentsPanel({
             }}
             rows={isExpanded ? 3 : 1}
             maxLength={2000}
-            placeholder={kind === "question" ? m.comments.placeholderQuestion : m.comments.placeholderComment}
+            placeholder={m.comments.placeholderComment}
             className="w-full resize-y rounded-lg border border-border/80 bg-muted/20 px-3 py-2 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground transition-colors focus:border-primary/50 focus:bg-surface focus:outline-none"
             data-testid="doc-comment-input"
           />
 
           {isExpanded && (
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                <span className="hidden sm:inline">{m.comments.shortcutHint}</span>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                {headings.length > 0 && (
+                  <select
+                    value={sectionRef}
+                    onChange={(e) => setSectionRef(e.target.value)}
+                    className="w-full max-w-full rounded-lg border border-border bg-muted/25 px-2.5 py-1.5 text-xs text-foreground transition-colors hover:bg-muted/45 focus:border-primary/50 focus:outline-none sm:w-auto sm:max-w-[16rem]"
+                    aria-label={m.comments.sectionLabel}
+                    data-testid="doc-comment-section"
+                  >
+                    <option value="">{m.comments.sectionGeneral}</option>
+                    {headings.map((h) => (
+                      <option key={h} value={h}>
+                        § {h}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <span className="hidden text-[11px] text-muted-foreground sm:inline">{m.comments.shortcutHint}</span>
                 {body.length > 1500 && (
-                  <span className={cn("tabular-nums", body.length >= 1950 && "font-medium text-amber-600")}>
+                  <span className={cn("text-[11px] tabular-nums text-muted-foreground", body.length >= 1950 && "font-medium text-amber-600")}>
                     {body.length}/2000
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5">
+
+              <div className="ml-auto flex items-center gap-1.5">
                 {!body.trim() && (
                   <Button
                     type="button"
@@ -414,48 +339,13 @@ export function DocCommentsPanel({
                   data-testid="doc-comment-submit"
                 >
                   <Send className="mr-1.5 size-3.5" aria-hidden />
-                  {createMut.isPending
-                    ? m.comments.posting
-                    : kind === "question"
-                      ? m.comments.postQuestion
-                      : m.comments.postComment}
+                  {createMut.isPending ? m.comments.posting : m.comments.postComment}
                 </Button>
               </div>
             </div>
           )}
         </div>
       </div>
-
-      {/* Optional kind sub-filter pills when both Questions & Comments exist in the current tab */}
-      {hasBothKindsInTab && (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs" data-testid="doc-comments-kind-filter">
-          {(
-            [
-              { id: "all", label: m.comments.filterAllKinds },
-              { id: "question", label: m.comments.filterQuestions },
-              { id: "comment", label: m.comments.filterComments },
-            ] as const
-          ).map((opt) => {
-            const active = kindFilter === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setKindFilter(opt.id)}
-                className={cn(
-                  "rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
-                  active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-surface text-muted-foreground hover:text-foreground",
-                )}
-                aria-pressed={active}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
 
       {/* Thread list / loading skeleton / smart empty state */}
       {commentsQuery.isLoading ? (
@@ -617,7 +507,6 @@ function CommentThreadCard({
   onConfirmDelete: () => void;
   deletePending: boolean;
 }) {
-  const isQuestion = thread.kind === "question";
   const isResolved = thread.status === "resolved";
   const sourceLang = thread.sourceDocId.toLowerCase().endsWith(".es.md") ? "ES" : "EN";
   const roleLabel = localizedRoleLabel(thread.authorRole);
@@ -629,14 +518,12 @@ function CommentThreadCard({
         "overflow-hidden rounded-xl border border-l-[3px] transition-colors",
         isResolved
           ? "border-border border-l-emerald-500/70 bg-muted/15"
-          : isQuestion
-            ? "border-border border-l-amber-500 bg-surface shadow-2xs"
-            : "border-border border-l-primary/70 bg-surface shadow-2xs",
+          : "border-border border-l-primary/70 bg-surface shadow-2xs",
       )}
       data-testid={`doc-comment-thread-${thread.id}`}
     >
       <div className="space-y-3 p-3.5 sm:p-4">
-        {/* Clean 2-side author + kind/status header */}
+        {/* Clean 2-side author + resolved status header */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
             <div
@@ -665,25 +552,12 @@ function CommentThreadCard({
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
-                isQuestion
-                  ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
-                  : "bg-primary/10 text-primary",
-              )}
-            >
-              {isQuestion ? <HelpCircle className="size-3" aria-hidden /> : <MessageSquare className="size-3" aria-hidden />}
-              {m.comments.kinds[thread.kind]}
+          {isResolved && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="size-3" aria-hidden />
+              {m.comments.resolvedBadge}
             </span>
-            {isResolved && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="size-3" aria-hidden />
-                {m.comments.resolvedBadge}
-              </span>
-            )}
-          </div>
+          )}
         </div>
 
         {/* Optional clickable section reference pill */}
